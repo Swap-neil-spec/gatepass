@@ -1,0 +1,22 @@
+{
+  "name": "gatepass",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm run test -w @gatepass/kit && npm run test -w @gatepass/tier-demo",
+    "build": "npm run build -w @gatepass/kit && npm run build -w @gatepass/verify && npm run build -w @gatepass/tier-demo",
+    "verify": "npm run dev -w @gatepass/verify -- --host 127.0.0.1 --port 4173 --strictPort",
+    "tier": "npm run dev -w @gatepass/tier-demo -- --host 127.0.0.1 --port 4174 --strictPort",
+    "eval": "npm run eval -w @gatepass/tier-demo",
+    "fixture": "npm run fixture -w @gatepass/kit"
+  }
+}
