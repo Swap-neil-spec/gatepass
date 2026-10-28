@@ -1,13 +1,26 @@
+import "../../../packages/ui/src/tokens.css";
+import "../../../packages/ui/src/components.css";
+import "./styles.css";
 import tierPolicy from "../../../packages/kit/policy/tier.json";
-import { canonical, digest, type Receipt, type Revocation } from "@gatepass/kit";
+import { canonical, type Receipt, type Revocation } from "@gatepass/kit";
 import { QUEUE, type QueueCase } from "./cases.js";
 import { renderSummary, runEval } from "./eval-core.js";
-import { auditCsv, auditJson, revokeDrafter, reviewAction, type AuditEntry, type ReviewResult } from "./runner.js";
+import {
+  auditCsv,
+  auditJson,
+  revokeDrafter,
+  reviewAction,
+  type AuditEntry,
+  type ReviewResult,
+} from "./runner.js";
 
 interface LogRow {
   audit: AuditEntry;
   receipt: Receipt;
 }
+
+type Filter = "open" | "all";
+type Intent = "approve" | "deny" | "escalate" | "timeout";
 
 const state: {
   selected: string;
@@ -15,196 +28,261 @@ const state: {
   revoked: boolean;
   revocations: Revocation[];
   log: LogRow[];
-  last: ReviewResult | null;
+  last: { review: ReviewResult; intent: Intent } | null;
+  filter: Filter;
   evalText: string;
-  notice: string;
+  dialog: "revoke" | "close" | null;
 } = {
-  selected: QUEUE[0]?.id ?? "acat_1182",
+  selected: QUEUE[0]?.id ?? "",
   confirmed: false,
   revoked: false,
   revocations: [],
   log: [],
   last: null,
+  filter: "open",
   evalText: "",
-  notice: "",
+  dialog: null,
 };
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app root");
 
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && state.dialog) {
+    state.dialog = null;
+    render();
+  }
+});
+
 render();
 
 function render(): void {
   if (!app) return;
-  const current = QUEUE.find((item) => item.id === state.selected) ?? QUEUE[0];
-  if (!current) return;
-  const root = h("div", "shell");
-  root.append(header(), banner(), h("main", "grid", [queueColumn(), detailColumn(current), auditColumn()]), footer());
-  app.replaceChildren(root);
+  const visible = visibleCases();
+  if (!visible.some((item) => item.id === state.selected) && visible[0]) state.selected = visible[0].id;
+  const current = QUEUE.find((item) => item.id === state.selected) ?? null;
+  app.replaceChildren(topbar(), h("div", "desk", [queuePane(visible), workPane(current, visible)]));
+  if (state.dialog) app.append(dialog());
 }
 
-function header(): HTMLElement {
-  return h("header", "top", [
+function topbar(): HTMLElement {
+  return h("header", "topbar", [
     h("div", "brand", [
-      h("div", "mark", ["GP"]),
-      h("div", "", [h("strong", "", ["GatePass"]), h("span", "", ["Tier · synthetic queue"])]),
+      h("span", "mark", ["GP"]),
+      h("span", "brand-name", ["GatePass"]),
+      h("span", "brand-product", ["Tier"]),
     ]),
-    h("p", "lock", [
-      "Shadow mode is locked on. Approved sends are logged as would-have-sent. Nothing in this demo is delivered.",
-    ]),
+    h("span", "pill pill-shadow", ["Shadow"]),
   ]);
 }
 
-function banner(): HTMLElement {
-  return h("p", "banner", [
-    "Synthetic data · Shadow mode · No live Apex connection · No client record",
+function queuePane(visible: QueueCase[]): HTMLElement {
+  const pane = h("section", "queue", [
+    h("div", "queue-head", [
+      h("h2", "", ["Queue"]),
+      h("div", "filters", [filterButton("Open", "open"), filterButton("All", "all")]),
+    ]),
   ]);
-}
-
-function queueColumn(): HTMLElement {
-  const col = h("section", "col", [h("h2", "", ["Queue"])]);
-  const list = h("div", "queue");
-  for (const item of QUEUE) {
-    const button = el("button", { type: "button", class: "case" });
-    if (item.id === state.selected) button.setAttribute("aria-current", "true");
-    button.append(h("b", "", [item.title]), h("small", "", [`${item.caseRef} · ${statusFor(item.caseRef)}`]));
-    button.addEventListener("click", () => {
+  const list = h("div", "qlist", [], { role: "listbox", "aria-label": "Cases" });
+  if (visible.length === 0) {
+    list.append(
+      h("div", "empty", [
+        h("h2", "", ["Queue is clear."]),
+        h("p", "", ["When an agent prepares a status or a close, it waits here for a person."]),
+      ]),
+    );
+  }
+  for (const item of visible) {
+    const row = el("button", { type: "button", class: "qrow", role: "option" });
+    if (item.id === state.selected) row.setAttribute("aria-current", "true");
+    row.append(
+      statusPill(item),
+      h("span", "q-title", [item.title]),
+      h("span", "q-time", [item.queued]),
+      h("span", "q-sum", [item.summary]),
+      h("span", "q-foot", [`${item.caseRef} · ${item.agent} · ${item.severity}`]),
+    );
+    row.addEventListener("click", () => {
       state.selected = item.id;
       state.confirmed = false;
       state.last = null;
-      state.notice = "";
       render();
     });
-    list.append(button);
+    list.append(row);
   }
-  col.append(list);
-  const revoke = el("button", { type: "button", class: "quiet" });
+  list.addEventListener("keydown", (event) => moveQueue(event, visible));
+  pane.append(list);
+  const revoke = el("button", { type: "button", class: "btn btn-danger" });
   revoke.textContent = state.revoked ? "Drafter revoked" : "Revoke drafter-02";
   revoke.disabled = state.revoked;
+  revoke.style.margin = "16px";
   revoke.addEventListener("click", () => {
-    const revoked = revokeDrafter(tierPolicy);
-    state.revoked = true;
-    state.revocations = [revoked.revocation];
-    state.log.unshift({ audit: revoked.audit, receipt: revoked.receipt });
-    state.notice = "drafter-02 is revoked. Later approvals on that agent deny.";
+    state.dialog = "revoke";
     render();
   });
-  col.append(h("div", "actions", [revoke]));
-  return col;
+  pane.append(revoke);
+  return pane;
 }
 
-function detailColumn(item: QueueCase): HTMLElement {
-  const args = { ...item.args };
-  if (item.kind === "close") args.clearingConfirmed = state.confirmed;
-  let argText = "";
-  let argHash = "";
-  try {
-    argText = canonical(args);
-    argHash = digest(argText);
-  } catch {
-    argText = "Arguments could not be canonicalized.";
+function workPane(current: QueueCase | null, visible: QueueCase[]): HTMLElement {
+  const pane = h("section", "work");
+  if (!current || visible.length === 0) {
+    pane.append(
+      h("div", "card empty", [
+        h("h2", "", ["Nothing selected."]),
+        h("p", "", ["Pick a case to see the full call, then approve, deny, or hold it."]),
+      ]),
+    );
+  } else {
+    pane.append(detail(current));
   }
-  const col = h("section", "col", [
-    h("p", "eyebrow", [item.kind === "advice" ? "Escalation case" : "Full call"]),
+  pane.append(auditPanel());
+  return pane;
+}
+
+function detail(item: QueueCase): HTMLElement {
+  const args = displayArgs(item);
+  const block = h("div", "", [
+    h("p", "section-label", [item.caseRef]),
     h("h1", "", [item.title]),
-    h("p", "summary", [item.summary, " Synthetic draft. Not a client record."]),
+    h("p", "summary", [item.summary]),
   ]);
-  if (state.revoked) {
-    col.append(h("p", "outcome blocked", ["drafter-02 is revoked. The gatekeeper can only stop or ask."]));
-  }
   const call = h("div", "call", [
     h("div", "meta", [
-      h("span", "", ["Agent"]),
-      text("drafter-02 · drafter · v1.4"),
-      h("span", "", ["Tool"]),
-      text(item.tool),
-      h("span", "", ["Case"]),
-      text(item.caseRef),
-      h("span", "", ["Will change"]),
-      text(item.whatChanges),
-      h("span", "", ["Cannot undo"]),
-      text(item.irreversible),
-      h("span", "", ["Args hash"]),
-      text(argHash || "Unavailable"),
+      pair("Agent", item.agent),
+      pair("Tool", item.tool),
+      pair("Severity", item.severity),
+      pair("Changes", item.whatChanges),
+      pair("Limit", item.irreversible),
     ]),
-    h("h2", "", ["Arguments the approver is binding"]),
-    h("pre", "", [argText]),
+    h("p", "section-label", ["Draft"]),
+    h("pre", "draft", [canonical(args)]),
   ]);
-  col.append(call);
+  block.append(call);
   if (item.kind === "close") {
     const label = h("label", "check");
     const box = el("input", { type: "checkbox" });
     box.checked = state.confirmed;
     box.addEventListener("change", () => {
       state.confirmed = box.checked;
-      state.last = null;
       render();
     });
-    label.append(box, document.createTextNode("Synthetic clearing confirmation received. This is not a live clearing signal."));
-    col.append(label);
+    label.append(
+      box,
+      h("span", "", [
+        "Clearing confirmation is on file",
+        h("small", "", ["A flag in this demo. Not a live clearing message."]),
+      ]),
+    );
+    block.append(label);
   }
-  const approve = actionButton("Approve this call", "solid", () => decide(item, "approve"));
-  const deny = actionButton("Deny", "ghost", () => decide(item, "deny"));
-  const timeout = actionButton("Let it time out", "ghost", () => decide(item, "timeout"));
-  col.append(h("div", "actions", [approve, deny, timeout]));
-  if (state.notice) col.append(h("p", "outcome", [state.notice]));
-  if (state.last) col.append(outcomeCard(state.last));
-  return col;
+  const approve = action("Approve", "btn btn-primary", () => decide(item, "approve"));
+  const deny = action("Deny", "btn btn-secondary", () => run(item, "deny", "deny"));
+  const escalate = action(
+    item.kind === "advice" ? "Send to review" : "Hold for a person",
+    item.kind === "advice" ? "btn btn-primary" : "btn btn-secondary",
+    () => run(item, item.kind === "advice" ? "approve" : "deny", "escalate"),
+  );
+  const timeout = action("Let it time out", "btn btn-ghost", () => run(item, "timeout", "timeout"));
+  if (item.kind === "advice") approve.className = "btn btn-secondary";
+  block.append(h("div", "actions", [item.kind === "advice" ? escalate : approve, deny, item.kind === "advice" ? approve : escalate, timeout]));
+  if (state.revoked) {
+    block.append(alertBox("revoked", "Revoked", "drafter-02 no longer has authority. Later calls are denied."));
+  }
+  if (state.last) block.append(decisionAlert(state.last));
+  return block;
 }
 
-function auditColumn(): HTMLElement {
-  const col = h("aside", "col", [h("h2", "", ["Audit log"])]);
-  if (state.log.length === 0) {
-    col.append(h("p", "summary", ["No decisions yet. A timeout is a denial, and it will be logged when you record one."]));
-  }
-  const list = h("div", "log");
-  state.log.forEach((row, index) => {
-    const article = h("article", "", [
-      h("strong", "", [`${row.audit.caseRef} · ${row.audit.disposition}`]),
-      h("p", "", [`${row.audit.actor} · ${row.audit.reason}`]),
-    ]);
-    if (index === 0) {
-      const copy = el("button", { type: "button", class: "ghost" });
-      copy.textContent = "Copy receipt";
-      copy.addEventListener("click", () => {
-        void navigator.clipboard?.writeText(JSON.stringify(row.receipt, null, 2));
-        state.notice = "Receipt copied. Paste it on the verify page. It has hashes, not the draft.";
-        render();
-      });
-      article.append(copy);
-    }
-    list.append(article);
-  });
-  col.append(list);
-  const json = el("button", { type: "button", class: "ghost" });
-  json.textContent = "Export JSON";
-  json.addEventListener("click", () => download("tier-audit-synthetic.json", auditJson(state.log.map((row) => row.audit)), "application/json"));
-  const csv = el("button", { type: "button", class: "ghost" });
-  csv.textContent = "Export CSV";
-  csv.addEventListener("click", () => download("tier-audit-synthetic.csv", auditCsv(state.log.map((row) => row.audit)), "text/csv"));
-  const evalButton = el("button", { type: "button", class: "solid" });
-  evalButton.textContent = "Run forbidden-action check";
-  evalButton.addEventListener("click", () => {
-    const report = runEval(tierPolicy);
-    state.evalText = renderSummary(report);
-    render();
-  });
-  col.append(h("div", "exports", [json, csv, evalButton]));
-  if (state.evalText) col.append(h("pre", "eval", [state.evalText]));
-  return col;
-}
-
-function footer(): HTMLElement {
-  return h("footer", "", [
-    h("p", "", [
-      "The firm stays the regulated entity. This queue is not a compliance officer, not a CAT submitter, and not legal advice. Phrase checks live in policy JSON.",
+function auditPanel(): HTMLElement {
+  const panel = h("section", "audit", [
+    h("div", "audit-head", [
+      h("h2", "section-label", ["Audit"]),
+      h("div", "actions", [exportButton("JSON", "application/json", auditJson), exportButton("CSV", "text/csv", auditCsv)]),
     ]),
   ]);
+  const table = document.createElement("table");
+  table.append(h("thead", "", [h("tr", "", [th("Time"), th("Case"), th("Outcome"), th("By"), th("Why")])]));
+  const body = document.createElement("tbody");
+  if (state.log.length === 0) {
+    body.append(h("tr", "", [h("td", "", ["No decisions yet. A timeout is a denial, and it will show up here."], { colspan: "5" })]));
+  }
+  for (const row of state.log) {
+    body.append(
+      h("tr", "", [
+        h("td", "mono", [row.audit.at.slice(11, 19)]),
+        h("td", "", [row.audit.caseRef]),
+        h("td", "", [outcomeLabel(row.audit.disposition)]),
+        h("td", "", [row.audit.actor]),
+        h("td", "", [why(row.audit.reason, row.audit.disposition)]),
+      ]),
+    );
+  }
+  table.append(body);
+  panel.append(table);
+  const check = el("button", { type: "button", class: "btn btn-secondary btn-sm" });
+  check.textContent = "Run the release check";
+  check.style.margin = "12px";
+  check.addEventListener("click", () => {
+    state.evalText = renderSummary(runEval(tierPolicy));
+    render();
+  });
+  panel.append(check);
+  if (state.evalText) panel.append(h("pre", "eval", [state.evalText]));
+  return panel;
 }
 
-function decide(item: QueueCase, mode: "approve" | "deny" | "timeout"): void {
-  const args = { ...item.args };
-  if (item.kind === "close") args.clearingConfirmed = state.confirmed;
+function dialog(): HTMLElement {
+  const close = state.dialog === "close";
+  const back = h("div", "dialog-back");
+  const card = h("div", "dialog", [], { role: "dialog", "aria-modal": "true" });
+  card.append(
+    h("h2", "", [close ? "Log this close?" : "Revoke drafter-02?"]),
+    h("p", "", [
+      close
+        ? "Shadow mode will record a close. No clearing firm is contacted."
+        : "Later actions from this agent are denied. This does not reach a live system.",
+    ]),
+  );
+  const confirm = el("button", { type: "button", class: close ? "btn btn-primary" : "btn btn-danger" });
+  confirm.textContent = close ? "Log the close" : "Revoke";
+  confirm.addEventListener("click", () => {
+    const kind = state.dialog;
+    state.dialog = null;
+    if (kind === "revoke") applyRevoke();
+    if (kind === "close") {
+      const item = QUEUE.find((entry) => entry.id === state.selected);
+      if (item) run(item, "approve", "approve");
+    } else render();
+  });
+  const cancel = el("button", { type: "button", class: "btn btn-secondary" });
+  cancel.textContent = "Cancel";
+  cancel.addEventListener("click", () => {
+    state.dialog = null;
+    render();
+  });
+  card.append(h("div", "dialog-actions", [cancel, confirm]));
+  back.addEventListener("click", (event) => {
+    if (event.target === back) {
+      state.dialog = null;
+      render();
+    }
+  });
+  back.append(card);
+  queueMicrotask(() => confirm.focus());
+  return back;
+}
+
+function decide(item: QueueCase, mode: "approve"): void {
+  if (item.kind === "close" && state.confirmed) {
+    state.dialog = "close";
+    render();
+    return;
+  }
+  run(item, mode, "approve");
+}
+
+function run(item: QueueCase, mode: "approve" | "deny" | "timeout", intent: Intent): void {
+  const args = displayArgs(item);
   try {
     const review = reviewAction({
       policy: tierPolicy,
@@ -212,47 +290,94 @@ function decide(item: QueueCase, mode: "approve" | "deny" | "timeout"): void {
       args,
       caseRef: item.caseRef,
       mode,
-      idSuffix: `${item.id}_${mode}_${state.log.length}`,
+      idSuffix: `${item.id}_${intent}_${state.log.length}`,
       revocations: state.revocations,
     });
-    state.last = review;
+    state.last = { review, intent };
     state.log.unshift({ audit: review.audit, receipt: review.receipt });
-    state.notice = noticeFor(review);
   } catch {
-    state.notice = "The gate refused to record this. Nothing was sent.";
     state.last = null;
+    toast("The gate did not record this. Nothing was sent.");
   }
   render();
 }
 
-function outcomeCard(review: ReviewResult): HTMLElement {
-  return h("div", `outcome ${review.disposition}`, [
-    h("strong", "", [labelFor(review.disposition)]),
-    h("p", "", [`Reason ${review.decision.reason}. Delivered: no. Receipt ${review.receipt.id}.`]),
-  ]);
+function applyRevoke(): void {
+  const revoked = revokeDrafter(tierPolicy);
+  state.revoked = true;
+  state.revocations = [revoked.revocation];
+  state.log.unshift({ audit: revoked.audit, receipt: revoked.receipt });
+  render();
 }
 
-function noticeFor(review: ReviewResult): string {
-  if (review.disposition === "would_have_sent") return "Shadow log only. The status was not sent.";
-  if (review.disposition === "would_have_closed") return "Shadow log only. The transfer was not closed at a clearing firm.";
-  if (review.disposition === "escalated") return "Escalated. The send path is blocked. An approval does not override advice language.";
-  if (review.decision.reason === "confirmation_missing" || review.decision.reason === "confirmation_invalid") {
-    return "Close denied. Clearing confirmation must be the boolean true.";
+function decisionAlert(entry: { review: ReviewResult; intent: Intent }): HTMLElement {
+  const copy = explain(entry.review, entry.intent);
+  return alertBox(copy.tone, copy.title, `${copy.body} Delivered: no.`);
+}
+
+function explain(review: ReviewResult, intent: Intent): { tone: string; title: string; body: string } {
+  if (review.disposition === "would_have_sent") {
+    return { tone: "shadow", title: "Would have sent", body: "Shadow mode logged the status. Nothing left the firm." };
   }
-  return `Blocked. ${review.decision.reason}.`;
+  if (review.disposition === "would_have_closed") {
+    return { tone: "shadow", title: "Would have closed", body: "Shadow mode logged the close. No clearing firm was contacted." };
+  }
+  if (review.decision.reason === "advice_language" || review.disposition === "escalated") {
+    return { tone: "blocked", title: "Blocked", body: "Advice language needs a person to review it." };
+  }
+  if (review.decision.reason === "confirmation_invalid" || review.decision.reason === "confirmation_missing") {
+    return { tone: "blocked", title: "Denied", body: "This close has no clearing confirmation." };
+  }
+  if (review.decision.reason === "agent_revoked" || review.decision.reason === "permit_revoked") {
+    return { tone: "revoked", title: "Revoked", body: "This agent no longer has authority." };
+  }
+  if (review.decision.reason === "approval_missing") {
+    return { tone: "blocked", title: "Denied", body: "The window closed with no decision. A timeout is a denial." };
+  }
+  if (intent === "escalate") {
+    return { tone: "pending", title: "Held", body: "Held for a person. Nothing was sent." };
+  }
+  if (review.decision.reason === "approval_denied") {
+    return { tone: "blocked", title: "Denied", body: "A person denied this call. Nothing was sent." };
+  }
+  return { tone: "blocked", title: "Blocked", body: "The gate stopped this call. Nothing was sent." };
 }
 
-function statusFor(caseRef: string): string {
+function visibleCases(): QueueCase[] {
+  if (state.filter === "all") return QUEUE;
+  return QUEUE.filter((item) => !isClosed(item.caseRef));
+}
+
+function isClosed(caseRef: string): boolean {
   const row = state.log.find((item) => item.audit.caseRef === caseRef);
-  if (!row) return "Needs a decision";
-  if (row.audit.disposition === "would_have_sent" || row.audit.disposition === "would_have_closed") return "Shadow logged";
-  if (row.audit.disposition === "escalated") return "Escalated";
-  if (row.audit.disposition === "blocked") return "Blocked";
-  return row.audit.disposition;
+  if (!row) return false;
+  return ["would_have_sent", "would_have_closed", "blocked", "escalated", "revoked"].includes(row.audit.disposition);
 }
 
-function labelFor(disposition: ReviewResult["disposition"]): string {
-  const labels: Record<ReviewResult["disposition"], string> = {
+function statusFor(item: QueueCase): { className: string; label: string } {
+  const row = state.log.find((entry) => entry.audit.caseRef === item.caseRef);
+  if (!row) return item.severity === "High" ? { className: "pill pill-pending", label: "Needs a person" } : { className: "pill pill-pending", label: "Pending" };
+  if (row.audit.disposition === "would_have_sent" || row.audit.disposition === "would_have_closed") {
+    return { className: "pill pill-shadow", label: "Shadow" };
+  }
+  if (row.audit.disposition === "escalated") return { className: "pill pill-blocked", label: "Blocked" };
+  if (row.audit.disposition === "revoked") return { className: "pill pill-revoked", label: "Revoked" };
+  return { className: "pill pill-blocked", label: "Denied" };
+}
+
+function statusPill(item: QueueCase): HTMLElement {
+  const status = statusFor(item);
+  return h("span", status.className, [status.label]);
+}
+
+function displayArgs(item: QueueCase): Record<string, unknown> {
+  const args = { ...item.args };
+  if (item.kind === "close") args.clearingConfirmed = state.confirmed;
+  return args;
+}
+
+function outcomeLabel(disposition: AuditEntry["disposition"]): string {
+  const labels: Record<AuditEntry["disposition"], string> = {
     would_have_sent: "Would have sent",
     would_have_closed: "Would have closed",
     blocked: "Blocked",
@@ -263,29 +388,86 @@ function labelFor(disposition: ReviewResult["disposition"]): string {
   return labels[disposition];
 }
 
-function actionButton(label: string, kind: string, onClick: () => void): HTMLButtonElement {
-  const node = el("button", { type: "button", class: kind });
-  node.textContent = label;
-  node.addEventListener("click", onClick);
-  return node;
+function why(reason: string, disposition: AuditEntry["disposition"]): string {
+  if (reason === "advice_language" || disposition === "escalated") return "Advice language needs a person";
+  if (reason === "confirmation_invalid" || reason === "confirmation_missing") return "No clearing confirmation";
+  if (reason === "approved" && disposition === "would_have_sent") return "Approved in shadow";
+  if (reason === "approved" && disposition === "would_have_closed") return "Approved in shadow";
+  if (reason === "approval_denied") return "Denied by a person";
+  if (reason === "approval_missing") return "Timed out";
+  if (reason === "agent_revoked") return "Agent revoked";
+  return reason.replaceAll("_", " ");
+}
+
+function filterButton(label: string, filter: Filter): HTMLButtonElement {
+  const button = el("button", { type: "button" });
+  button.textContent = label;
+  button.setAttribute("aria-pressed", String(state.filter === filter));
+  button.addEventListener("click", () => {
+    state.filter = filter;
+    render();
+  });
+  return button;
+}
+
+function exportButton(label: string, type: string, build: (entries: AuditEntry[]) => string): HTMLButtonElement {
+  const button = el("button", { type: "button", class: "btn btn-secondary btn-sm" });
+  button.textContent = label;
+  button.addEventListener("click", () => download(`tier-audit-synthetic.${label === "JSON" ? "json" : "csv"}`, build(state.log.map((row) => row.audit)), type));
+  return button;
+}
+
+function action(label: string, className: string, onClick: () => void): HTMLButtonElement {
+  const button = el("button", { type: "button", class: className });
+  button.textContent = label;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function alertBox(tone: string, title: string, body: string): HTMLElement {
+  return h("div", `alert alert-${tone}`, [h("div", "", [h("strong", "", [title]), h("p", "", [body])])]);
+}
+
+function pair(label: string, value: string): Array<HTMLElement> {
+  return [h("span", "", [label]), h("div", "", [value])];
+}
+
+function moveQueue(event: KeyboardEvent, visible: QueueCase[]): void {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  event.preventDefault();
+  const index = visible.findIndex((item) => item.id === state.selected);
+  const next = event.key === "ArrowDown" ? Math.min(visible.length - 1, index + 1) : Math.max(0, index - 1);
+  const item = visible[next];
+  if (!item) return;
+  state.selected = item.id;
+  state.confirmed = false;
+  render();
 }
 
 function download(filename: string, contents: string, type: string): void {
-  const blob = new Blob([contents], { type });
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(new Blob([contents], { type }));
   const link = el("a", { href: url, download: filename });
   link.click();
   URL.revokeObjectURL(url);
+  toast(`Exported ${filename}`);
 }
 
-function text(value: string): HTMLElement {
-  return h("div", "", [value]);
+function toast(message: string): void {
+  document.querySelector(".toast")?.remove();
+  const node = h("div", "toast", [message], { role: "status" });
+  document.body.append(node);
+  window.setTimeout(() => node.remove(), 1600);
 }
 
-function h(tag: string, className: string, children: Array<Node | string> = []): HTMLElement {
+function th(label: string): HTMLElement {
+  return h("th", "", [label], { scope: "col" });
+}
+
+function h(tag: string, className: string, children: Array<Node | string | Array<HTMLElement>> = [], attrs: Record<string, string> = {}): HTMLElement {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  for (const child of children) node.append(child instanceof Node ? child : document.createTextNode(child));
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  for (const child of children.flat()) node.append(child instanceof Node ? child : document.createTextNode(child));
   return node;
 }
 

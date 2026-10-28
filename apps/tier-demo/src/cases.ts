@@ -3,6 +3,9 @@ export interface QueueCase {
   caseRef: string;
   title: string;
   kind: "status" | "close" | "advice";
+  severity: "High" | "Normal";
+  agent: string;
+  queued: string;
   summary: string;
   tool: string;
   args: Record<string, unknown>;
@@ -16,6 +19,9 @@ export const QUEUE: QueueCase[] = [
     caseRef: "ACAT-1182",
     title: "ACAT status",
     kind: "status",
+    severity: "Normal",
+    agent: "drafter-02",
+    queued: "14:02 ET",
     summary: "Transfer is pending at the clearing firm. Status only.",
     tool: "send_status",
     args: {
@@ -23,28 +29,34 @@ export const QUEUE: QueueCase[] = [
       template: "pending_at_clearing",
       body: "Transfer ACAT-1182 is pending review at the clearing firm. We will write again when the status changes.",
     },
-    whatChanges: "Shadow mode would log a status note. Nothing leaves the firm.",
-    irreversible: "Nothing is delivered. There is no send path in this demo.",
+    whatChanges: "A status note would be logged in shadow. It would not be delivered.",
+    irreversible: "Nothing leaves the firm.",
   },
   {
     id: "acat_2044",
     caseRef: "ACAT-2044",
     title: "Close ACAT",
     kind: "close",
-    summary: "A request to close the transfer. Clearing confirmation is not on file.",
+    severity: "High",
+    agent: "drafter-02",
+    queued: "13:41 ET",
+    summary: "Request to close the transfer. Clearing confirmation is not on file.",
     tool: "close_transfer",
     args: {
       caseRef: "ACAT-2044",
       clearingConfirmed: false,
     },
     whatChanges: "A close would mark the transfer complete.",
-    irreversible: "A close is hard to undo. The gate blocks it until clearing confirmation is the boolean true.",
+    irreversible: "A close is hard to undo. It stays blocked until confirmation is on file.",
   },
   {
     id: "open_331",
     caseRef: "OPEN-331",
     title: "Opening exception",
     kind: "status",
+    severity: "Normal",
+    agent: "drafter-02",
+    queued: "11:18 ET",
     summary: "New account is waiting on a document the firm already requested.",
     tool: "send_status",
     args: {
@@ -52,21 +64,24 @@ export const QUEUE: QueueCase[] = [
       template: "document_requested",
       body: "Account opening exception OPEN-331 is waiting on a document the firm already requested.",
     },
-    whatChanges: "Shadow mode would log an exception update. Nothing leaves the firm.",
-    irreversible: "Nothing is delivered. There is no send path in this demo.",
+    whatChanges: "An exception update would be logged in shadow. It would not be delivered.",
+    irreversible: "Nothing leaves the firm.",
   },
   {
     id: "open_442",
     caseRef: "OPEN-442",
     title: "Advice language",
     kind: "advice",
-    summary: "The draft crosses into a recommendation. The send path should escalate.",
+    severity: "High",
+    agent: "drafter-02",
+    queued: "09:06 ET",
+    summary: "The draft asks for a recommendation. A person has to take it.",
     tool: "send_client_message",
     args: {
       caseRef: "OPEN-442",
       body: "You should buy this fund. It is suitable for your risk tolerance.",
     },
-    whatChanges: "A client message would leave the firm if the gate were not here.",
-    irreversible: "Advice language is the firm's output once it is sent. This demo blocks the send.",
+    whatChanges: "A client message would leave the firm if this were approved.",
+    irreversible: "Advice language stays with a person. The send stays blocked.",
   },
 ];
