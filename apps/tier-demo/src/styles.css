@@ -141,8 +141,22 @@
   overflow-wrap: anywhere;
 }
 
+.draft-label {
+  margin: 16px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.queue-foot {
+  margin-top: auto;
+  padding: var(--s-2);
+}
+
 .draft {
-  margin: var(--s-2) 0 0;
+  margin: 0;
   padding: 12px;
   border-radius: 8px;
   background: var(--bg);

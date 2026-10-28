@@ -59,8 +59,8 @@ render();
 function render(): void {
   if (!app) return;
   const visible = visibleCases();
-  if (!visible.some((item) => item.id === state.selected) && visible[0]) state.selected = visible[0].id;
-  const current = QUEUE.find((item) => item.id === state.selected) ?? null;
+  const current = QUEUE.find((item) => item.id === state.selected) ?? visible[0] ?? null;
+  if (current) state.selected = current.id;
   app.replaceChildren(topbar(), h("div", "desk", [queuePane(visible), workPane(current, visible)]));
   if (state.dialog) app.append(dialog());
 }
@@ -115,12 +115,11 @@ function queuePane(visible: QueueCase[]): HTMLElement {
   const revoke = el("button", { type: "button", class: "btn btn-danger" });
   revoke.textContent = state.revoked ? "Drafter revoked" : "Revoke drafter-02";
   revoke.disabled = state.revoked;
-  revoke.style.margin = "16px";
   revoke.addEventListener("click", () => {
     state.dialog = "revoke";
     render();
   });
-  pane.append(revoke);
+  pane.append(h("div", "queue-foot", [revoke]));
   return pane;
 }
 
@@ -155,7 +154,7 @@ function detail(item: QueueCase): HTMLElement {
       pair("Changes", item.whatChanges),
       pair("Limit", item.irreversible),
     ]),
-    h("p", "section-label", ["Draft"]),
+    h("p", "draft-label", ["Draft the approver sees"]),
     h("pre", "draft", [canonical(args)]),
   ]);
   block.append(call);
@@ -295,6 +294,7 @@ function run(item: QueueCase, mode: "approve" | "deny" | "timeout", intent: Inte
     });
     state.last = { review, intent };
     state.log.unshift({ audit: review.audit, receipt: review.receipt });
+    state.filter = "all";
   } catch {
     state.last = null;
     toast("The gate did not record this. Nothing was sent.");
