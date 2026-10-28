@@ -1,0 +1,56 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+:root {
+  --s-1: 8px;
+  --s-2: 16px;
+  --s-3: 24px;
+  --s-4: 32px;
+  --s-5: 40px;
+  --s-6: 48px;
+  --s-8: 64px;
+
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --ink: #121417;
+  --muted: #4e5561;
+  --faint: #6b7280;
+  --line: #e4e6ea;
+  --line-strong: #d0d4da;
+
+  --primary: #121417;
+  --primary-ink: #ffffff;
+  --danger: #9f1d1d;
+  --danger-bg: #fdecec;
+
+  --verified: #0a6847;
+  --verified-bg: #e7f6ee;
+  --blocked: #9f1d1d;
+  --blocked-bg: #fdecec;
+  --pending: #8a5a00;
+  --pending-bg: #fbf4e4;
+  --revoked: #3f4654;
+  --revoked-bg: #eef0f3;
+  --shadowed: #1e4d8c;
+  --shadowed-bg: #eaf1fb;
+
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow: 0 1px 2px rgba(18, 20, 23, 0.04), 0 12px 32px rgba(18, 20, 23, 0.06);
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
