@@ -1,6 +1,7 @@
 {
   "name": "@gatepass/kit",
   "version": "0.1.0",
+  "description": "Permit, approval, signed receipt, and revoke for agents that touch money and records.",
   "private": true,
   "type": "module",
   "license": "MIT",
