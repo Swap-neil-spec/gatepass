@@ -1,5 +1,7 @@
 # Investor loop
 
+The one-pager is [INVESTOR.md](INVESTOR.md). This note is the order I use before a meeting.
+
 Evidence first. I do not want a partner meeting that outruns the demo.
 
 ## What I can show before I write anyone
