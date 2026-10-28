@@ -1,3 +1,6 @@
+import "../../../packages/ui/src/tokens.css";
+import "../../../packages/ui/src/components.css";
+import "./styles.css";
 import tierPolicy from "../../../packages/kit/policy/tier.json";
 import {
   buildSampleChain,
@@ -8,189 +11,286 @@ import {
 } from "@gatepass/kit";
 
 const sample = buildSampleChain(tierPolicy);
+const tampered = tamperChain();
+
+type Mode = "sample" | "tampered" | "paste";
+
+const state: {
+  mode: Mode;
+  paste: string;
+  submitted: boolean;
+  loading: boolean;
+  view: VerificationView | null;
+  focusId: string | undefined;
+  motion: "" | "is-in" | "is-bad";
+} = {
+  mode: "sample",
+  paste: "",
+  submitted: false,
+  loading: false,
+  view: verifyPayload(sample),
+  focusId: sample.focusId,
+  motion: "is-in",
+};
+
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app root");
 
-const shell = h("div", "wrap", [
-  h("header", "top", [
-    h("div", "brand", [
-      h("div", "mark", ["GP"]),
-      h("div", "", [h("strong", "", ["GatePass"]), h("span", "", ["Receipt verification"])]),
-    ]),
-    h("p", "", ["No account. Authorization facts only."]),
-  ]),
-  h("p", "eyebrow", ["Synthetic sample"]),
-  h("h1", "", ["Verify a receipt"]),
-  h("p", "lede", [
-    "Anyone affected can check the permit, the approver, and the exact action. The client record stays off this page.",
-  ]),
-  h("div", "toolbar", [
-    button("Sample receipt", "solid", "sample"),
-    button("Tampered copy", "ghost", "tamper"),
-    button("Copy sample JSON", "texty", "copy"),
-  ]),
-  h("div", "", [], "result"),
-  h("form", "paste", [
-    h("label", "note", ["Paste a receipt payload"], "paste-label"),
-    el("textarea", { id: "payload", spellcheck: "false", "aria-label": "Receipt JSON" }),
-    button("Verify paste", "solid", "verify-paste"),
-  ]),
-  h("footer", "", [
-    h("p", "", ["If the log is missing, the gate did not happen."]),
-    h("p", "", [
-      "This build pins a public synthetic demo key. A green Verified mark means the signature matches that key. It does not mean a live firm sent anything. GatePass is not the broker-dealer.",
-    ]),
-  ]),
-]);
+const shell = document.createElement("div");
+shell.append(topbar(), stage());
+app.replaceChildren(shell);
+renderPanel();
 
-app.append(shell);
-const result = shell.querySelector<HTMLElement>("#result");
-const payload = shell.querySelector<HTMLTextAreaElement>("#payload");
-if (!result || !payload) throw new Error("missing result");
-
-shell.querySelector("[data-action='sample']")?.addEventListener("click", () => show(verifyPayload(sample), sample.focusId));
-shell.querySelector("[data-action='tamper']")?.addEventListener("click", () => {
-  const second = sample.chain[1];
-  if (!second) return;
-  show(verifyPayload({ chain: [sample.chain[0], tamperReceipt(second)] }), sample.focusId);
-});
-shell.querySelector("[data-action='copy']")?.addEventListener("click", () => {
-  payload.value = JSON.stringify(sample, null, 2);
-  void navigator.clipboard?.writeText(payload.value);
-});
-shell.querySelector("form")?.addEventListener("submit", (event) => {
-  event.preventDefault();
-  show(verifyPayload(payload.value.trim()));
-});
-
-show(verifyPayload(sample), sample.focusId);
-
-function show(view: VerificationView, focusId?: string): void {
-  if (!result) return;
-  result.replaceChildren();
-  const focus = view.receipts.find((receipt) => receipt.id === focusId) ?? view.receipts.at(-1) ?? null;
-  const card = h("article", `card tone-${view.tone}`, []);
-  card.append(
-    h("div", "card-top", [
-      h("div", "", [
-        h("div", "kicker", ["GatePass receipt"]),
-        h("div", "id", [focus?.id ?? "No receipt shown"]),
-      ]),
-      stamp(view),
-    ]),
-    h("div", "banner", [banner(view)]),
-    h("h2", "status-title", [view.title]),
-    h("p", "detail", [view.detail]),
-  );
-  if (view.errors.length > 0) {
-    card.append(h("p", "errors", [view.errors.join(" · ")]));
-  }
-  card.append(h("p", "note", [chainCopy(view)]));
-  if (focus && view.tone !== "rejected") {
-    card.append(facts(focus));
-    if (view.receipts.length > 1) card.append(chainList(view, focus.id));
-  } else {
-    card.append(
-      h("p", "note", [
-        "Claimed fields stay hidden until the signature checks. A failed payload is not a receipt.",
-      ]),
-    );
-  }
-  result.append(card);
-  const live = card.querySelector(".status-title");
-  live?.setAttribute("role", "status");
+function topbar(): HTMLElement {
+  return h("header", "topbar", [
+    h("div", "brand", [h("span", "mark", ["GP"]), h("span", "brand-name", ["GatePass"])]),
+    h("span", "pill pill-pending", ["Synthetic"]),
+  ]);
 }
 
-function facts(receipt: Receipt): HTMLElement {
-  const groups: Array<[string, Array<[string, string]>]> = [
-    [
-      "Who",
-      [
-        ["Firm", receipt.firmLabel],
-        ["Agent", `${receipt.agentId} · ${receipt.agentRole} · ${receipt.agentVersion}`],
-        ["Permit", receipt.permitId],
-        ["Permit expires", formatEt(receipt.permitExpiresAt)],
-      ],
-    ],
-    [
-      "Action",
-      [
-        ["Action", receipt.action],
-        ["Case", receipt.caseRef],
-        ["Result", resultLabel(receipt.result)],
-        ["Recorded", formatEt(receipt.executedAt)],
-      ],
-    ],
-    [
-      "Approval",
-      [
-        ["Basis", basisLabel(receipt.basis)],
-        ["Approver", receipt.approverLabel ?? "None"],
-        ["Decided", receipt.decidedAt ? formatEt(receipt.decidedAt) : "None"],
-      ],
-    ],
-    [
-      "Proof",
-      [
-        ["Args hash", receipt.argsHash],
-        ["Action hash", receipt.actionHash],
-        ["Permit hash", receipt.permitHash],
-        ["Previous", receipt.prevHash ?? "None. Chain starts here."],
-        ["Payload hash", receipt.payloadHash],
-        ["Signer", receipt.publicKey],
-      ],
-    ],
-  ];
-  const root = h("div", "facts", []);
-  for (const [title, rows] of groups) {
-    const group = h("section", "group", [h("h2", "", [title])]);
-    const list = el("dl");
-    for (const [label, value] of rows) {
-      list.append(h("div", "fact", [h("dt", "", [label]), h("dd", "", [value])]));
-    }
-    group.append(list);
-    root.append(group);
-  }
-  root.append(
-    h("p", "note", [
-      "Arguments are not on this page. The hash is. A message body, a client name, and an account number are not authorization facts.",
+function stage(): HTMLElement {
+  const node = h("main", "stage", [
+    h("section", "hero", [
+      h("h1", "", ["Signed proof for what an agent was allowed to do."]),
+      h("p", "", ["Check the permit, the approver, and the action. No account required."]),
     ]),
+  ]);
+  const modes = h("div", "modes", [], { role: "tablist", "aria-label": "Receipt source" });
+  modes.append(
+    modeButton("Sample", "sample"),
+    modeButton("Tampered", "tampered"),
+    modeButton("Paste", "paste"),
   );
-  return root;
+  node.append(modes, h("div", "", [], { id: "panel" }));
+  return node;
 }
 
-function chainList(view: VerificationView, current: string): HTMLElement {
-  const list = h("div", "chain", []);
-  view.receipts.forEach((receipt, index) => {
-    const item = el("button", { type: "button" });
-    if (receipt.id === current) item.setAttribute("aria-current", "true");
-    item.append(
-      document.createTextNode(`${index + 1}. ${receipt.action}`),
-      h("span", "", [resultLabel(receipt.result)]),
-    );
-    item.addEventListener("click", () => show(view, receipt.id));
-    list.append(item);
+function modeButton(label: string, mode: Mode): HTMLButtonElement {
+  const button = el("button", { type: "button", role: "tab" });
+  button.textContent = label;
+  button.dataset.mode = mode;
+  button.addEventListener("click", () => selectMode(mode));
+  return button;
+}
+
+function selectMode(mode: Mode): void {
+  state.mode = mode;
+  state.loading = false;
+  document.querySelectorAll<HTMLButtonElement>(".modes button").forEach((button) => {
+    button.setAttribute("aria-selected", String(button.dataset.mode === mode));
   });
+  if (mode === "sample") {
+    state.view = verifyPayload(sample);
+    state.focusId = sample.focusId;
+    state.motion = "is-in";
+    renderPanel();
+    return;
+  }
+  if (mode === "tampered") {
+    state.view = verifyPayload(tampered);
+    state.focusId = sample.focusId;
+    state.motion = "is-bad";
+    renderPanel();
+    return;
+  }
+  state.view = state.submitted ? verifyPayload(state.paste.trim()) : null;
+  state.motion = state.view?.tone === "rejected" ? "is-bad" : "is-in";
+  renderPanel();
+}
+
+function renderPanel(): void {
+  const panel = document.querySelector("#panel");
+  if (!panel) return;
+  document.querySelectorAll<HTMLButtonElement>(".modes button").forEach((button) => {
+    button.setAttribute("aria-selected", String(button.dataset.mode === state.mode));
+  });
+  panel.replaceChildren();
+  if (state.mode === "paste") panel.append(pasteForm());
+  if (state.loading) {
+    panel.append(loadingCard());
+    return;
+  }
+  if (state.mode === "paste" && !state.submitted) {
+    panel.append(emptyPaste());
+    return;
+  }
+  if (!state.view) return;
+  panel.append(receiptCard(state.view));
+  panel.append(h("p", "footnote", ["Sample receipts use the public demo key. A match is a signature check."]));
+}
+
+function pasteForm(): HTMLElement {
+  const form = h("form", "paste");
+  const label = h("label", "", ["Receipt JSON"]);
+  label.setAttribute("for", "payload");
+  const area = el("textarea", { id: "payload", spellcheck: "false" });
+  area.value = state.paste;
+  area.addEventListener("input", () => {
+    state.paste = area.value;
+  });
+  const submit = el("button", { type: "submit", class: "btn btn-primary" });
+  submit.textContent = "Check receipt";
+  form.append(label, area, h("div", "paste-actions", [submit]));
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    state.submitted = true;
+    state.loading = true;
+    state.motion = "is-in";
+    renderPanel();
+    window.setTimeout(() => {
+      state.view = verifyPayload(state.paste.trim() || " ");
+      state.focusId = undefined;
+      state.loading = false;
+      state.motion = state.view.tone === "rejected" ? "is-bad" : "is-in";
+      renderPanel();
+    }, 160);
+  });
+  return form;
+}
+
+function emptyPaste(): HTMLElement {
+  return h("section", "card empty", [
+    h("h2", "", ["Paste a receipt to check it."]),
+    h("p", "", ["The page reads authorization facts only. A message body does not belong in a receipt."]),
+  ]);
+}
+
+function loadingCard(): HTMLElement {
+  return h("section", "card receipt", [
+    h("div", "loading", [h("div", "skel"), h("div", "skel"), h("div", "skel")]),
+    h("p", "status-line", ["Checking the signature."], { role: "status" }),
+  ]);
+}
+
+function receiptCard(view: VerificationView): HTMLElement {
+  const focus = view.receipts.find((receipt) => receipt.id === state.focusId) ?? view.receipts.at(-1) ?? null;
+  const good = view.tone === "verified";
+  const unknown = view.tone === "unknown_issuer";
+  const card = h("article", `card receipt ${state.motion}`.trim());
+  card.setAttribute("aria-live", "polite");
+  const head = h("div", "receipt-head", [
+    h("div", "", [
+      h("p", "kicker", ["Receipt"]),
+      h("p", "receipt-id", [focus?.id ?? "Unchecked"]),
+    ]),
+    statusPill(view),
+  ]);
+  card.append(head);
+  card.append(h("p", "status-line", [plainReason(view)]));
+  if ((good || unknown) && focus) {
+    card.append(fields(focus));
+    card.append(hashes(focus));
+    if (view.receipts.length > 1) card.append(chain(view, focus.id));
+    card.append(advanced(view, focus));
+  } else {
+    card.append(advanced(view, null));
+  }
+  return card;
+}
+
+function fields(receipt: Receipt): HTMLElement {
+  const rows: Array<[string, string]> = [
+    ["Case", receipt.caseRef],
+    ["Agent", `${receipt.agentId} · ${receipt.agentRole}`],
+    ["Action", receipt.action],
+    ["Result", resultLabel(receipt.result)],
+    ["Issued", formatEt(receipt.executedAt)],
+    ["Permit", receipt.result === "revoked" ? `${receipt.permitId} · revoked` : receipt.permitId],
+    ["Approver", receipt.approverLabel ?? "Standing policy"],
+    ["Firm", receipt.firmLabel],
+  ];
+  const list = h("dl", "fields");
+  for (const [label, value] of rows) {
+    list.append(h("div", "field", [h("dt", "", [label]), h("dd", "", [value])]));
+  }
   return list;
 }
 
-function stamp(view: VerificationView): HTMLElement {
-  const word = view.tone === "verified" ? "Verified" : view.tone === "unknown_issuer" ? "Unknown issuer" : "Not verified";
-  return h("div", "stamp", [h("b", "", [word])]);
+function hashes(receipt: Receipt): HTMLElement {
+  const block = h("div", "hashes");
+  block.append(
+    hashRow("Args", receipt.argsHash),
+    hashRow("Action", receipt.actionHash),
+    hashRow("Payload", receipt.payloadHash),
+  );
+  return block;
 }
 
-function banner(view: VerificationView): string {
-  if (view.tone === "rejected") return "Check failed. Do not rely on this payload.";
-  if (view.tone === "unknown_issuer") return "Valid signature. Issuer is not pinned in this build.";
-  return view.synthetic ? "Synthetic data. Pinned demo key." : "Pinned demo key. Still a demo artifact.";
+function hashRow(label: string, value: string): HTMLElement {
+  const copy = el("button", { type: "button", class: "btn btn-ghost btn-sm" });
+  copy.textContent = "Copy";
+  copy.setAttribute("aria-label", `Copy ${label.toLowerCase()} hash`);
+  copy.addEventListener("click", () => {
+    void navigator.clipboard?.writeText(value);
+    toast("Copied");
+  });
+  return h("div", "hash", [h("span", "", [label]), h("code", "mono", [shortHash(value)]), copy]);
+}
+
+function advanced(view: VerificationView, receipt: Receipt | null): HTMLElement {
+  const details = el("details", { class: "advanced" });
+  const summary = document.createElement("summary");
+  summary.textContent = "Signature details";
+  details.append(summary);
+  const list = h("dl", "fields");
+  const technical = view.errors.length > 0 ? view.errors.join(", ") : "Signature matches.";
+  list.append(h("div", "field", [h("dt", "", ["Check"]), h("dd", "mono", [technical])]));
+  if (receipt) {
+    list.append(
+      h("div", "field", [h("dt", "", ["Signer"]), h("dd", "mono", [shortHash(receipt.publicKey)])]),
+      h("div", "field", [h("dt", "", ["Chain"]), h("dd", "", [chainCopy(view)])]),
+    );
+  }
+  details.append(list);
+  return details;
+}
+
+function chain(view: VerificationView, current: string): HTMLElement {
+  const row = h("div", "chain");
+  view.receipts.forEach((receipt, index) => {
+    const button = el("button", { type: "button" });
+    button.textContent = `${index + 1}. ${receipt.action}`;
+    if (receipt.id === current) button.setAttribute("aria-current", "true");
+    button.addEventListener("click", () => {
+      state.focusId = receipt.id;
+      state.motion = "";
+      renderPanel();
+    });
+    row.append(button);
+  });
+  return row;
+}
+
+function statusPill(view: VerificationView): HTMLElement {
+  if (view.tone === "verified") return h("span", "pill pill-verified", ["Verified"]);
+  if (view.tone === "unknown_issuer") return h("span", "pill pill-pending", ["Unknown issuer"]);
+  return h("span", "pill pill-blocked", ["Invalid"]);
+}
+
+function plainReason(view: VerificationView): string {
+  if (view.tone === "verified") {
+    return "The signature matches. These are the authorization facts on the receipt.";
+  }
+  if (view.tone === "unknown_issuer") {
+    return "The signature is valid, but this build does not recognize the signer. Treat the issuer as unknown.";
+  }
+  if (view.errors.includes("not_json") || view.errors.includes("schema_invalid")) {
+    return "This is not a receipt this page can check. Facts are withheld.";
+  }
+  if (view.errors.includes("payload_too_large")) {
+    return "That payload is too large to check here.";
+  }
+  if (view.errors.includes("chain_broken")) {
+    return "These receipts do not link. A middle entry was changed, so the facts are withheld.";
+  }
+  return "The signature does not match. The payload was changed after signing, so the facts are withheld.";
 }
 
 function chainCopy(view: VerificationView): string {
-  if (view.tone === "rejected") return "No link is treated as intact after a failed check.";
-  if (view.chain === "anchored") return `${view.receipts.length} receipts. Chain anchored. Links intact.`;
-  if (view.chain === "partial") return "Previous receipt is not in this payload, so the link was not re-checked.";
-  if (view.chain === "single") return "One receipt. No earlier link to check.";
-  return "Chain check failed.";
+  if (view.chain === "anchored") return `${view.receipts.length} receipts, links intact`;
+  if (view.chain === "partial") return "Earlier receipt not included";
+  if (view.chain === "single") return "Single receipt";
+  return "Link check failed";
 }
 
 function resultLabel(result: Receipt["result"]): string {
@@ -206,14 +306,11 @@ function resultLabel(result: Receipt["result"]): string {
   return labels[result];
 }
 
-function basisLabel(basis: Receipt["basis"]): string {
-  const labels: Record<Receipt["basis"], string> = {
-    standing_policy: "Standing policy",
-    approval: "Human approval",
-    revocation: "Revocation",
-    policy: "Policy",
-  };
-  return labels[basis];
+function shortHash(value: string): string {
+  const prefix = value.startsWith("sha256:") ? "sha256:" : "";
+  const body = value.slice(prefix.length);
+  if (body.length <= 18) return value;
+  return `${prefix}${body.slice(0, 6)}…${body.slice(-4)}`;
 }
 
 function formatEt(iso: string): string {
@@ -224,30 +321,33 @@ function formatEt(iso: string): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    second: "2-digit",
     hourCycle: "h23",
     timeZoneName: "short",
   }).format(new Date(iso));
 }
 
-function button(label: string, kind: string, action: string): HTMLButtonElement {
-  const node = el("button", { type: action === "verify-paste" ? "submit" : "button", class: kind, "data-action": action });
-  node.textContent = label;
-  return node;
+function tamperChain(): unknown {
+  const second = sample.chain[1];
+  if (!second) return sample;
+  return { chain: [sample.chain[0], tamperReceipt(second)], focusId: sample.focusId };
 }
 
-function h(tag: string, className: string, children: Array<Node | string>, id?: string): HTMLElement {
+function toast(message: string): void {
+  document.querySelector(".toast")?.remove();
+  const node = h("div", "toast", [message], { role: "status" });
+  document.body.append(node);
+  window.setTimeout(() => node.remove(), 1600);
+}
+
+function h(tag: string, className: string, children: Array<Node | string> = [], attrs: Record<string, string> = {}): HTMLElement {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  if (id) node.id = id;
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
   for (const child of children) node.append(child instanceof Node ? child : document.createTextNode(child));
   return node;
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string> = {},
-): HTMLElementTagNameMap[K] {
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
   return node;
