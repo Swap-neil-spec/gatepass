@@ -38,7 +38,9 @@ function render(): void {
           h("span", "brand-line", ["Authenticator for agents"]),
         ]),
       ]),
-      h("a", "btn btn-ghost", ["Request access"], { href: "#access" }),
+      h("span", "status-glance", [state.done ? "On the list." : state.saving ? "Saving your place." : "Request access."], {
+        id: "glance-status",
+      }),
     ]),
     h("main", "page", [banner(), hero(), proof(), paths(), kit(), foot()]),
   );
@@ -71,7 +73,7 @@ function form(): HTMLFormElement {
     const email = String(data.get("email") ?? "").trim();
     state.email = email;
     if (!isEmail(email)) {
-      state.error = "Enter a valid email.";
+      state.error = "Enter a valid email. Nothing was saved.";
       state.done = false;
       render();
       document.querySelector<HTMLInputElement>("#email")?.focus();
@@ -121,7 +123,7 @@ function emailRow(): HTMLElement {
   });
   if (state.error) input.setAttribute("aria-invalid", "true");
   const submit = el("button", { type: "submit", class: "btn btn-primary" });
-  submit.textContent = state.saving ? "Saving" : "Request access";
+  submit.textContent = state.saving ? "Saving your place" : "Request access";
   if (state.saving) submit.disabled = true;
   return h("div", "email-row", [input, submit]);
 }
@@ -133,6 +135,7 @@ function success(): HTMLElement {
     [
       h("p", "kicker", ["Early access"]),
       h("h2", "", ["You're on the list."]),
+      h("p", "", ["Next: check a signed receipt. Then open Tampered and watch the facts disappear."]),
       h("p", "", [
         state.demo
           ? "Demo mode. This host does not keep the address after it restarts."
@@ -236,7 +239,7 @@ async function save(email: string): Promise<void> {
     const payload = (await response.json()) as { error?: string; retention?: string };
     state.saving = false;
     if (!response.ok) {
-      state.error = payload.error || "Enter a valid email.";
+      state.error = payload.error === "Enter a valid email." ? "Enter a valid email. Nothing was saved." : payload.error || "Could not save that just now. Try again.";
       state.done = false;
       render();
       return;
@@ -245,6 +248,7 @@ async function save(email: string): Promise<void> {
     state.demo = state.demo || payload.retention === "demo";
     state.done = true;
     render();
+    document.querySelector("#access h2")?.scrollIntoView({ block: "nearest" });
   } catch {
     state.saving = false;
     state.error = "Could not save that just now.";

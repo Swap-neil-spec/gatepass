@@ -112,10 +112,63 @@
   letter-spacing: -0.03em;
 }
 
-.summary {
+.summary,
+.impact {
   margin: 0;
   max-width: 62ch;
   color: var(--muted);
+}
+
+.status-glance {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.timeline {
+  display: flex;
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.timeline li.wait {
+  color: var(--muted);
+}
+
+.timeline strong {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.challenge-details {
+  margin-top: 12px;
+}
+
+.challenge-details summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+.palette {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.jump-list {
+  display: grid;
+  max-height: 280px;
+  overflow: auto;
 }
 
 .call {
@@ -250,18 +303,51 @@
   font: inherit;
 }
 
-.decision-record {
-  display: grid;
-  gap: 4px;
-  margin-top: 12px;
-  padding: 12px;
-  border: 1px solid var(--line);
+.record-banner {
+  margin-top: 16px;
+  padding: 16px 18px;
   border-radius: 12px;
-  background: var(--bg);
+  background: var(--ink);
+  color: var(--bg);
 }
 
-.decision-record p {
+.record-banner .section-label {
+  color: inherit;
+  opacity: 0.72;
+}
+
+.record-id {
+  margin: 4px 0 12px;
+  font-family: var(--mono);
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.record-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 28px;
   margin: 0;
+}
+
+.record-facts div {
+  display: grid;
+  gap: 2px;
+}
+
+.record-facts dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.record-facts dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .assign-list {

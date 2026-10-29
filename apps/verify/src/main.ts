@@ -93,7 +93,8 @@ function stage(): HTMLElement {
   const node = h("main", "stage", [
     h("section", "hero", [
       h("h1", "", ["Check a receipt."]),
-      h("p", "", ["A signed yes you can open anywhere. No account."]),
+      h("p", "lede", ["A signed yes you can open anywhere. No account."]),
+      h("p", "status-glance", [verdictLine()], { id: "glance-status" }),
     ]),
   ]);
   const modes = h("div", "modes", [], { role: "tablist", "aria-label": "Receipt source" });
@@ -155,6 +156,8 @@ function selectMode(mode: Mode): void {
 }
 
 function renderPanel(): void {
+  const status = document.querySelector("#glance-status");
+  if (status) status.textContent = verdictLine();
   const panel = document.querySelector("#panel");
   if (!panel) return;
   document.querySelectorAll<HTMLButtonElement>(".modes button").forEach((button) => {
@@ -251,7 +254,7 @@ function decisionCard(check: DecisionCheck): HTMLElement {
       h("div", "glance glance-bad", [
         h("div", "glance-mark", ["×"], { "aria-hidden": "true" }),
         h("p", "glance-word", ["Invalid"]),
-        h("p", "glance-note", ["The signature does not match, or the arguments differ. Facts are withheld."]),
+        h("p", "glance-note", [decisionWhy(check)]),
       ]),
     );
     return card;
@@ -261,7 +264,7 @@ function decisionCard(check: DecisionCheck): HTMLElement {
     h("div", "glance glance-ok", [
       h("div", "glance-mark", ["✓"], { "aria-hidden": "true" }),
       h("p", "glance-word", ["Verified"]),
-      h("p", "glance-note", ["The signature matches. These are the authorization facts on the decision record."]),
+      h("p", "glance-note", [decisionWhy(check)]),
       h("p", "receipt-id", [record.id]),
     ]),
   );
@@ -386,9 +389,30 @@ function chain(view: VerificationView, current: string): HTMLElement {
   return row;
 }
 
+function verdictLine(): string {
+  if (state.decision) return decisionWhy(state.decision);
+  if (state.view) return plainReason(state.view);
+  if (state.mode === "paste" && !state.submitted) return "Paste a receipt to check it.";
+  return "Checking the signature.";
+}
+
+function decisionWhy(check: DecisionCheck): string {
+  if (!check.ok || !check.record) {
+    if (check.errors.includes("args_mismatch")) return "Invalid. The arguments do not match the signed record. Facts withheld.";
+    if (check.errors.includes("revoked")) return "Revoked. This authority no longer stands.";
+    return "Invalid. The signature does not match. Facts withheld.";
+  }
+  if (check.record.revokeStatus === "revoked" || check.record.result === "revoked") {
+    return "Revoked. This authority no longer stands.";
+  }
+  return "Verified. Arguments bound. Not revoked.";
+}
+
 function plainReason(view: VerificationView): string {
   if (view.tone === "verified") {
-    return "The signature matches. These are the authorization facts on the receipt.";
+    return view.receipts.some((receipt) => receipt.result === "revoked")
+      ? "Revoked. This authority no longer stands."
+      : "Verified. Arguments bound. Not revoked.";
   }
   if (view.tone === "unknown_issuer") {
     return "The signature is valid, but this build does not recognize the signer. Treat the issuer as unknown.";

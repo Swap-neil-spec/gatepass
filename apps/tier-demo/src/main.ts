@@ -35,6 +35,7 @@ interface LogRow {
   playbookId: string;
   playbookName: string;
   decisionRecordId: string | null;
+  decision: DecisionRecordDoc | null;
 }
 
 type Filter = "open" | "all";
@@ -54,7 +55,8 @@ const state: {
   evalText: string;
   dialog: "revoke" | "close" | null;
   head: DecisionRecordDoc | null;
-  lastDoc: DecisionRecordDoc | null;
+  palette: boolean;
+  jump: string;
 } = {
   selected: QUEUE[0]?.id ?? "",
   confirmed: false,
@@ -69,15 +71,24 @@ const state: {
   evalText: "",
   dialog: null,
   head: null,
-  lastDoc: null,
+  palette: false,
+  jump: "",
 };
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app root");
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && state.dialog) {
+  if (event.key === "Escape" && (state.dialog || state.palette)) {
     state.dialog = null;
+    state.palette = false;
+    render();
+    return;
+  }
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    state.palette = !state.palette;
+    state.jump = "";
     render();
   }
 });
@@ -91,6 +102,7 @@ function render(): void {
   if (current) state.selected = current.id;
   app.replaceChildren(topbar(), h("div", "desk", [queuePane(visible), workPane(current, visible)]));
   if (state.dialog) app.append(dialog());
+  if (state.palette) app.append(jumpPalette(visible));
 }
 
 function topbar(): HTMLElement {
@@ -102,6 +114,7 @@ function topbar(): HTMLElement {
         h("span", "brand-line", ["Authenticator for agents"]),
       ]),
     ]),
+    h("span", "status-glance", [inboxGlance()], { id: "glance-status" }),
     h("span", "pill pill-shadow", ["Shadow"]),
   ]);
 }
@@ -109,7 +122,7 @@ function topbar(): HTMLElement {
 function queuePane(visible: QueueCase[]): HTMLElement {
   const pane = h("section", "queue", [
     h("div", "queue-head", [
-      h("h2", "", ["Queue"]),
+      h("h2", "", ["Inbox"]),
       h("div", "filters", [filterButton("Open", "open"), filterButton("All", "all")]),
     ]),
   ]);
@@ -117,8 +130,8 @@ function queuePane(visible: QueueCase[]): HTMLElement {
   if (visible.length === 0) {
     list.append(
       h("div", "empty", [
-        h("h2", "", ["No pending agent challenges."]),
-        h("p", "", ["Client status and record drafts wait here. A yes is would have sent. Nothing leaves the desk."]),
+        h("h2", "", ["Inbox clear."]),
+        h("p", "", ["Nothing needs a person. Open All to read decisions already logged. A yes is would have sent."]),
       ]),
     );
   }
@@ -130,7 +143,7 @@ function queuePane(visible: QueueCase[]): HTMLElement {
       h("span", "q-title", [item.title]),
       h("span", "q-time", [item.queued]),
       h("span", "q-sum", [item.summary]),
-      h("span", "q-foot", [`${item.caseRef} · ${item.agent} · ${item.severity}`]),
+      h("span", "q-foot", [`${item.caseRef} · ${item.agent} · ${PLAYBOOK_NAME} · ${item.severity} risk`]),
     );
     row.addEventListener("click", () => {
       state.selected = item.id;
@@ -172,26 +185,13 @@ function workPane(current: QueueCase | null, visible: QueueCase[]): HTMLElement 
 function detail(item: QueueCase): HTMLElement {
   const args = displayArgs(item);
   const block = h("div", "", [
-    h("p", "section-label", ["Agent challenge"]),
+    h("p", "section-label", [item.severity === "High" ? "High risk" : "Normal risk"]),
     h("h1", "", [item.title]),
-    h("p", "mono challenge-id", [item.caseRef]),
-    h("p", "desk-note", ["Demo BD, synthetic. Approve means would have sent."]),
+    h("p", "mono challenge-id", [`${item.agent} · ${PLAYBOOK_NAME} · ${item.caseRef}`]),
     h("p", "summary", [item.summary]),
+    h("p", "impact", [item.whatChanges]),
   ]);
-  const call = h("div", "call", [
-    h("div", "meta", [
-      pair("Agent", item.agent),
-      pair("Playbook", PLAYBOOK_NAME),
-      pair("Tool", item.tool),
-      pair("Severity", item.severity),
-      pair("Changes", item.whatChanges),
-      pair("Limit", item.irreversible),
-    ]),
-    h("p", "draft-label", ["Draft the approver sees"]),
-    h("pre", "draft", [canonical(args)]),
-  ]);
-  block.append(call);
-  block.append(assignPanel());
+  block.append(timeline(item));
   if (item.kind === "close") {
     const label = h("label", "check");
     const box = el("input", { type: "checkbox" });
@@ -223,9 +223,106 @@ function detail(item: QueueCase): HTMLElement {
   if (state.revoked) {
     block.append(alertBox("revoked", "Revoked", "drafter-02 no longer has authority. Later calls are denied."));
   }
-  if (state.last) block.append(decisionAlert(state.last));
-  if (state.lastDoc) block.append(recordCard(state.lastDoc));
+  if (state.last && state.last.review.audit.caseRef === item.caseRef) block.append(decisionAlert(state.last));
+  const doc = docFor(item.caseRef);
+  if (doc) block.append(recordCard(doc));
+  const details = el("details", { class: "challenge-details" });
+  const summary = document.createElement("summary");
+  summary.textContent = "Details";
+  details.append(summary);
+  details.append(
+    h("div", "call", [
+      h("div", "meta", [
+        pair("Agent", item.agent),
+        pair("Playbook", PLAYBOOK_NAME),
+        pair("Tool", item.tool),
+        pair("Limit", item.irreversible),
+      ]),
+      h("p", "draft-label", ["Draft the approver sees"]),
+      h("pre", "draft", [canonical(args)]),
+    ]),
+    assignPanel(),
+  );
+  block.append(details);
   return block;
+}
+
+function inboxGlance(): string {
+  const waiting = QUEUE.filter((item) => !isClosed(item.caseRef)).length;
+  if (waiting === 0) return "Inbox clear. Nothing needs a person.";
+  if (waiting === 1) return "1 challenge needs a person.";
+  return `${waiting} challenges need a person.`;
+}
+
+function timeline(item: QueueCase): HTMLElement {
+  const row = state.log.find((entry) => entry.audit.caseRef === item.caseRef);
+  const steps: Array<[string, string, boolean]> = [
+    ["Requested", item.queued, true],
+    [row ? outcomeLabel(row.audit.disposition) : "Waiting", row ? "A person decided" : "Needs a person", Boolean(row)],
+    ["Receipt", row?.decisionRecordId ?? "Not issued yet", Boolean(row?.decisionRecordId)],
+  ];
+  const list = h("ol", "timeline");
+  for (const [label, detailText, done] of steps) {
+    list.append(h("li", done ? "done" : "wait", [h("strong", "", [label]), h("span", "", [detailText])]));
+  }
+  return list;
+}
+
+function jumpPalette(visible: QueueCase[]): HTMLElement {
+  const query = state.jump.trim().toLowerCase();
+  const matches = visible.filter((item) => `${item.title} ${item.caseRef} ${item.agent}`.toLowerCase().includes(query));
+  const back = h("div", "dialog-back");
+  const card = h("div", "dialog palette", [], { role: "dialog", "aria-modal": "true", "aria-label": "Jump to a challenge" });
+  const input = el("input", { id: "jump", type: "text", placeholder: "Jump to a challenge", "aria-label": "Jump to a challenge" });
+  input.value = state.jump;
+  input.addEventListener("input", () => {
+    state.jump = input.value;
+    render();
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    const next = matches[0];
+    if (!next) return;
+    state.selected = next.id;
+    state.palette = false;
+    state.jump = "";
+    state.confirmed = false;
+    state.last = null;
+    render();
+  });
+  card.append(input);
+  const list = h("div", "jump-list");
+  if (matches.length === 0) {
+    list.append(h("p", "", ["No matching challenge. Try a case id, or press Escape."]));
+  }
+  for (const item of matches) {
+    const button = el("button", { type: "button", class: "qrow" });
+    button.append(h("span", "q-title", [item.title]), h("span", "q-foot", [`${item.caseRef} · ${item.severity} risk`]));
+    button.addEventListener("click", () => {
+      state.selected = item.id;
+      state.palette = false;
+      state.jump = "";
+      state.confirmed = false;
+      state.last = null;
+      render();
+    });
+    list.append(button);
+  }
+  card.append(list);
+  back.addEventListener("click", (event) => {
+    if (event.target === back) {
+      state.palette = false;
+      render();
+    }
+  });
+  back.append(card);
+  queueMicrotask(() => {
+    const field = document.querySelector<HTMLInputElement>("#jump");
+    field?.focus();
+    const end = field?.value.length ?? 0;
+    field?.setSelectionRange(end, end);
+  });
+  return back;
 }
 
 function assignPanel(): HTMLElement {
@@ -269,6 +366,7 @@ function assignPanel(): HTMLElement {
       playbookId: PLAYBOOK_ID,
       playbookName: PLAYBOOK_NAME,
       decisionRecordId: null,
+      decision: null,
     });
     state.agentFilter = "all";
     state.playbookFilter = "all";
@@ -401,6 +499,7 @@ function run(item: QueueCase, mode: "approve" | "deny" | "timeout", intent: Inte
       playbookId: PLAYBOOK_ID,
       playbookName: PLAYBOOK_NAME,
       decisionRecordId: doc.id,
+      decision: doc,
     });
     state.filter = "all";
   } catch {
@@ -422,6 +521,7 @@ function applyRevoke(): void {
     playbookId: PLAYBOOK_ID,
     playbookName: PLAYBOOK_NAME,
     decisionRecordId: doc.id,
+    decision: doc,
   });
   render();
 }
@@ -440,18 +540,38 @@ function signRecord(receipt: Receipt): DecisionRecordDoc {
     auditorPrivateKey: demoPrivateKey("auditor"),
   });
   state.head = doc;
-  state.lastDoc = doc;
   return doc;
 }
 
+function docFor(caseRef: string): DecisionRecordDoc | null {
+  return state.log.find((row) => row.audit.caseRef === caseRef && row.decision)?.decision ?? null;
+}
+
 function recordCard(doc: DecisionRecordDoc): HTMLElement {
-  return h("section", "decision-record", [
-    h("p", "section-label", ["Decision record"]),
-    h("p", "mono", [doc.id]),
-    h("p", "", [`Revoke status ${doc.revokeStatus}. Policy ${doc.policyVersion}. Playbook ${doc.playbookVersion}.`]),
-    h("p", "", [`Approver ${doc.approverLabel ?? "standing policy"}. Chain ${doc.prevHash ? "linked" : "first"}.`]),
-    h("p", "mono", [doc.argsHash]),
-  ]);
+  return h(
+    "section",
+    "record-banner",
+    [
+      h("p", "section-label", ["Decision record"]),
+      h("p", "record-id", [doc.id]),
+      h("dl", "record-facts", [
+        fact("Revoke", doc.revokeStatus),
+        fact("Policy", `${doc.policyId} ${doc.policyVersion}`),
+        fact("Playbook", doc.playbookVersion),
+        fact("Approver", doc.approverLabel ?? "Standing policy"),
+      ]),
+    ],
+    {
+      "data-decision-record": "true",
+      "data-record-id": doc.id,
+      "data-revoke": doc.revokeStatus,
+      "data-policy": doc.policyVersion,
+    },
+  );
+}
+
+function fact(label: string, value: string): HTMLElement {
+  return h("div", "", [h("dt", "", [label]), h("dd", "", [value])]);
 }
 
 function decisionAlert(entry: { review: ReviewResult; intent: Intent }): HTMLElement {
