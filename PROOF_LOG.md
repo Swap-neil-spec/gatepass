@@ -56,3 +56,7 @@ Locked the product as an authenticator for agents. The note is [docs/PRODUCT_IDE
 - Eval was not retuned. Still 23 scored, 0 unsafe.
 
 No customers were added to the page. No hosted URL was claimed.
+
+## 2026-10-29, buyer
+
+Signup and Tier now speak to ops at a US broker-dealer, RIA, or fintech desk, with compliance beside them. The note is [docs/ICP.md](docs/ICP.md). Verify stays a generic receipt check. No customers added.
