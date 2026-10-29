@@ -99,6 +99,10 @@ function emailRow(): HTMLElement {
     "aria-label": "Email",
     value: state.email,
   });
+  input.value = state.email;
+  input.addEventListener("input", () => {
+    state.email = input.value;
+  });
   if (state.error) input.setAttribute("aria-invalid", "true");
   const submit = el("button", { type: "submit", class: "btn btn-primary" });
   submit.textContent = state.saving ? "Saving" : "Request access";
