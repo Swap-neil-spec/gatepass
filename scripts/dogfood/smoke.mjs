@@ -1,4 +1,7 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium } from "playwright";
 
 const started = new Date().toISOString();
@@ -43,12 +46,32 @@ try {
   if (revoke !== "active") fail(`revoke status ${revoke}`);
   if (policy !== "2026-10-28") fail(`policy version ${policy}`);
   await text(page, "Would have sent");
+  const raw = await page.locator("#decision-record-json").textContent();
+  if (!raw?.includes(recordId)) fail("desk did not publish the signed record");
+  const dir = mkdtempSync(join(tmpdir(), "gatepass-smoke-"));
+  const file = join(dir, "decision.json");
+  writeFileSync(file, raw);
+  const verified = spawnSync(process.execPath, ["--import", "tsx", "packages/cli/src/main.ts", "verify", file], {
+    encoding: "utf8",
+  });
+  if (verified.status !== 0 || !verified.stdout.includes(recordId) || !verified.stdout.includes("Revoke status active")) {
+    fail(verified.stdout || verified.stderr || "gatepass verify rejected the desk record");
+  }
+  const broken = JSON.parse(raw);
+  broken.result = "executed";
+  const tamperedFile = join(dir, "tampered.json");
+  writeFileSync(tamperedFile, JSON.stringify(broken));
+  const rejected = spawnSync(process.execPath, ["--import", "tsx", "packages/cli/src/main.ts", "verify", tamperedFile], {
+    encoding: "utf8",
+  });
+  if (rejected.status === 0 || !rejected.stdout.includes("Invalid")) fail("a changed record still verified");
 
   await page.goto("http://127.0.0.1:4173", { waitUntil: "networkidle" });
-  await text(page, "Verified. Arguments bound. Not revoked.");
-  await page.getByRole("tab", { name: "Decision record" }).click();
-  await text(page, "dr_sample_acat");
-  await text(page, "Not revoked");
+  await page.getByRole("tab", { name: "Paste" }).click();
+  await page.locator("#payload").fill(raw);
+  await page.getByRole("button", { name: "Check receipt" }).click();
+  await page.locator("#glance-status", { hasText: "Verified. Arguments bound. Not revoked." }).waitFor({ timeout: 8000 });
+  await text(page, recordId);
 
   await page.goto("http://127.0.0.1:4174", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Revoke drafter-02" }).click();

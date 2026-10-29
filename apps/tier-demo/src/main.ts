@@ -560,6 +560,7 @@ function recordCard(doc: DecisionRecordDoc): HTMLElement {
         fact("Playbook", doc.playbookVersion),
         fact("Approver", doc.approverLabel ?? "Standing policy"),
       ]),
+      h("script", "", [JSON.stringify(doc)], { id: "decision-record-json", type: "application/json" }),
     ],
     {
       "data-decision-record": "true",

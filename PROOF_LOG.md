@@ -110,3 +110,9 @@ The dogfood inside `npm test` started the browser smoke at 2026-10-29T03:59:09.1
 - The shadow user, in the same `npm test` run, still checks approve, deny, argument mismatch, playbook assign, soft forget, and revoke.
 
 The checklist is [docs/QA_DOGFOOD.md](docs/QA_DOGFOOD.md). This is a local check before a demo. It is not a monitoring service and not a certification. Hosting is still deferred. The later host, when there is one, is Netlify.
+
+## 2026-10-29, desk record checked
+
+The smoke inside `npm test` started at 2026-10-29T04:00:49.850Z and printed `smoke ok` at 2026-10-29T04:00:53.892Z.
+
+It took the Decision Record the Tier desk signed on approve, ran `gatepass verify` on that file, and got revoke status active. A one-field edit of the same file came back Invalid. Paste of the original file on the verify page said the arguments are bound and showed that record id.
