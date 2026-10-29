@@ -27,6 +27,7 @@ Screen captures from local pages are not committed. The reproducible files are t
 | 2026-10-29T05:21:47Z to 2026-10-29T05:21:49Z. Production builds of signup, verify, and Tier completed locally. Not deployed. | Synthetic | `apps/signup`, `apps/verify`, `apps/tier-demo`, [SUBMIT_PROOF.md](SUBMIT_PROOF.md) |
 | 2026-10-29T05:22:19Z to 2026-10-29T05:22:24Z. Smoke passed after the submit checklist. | Synthetic | `scripts/dogfood/smoke.mjs` |
 | 2026-10-29T05:24:01Z to 2026-10-29T05:24:05Z. Smoke passed after the freeze note. No new product surface. | Synthetic | `scripts/dogfood/smoke.mjs`, [SUBMIT_READY.md](SUBMIT_READY.md) |
+| 2026-10-29, positioning. Mandate-layer sentence added to the paste docs. No code change. No new test. | Synthetic | [../INVESTOR.md](../INVESTOR.md), [HAPS.md](HAPS.md), [SUBMIT_READY.md](SUBMIT_READY.md) |
 | 2026-10-29, identity. Authenticator for agents. Verified or Invalid. Tier is a challenge. | Synthetic | [PRODUCT_IDENTITY.md](PRODUCT_IDENTITY.md), `apps/signup/src/main.ts`, `apps/verify/src/main.ts`, `apps/tier-demo/src/main.ts` |
 | 2026-10-29, buyer. Ops at a US broker-dealer, RIA, or fintech desk. Compliance beside them. | Synthetic | [ICP.md](ICP.md) |
 | 2026-10-29, tools. `wrapTool`, playbook seat, MCP stub, Tier playbook name. Hermes was a pattern reference. No Hermes source. | Synthetic | `packages/kit/src/gateway.ts`, `packages/kit/policy/playbook-tier.json`, `packages/mcp-gatepass/src/session.ts`, [INTEGRATIONS.md](INTEGRATIONS.md) |

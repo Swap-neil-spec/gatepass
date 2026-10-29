@@ -14,7 +14,9 @@ The longer checklist is [SUBMIT_PROOF.md](SUBMIT_PROOF.md). The minute is [DEMO_
 - Waitlist function is in the repo and is not deployed.
 - Signup, verify, and Tier production builds completed locally 2026-10-29T05:21:47Z to 2026-10-29T05:21:49Z. `dist/` is gitignored. A build is not a deploy.
 
-HAPS support is an experimental v0.4 fixture. High-risk calls default to `passkey_stub`, a checkbox software can set. It is not a passkey. There is no public URL, no customer, and no certification. This repo is private.
+HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. [HAPS](https://github.com/iProov/HAPS) says it does not confer standing authority or scope. That belongs to a mandate or capability layer above it. [withHuman](https://withhuman.ai/blog/introducing-withhuman) introduces AAP at the tool call. withHuman AAP and MCP approval queues (Last Price, Bricklayer) make bare approval routing table stakes. GatePass is the mandate and receipt layer HAPS leaves open. Those names are the public read. None of them is a GatePass customer.
+
+HAPS support in this repo is an experimental v0.4 fixture. High-risk calls default to `passkey_stub`, a checkbox software can set. It is not a passkey. There is no public URL, no customer, and no certification. This repo is private. The code freeze still holds. This paragraph is positioning only.
 
 ## Only Neil
 

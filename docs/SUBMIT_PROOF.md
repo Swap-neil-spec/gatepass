@@ -4,6 +4,8 @@
 
 The freeze note is [SUBMIT_READY.md](SUBMIT_READY.md). Product surface stops there for the 2 November local proof.
 
+HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. Sources: [HAPS](https://github.com/iProov/HAPS), [withHuman](https://withhuman.ai/blog/introducing-withhuman). The fixture in this repo is experimental. That sentence is not conformance.
+
 The words to paste are in [INVESTOR.md](../INVESTOR.md). The same paragraph is in the README, [INVESTOR_LOOP.md](../INVESTOR_LOOP.md), [DEMO_60S.md](DEMO_60S.md), and [packages/kit/README.md](../packages/kit/README.md). If those copies ever differ, the INVESTOR.md paragraph wins. Do not add a hosted URL, a customer, or a certification.
 
 ## In the repo today

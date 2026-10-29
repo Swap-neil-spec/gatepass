@@ -12,7 +12,9 @@ What we do:
 - A fixture that includes a Decision Record is valid only when that record's signature checks and the arguments match. Revoke status still comes from GatePass.
 - `assurance.level` is their enum `HAPS-PoHP-1` so the shape is familiar. `assurance.method` is the honest field: `passkey.stub`, `webauthn.local`, `software.approver`, or `policy.standing`. The stub is a checkbox. `webauthn.local` is written only after this browser's `navigator.credentials.create` returns a credential. Neither is an iProov passkey, and software can still set the stub.
 
-Pitch, after the tests: HAPS proves a human approved. GatePass proves what was permitted, under whose playbook, and that it was later revoked.
+Pitch, after the tests: HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify.
+
+The HAPS README says the protocol does not confer standing authority or scope. That belongs to a mandate or capability layer above it. [HAPS](https://github.com/iProov/HAPS). withHuman introduces AAP as an approval layer at the tool call. [withHuman](https://withhuman.ai/blog/introducing-withhuman). This repo still only reads and writes an experimental fixture. That is not HAPS conformance.
 
 ```bash
 npm run gatepass -- verify record.json --args args.json --haps-out /tmp/haps.json

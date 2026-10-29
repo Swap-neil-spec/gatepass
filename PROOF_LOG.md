@@ -172,3 +172,7 @@ Production builds of signup, verify, and Tier completed locally. `apps/signup/di
 ## 2026-10-29, freeze
 
 The local proof for 2 November is [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md). Product surface stops there until Neil asks for Netlify or for more. The smoke inside `npm test` started at 2026-10-29T05:24:01.388Z and printed `smoke ok` at 2026-10-29T05:24:05.799Z. No site was created.
+
+## 2026-10-29, positioning only
+
+The paste line is now: HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. The HAPS README says the protocol does not confer standing authority or scope. Sources are [HAPS](https://github.com/iProov/HAPS) and [withHuman](https://withhuman.ai/blog/introducing-withhuman). No product code changed. The fixture remains experimental. No site was created. No test was re-run for this note, because only the docs moved.
