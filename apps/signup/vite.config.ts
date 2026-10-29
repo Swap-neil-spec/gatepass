@@ -8,6 +8,7 @@ const hits = new Map<string, number[]>();
 const file = fileURLToPath(new URL("./data/waitlist.jsonl", import.meta.url));
 
 export default defineConfig({
+  envPrefix: ["VITE_", "GATEPASS_"],
   server: {
     host: "127.0.0.1",
     port: 4175,

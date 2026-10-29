@@ -42,10 +42,26 @@ app.replaceChildren(shell);
 renderPanel();
 
 function topbar(): HTMLElement {
+  const right = h("div", "top-actions", [h("span", "pill pill-pending", ["Synthetic"])]);
+  if (isHosted()) right.append(copyDemoLink());
   return h("header", "topbar", [
     h("div", "brand", [h("span", "mark", ["GP"]), h("span", "brand-name", ["GatePass"])]),
-    h("span", "pill pill-pending", ["Synthetic"]),
+    right,
   ]);
+}
+
+function isHosted(): boolean {
+  return location.hostname !== "localhost" && location.hostname !== "127.0.0.1" && location.hostname !== "";
+}
+
+function copyDemoLink(): HTMLButtonElement {
+  const button = el("button", { type: "button", class: "btn btn-ghost btn-sm" });
+  button.textContent = "Copy demo link";
+  button.addEventListener("click", () => {
+    void navigator.clipboard?.writeText(location.href);
+    toast("Link copied");
+  });
+  return button;
 }
 
 function stage(): HTMLElement {

@@ -3,8 +3,16 @@ import "../../../packages/ui/src/components.css";
 import "./styles.css";
 import { isEmail, type Role } from "./email.js";
 
-const VERIFY_URL = "http://127.0.0.1:4173";
-const TIER_URL = "http://127.0.0.1:4174";
+function isLocalPage(): boolean {
+  return location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname === "";
+}
+
+function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: string): string | null {
+  const fromEnv = import.meta.env[name];
+  if (typeof fromEnv === "string" && fromEnv.trim()) return fromEnv.trim();
+  if (isLocalPage()) return local;
+  return null;
+}
 
 const state: { role: Role | null; email: string; error: string; done: boolean; saving: boolean } = {
   role: null,
@@ -47,7 +55,7 @@ function form(): HTMLFormElement {
     roles(),
     emailRow(),
     h("p", "field-error", [state.error], { role: "alert" }),
-    h("p", "skip", [h("a", "", ["Look at a receipt first"], { href: VERIFY_URL })]),
+    skipLink(),
   );
   node.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -118,9 +126,7 @@ function success(): HTMLElement {
       h("p", "kicker", ["Early access"]),
       h("h2", "", ["You're on the list."]),
       h("p", "", ["This address is kept for early access only. No newsletter."]),
-      h("div", "actions", [
-        h("a", "btn btn-primary", ["Check a signed receipt"], { href: VERIFY_URL }),
-      ]),
+      verifyAction(),
       h("p", "next", ["Then choose Tampered. A broken signature hides the facts."]),
     ],
     { id: "access", role: "status" },
@@ -137,18 +143,41 @@ function proof(): HTMLElement {
 
 function paths(): HTMLElement {
   return h("section", "paths", [
-    pathCard("Verify a receipt", "Signed, then tampered. That is the first thing to see.", VERIFY_URL, "Open verify"),
-    pathCard("Run the kit", "Permit, approve, and a signed receipt in the library.", "#kit", "See the commands"),
-    pathCard("Open the Tier desk", "A shadow queue for ACAT status and opening exceptions.", TIER_URL, "Open Tier"),
+    pathCard(
+      "Verify a receipt",
+      "Signed, then tampered. That is the first thing to see.",
+      publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173"),
+      "Open verify",
+      "npm run verify",
+    ),
+    pathCard("Run the kit", "Permit, approve, and a signed receipt in the library.", "#kit", "See the commands", ""),
+    pathCard(
+      "Open the Tier desk",
+      "A shadow queue for ACAT status and opening exceptions.",
+      publicUrl("GATEPASS_TIER_URL", "http://127.0.0.1:4174"),
+      "Open Tier",
+      "npm run tier",
+    ),
   ]);
 }
 
-function pathCard(title: string, body: string, href: string, label: string): HTMLElement {
-  return h("article", "card path", [
-    h("h2", "", [title]),
-    h("p", "", [body]),
-    h("a", "btn btn-secondary", [label], { href }),
-  ]);
+function pathCard(title: string, body: string, href: string | null, label: string, fallback: string): HTMLElement {
+  const card = h("article", "card path", [h("h2", "", [title]), h("p", "", [body])]);
+  if (href) card.append(h("a", "btn btn-secondary", [label], { href }));
+  else card.append(h("p", "mono", [fallback]));
+  return card;
+}
+
+function skipLink(): HTMLElement {
+  const href = publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173");
+  if (!href) return h("p", "skip", ["The receipt page is not linked on this host yet."]);
+  return h("p", "skip", [h("a", "", ["Look at a receipt first"], { href })]);
+}
+
+function verifyAction(): HTMLElement {
+  const href = publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173");
+  if (!href) return h("p", "next", ["Run npm run verify on a laptop. This host has no GATEPASS_VERIFY_URL."]);
+  return h("div", "actions", [h("a", "btn btn-primary", ["Check a signed receipt"], { href })]);
 }
 
 function kit(): HTMLElement {
