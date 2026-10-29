@@ -23,11 +23,18 @@
 }
 
 .lede {
-  margin: 0 0 var(--s-4);
-  max-width: 42ch;
-  color: var(--muted);
+  margin: 0 0 8px;
+  max-width: 36ch;
+  color: var(--ink);
   font-size: 18px;
   line-height: 1.45;
+}
+
+.mechanism {
+  margin: 0 0 var(--s-4);
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: 15px;
 }
 
 .kicker {

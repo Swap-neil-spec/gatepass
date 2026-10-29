@@ -48,7 +48,8 @@ function hero(): HTMLElement {
   const section = h("section", "hero", [
     h("p", "kicker", ["Early access"]),
     h("h1", "", ["Authenticator for agents."]),
-    h("p", "lede", ["Permit, approve, signed receipt, revoke. A person decides. The default is no."]),
+    h("p", "lede", ["For ops teams whose agents draft client or record actions."]),
+    h("p", "mechanism", ["Permit, approve, signed receipt, revoke. A person decides. The default is no."]),
   ]);
   section.append(state.done ? success() : form());
   return section;
@@ -87,9 +88,9 @@ function form(): HTMLFormElement {
 function roles(): HTMLElement {
   const group = h("div", "roles", [], { role: "group", "aria-label": "I am a" });
   const options: Array<[Role, string]> = [
+    ["ops", "Ops"],
+    ["compliance", "Compliance"],
     ["builder", "Builder"],
-    ["operator", "Operator"],
-    ["investor", "Investor"],
   ];
   for (const [role, label] of options) {
     const button = el("button", { type: "button" });

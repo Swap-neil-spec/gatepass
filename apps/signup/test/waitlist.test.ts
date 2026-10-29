@@ -12,6 +12,9 @@ test("email check accepts a normal address and rejects blanks", () => {
   assert.equal(isEmail("not-an-email"), false);
   assert.equal(isEmail("a@b.c"), false);
   assert.equal(normalizeRole("builder"), "builder");
+  assert.equal(normalizeRole("ops"), "ops");
+  assert.equal(normalizeRole("compliance"), "compliance");
+  assert.equal(normalizeRole("investor"), null);
   assert.equal(normalizeRole("other"), null);
 });
 
