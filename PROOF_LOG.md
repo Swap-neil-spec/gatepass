@@ -29,3 +29,19 @@ Shipped the early access page at `npm run signup` (http://127.0.0.1:4175).
 - Eval is unchanged: 23 scored, 0 unsafe.
 
 What this enables for an application: a partner can start on the page, leave an address or skip it, and land on a signed receipt versus a broken one, then open the shadow desk. What it does not enable: a public URL, a signup count, or demand. The list is local until it moves to something like Neon.
+
+## 2026-10-29, later
+
+Tried to put signup and verify on Vercel so an application can link HTTPS pages.
+
+Blocked. This environment has no Vercel account and no `VERCEL_TOKEN`. I did not create a project, and there is no live URL to paste.
+
+What is in the repo instead:
+
+- `apps/signup/vercel.json`, `apps/verify/vercel.json`, and an optional `apps/tier-demo/vercel.json`.
+- [docs/DEPLOY.md](docs/DEPLOY.md) with the two-project setup, the env names, and the Neon steps.
+- `GATEPASS_VERIFY_URL` and `GATEPASS_TIER_URL` override the buttons. On localhost they still point at ports 4173 and 4174.
+- Without `DATABASE_URL`, a Vercel signup would keep addresses in memory only and can show a demo-mode line. `npm run signup` still writes the gitignored file.
+- The verify page shows Copy demo link only when the host is not localhost.
+
+Next step is a human `npx vercel login` and the commands in the deploy note. Do not treat this entry as a hosted demo.

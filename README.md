@@ -45,6 +45,12 @@ Tier is http://127.0.0.1:4174 .
 
 `make install`, `make test`, and `make build` call the same three root commands.
 
+## Deploy (free)
+
+There is no public URL yet. Hosting is two Vercel projects, signup and verify, on the hobby plan. The steps, env names, and the Neon follow-up are in [docs/DEPLOY.md](docs/DEPLOY.md). This environment has no Vercel login, so the deploy was not run.
+
+Until that exists, the pages to show are still local: signup on port 4175, verify on port 4173, Tier with `npm run tier`.
+
 ## Layout
 
 | Path | What it is |

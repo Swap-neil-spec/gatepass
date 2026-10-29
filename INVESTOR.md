@@ -24,7 +24,7 @@ Public receipts show authorization facts. They do not show the client record.
 
 ## What an applicant can show today
 
-All of this runs on a laptop. Nothing here is a public URL yet.
+All of this runs on a laptop. Nothing here is a public URL yet. A free Vercel path is written in [docs/DEPLOY.md](docs/DEPLOY.md). It was not deployed from this environment, because there is no Vercel login here. Do not cite a hosted link until that note has real URLs.
 
 ```bash
 npm install
