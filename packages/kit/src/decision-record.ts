@@ -46,6 +46,7 @@ const KEYS = [
   "actionHash",
   "approverId",
   "approverLabel",
+  "presence",
   "revokeStatus",
   "result",
   "receiptId",
@@ -78,6 +79,7 @@ export interface DecisionRecordDoc {
   actionHash: string;
   approverId: string | null;
   approverLabel: string | null;
+  presence: "software" | "passkey_stub" | "unspecified";
   revokeStatus: "active" | "revoked";
   result: ReceiptResult;
   receiptId: string;
@@ -109,6 +111,7 @@ export function issueDecisionRecord(input: {
   policyVersion: string;
   prevHash: string | null;
   revokeStatus?: "active" | "revoked";
+  presence?: DecisionRecordDoc["presence"];
   auditorPrivateKey: Uint8Array;
 }): DecisionRecordDoc {
   const view = verifyPayload(input.receipt);
@@ -131,6 +134,7 @@ export function issueDecisionRecord(input: {
     actionHash: input.receipt.actionHash,
     approverId: input.receipt.approverRef,
     approverLabel: input.receipt.approverLabel,
+    presence: input.presence ?? (input.receipt.approverRef ? "software" : "unspecified"),
     revokeStatus,
     result: input.receipt.result,
     receiptId: input.receipt.id,
@@ -167,6 +171,7 @@ export function revokeDecisionRecord(input: {
     actionHash: prior.record.actionHash,
     approverId: prior.record.approverId,
     approverLabel: prior.record.approverLabel,
+    presence: prior.record.presence,
     revokeStatus: "revoked",
     result: "revoked",
     receiptId: prior.record.receiptId,
@@ -265,6 +270,7 @@ function signDoc(input: {
   actionHash: string;
   approverId: string | null;
   approverLabel: string | null;
+  presence: "software" | "passkey_stub" | "unspecified";
   revokeStatus: "active" | "revoked";
   result: ReceiptResult;
   receiptId: string;
@@ -295,6 +301,7 @@ function signDoc(input: {
     actionHash: input.actionHash,
     approverId: input.approverId,
     approverLabel: input.approverLabel,
+    presence: input.presence,
     revokeStatus: input.revokeStatus,
     result: input.result,
     receiptId: input.receiptId,
@@ -335,6 +342,9 @@ function parseDoc(value: unknown): { record: DecisionRecordDoc | null; errors: s
   if (typeof value.argsHash !== "string" || !DIGEST.test(value.argsHash)) return { record: null, errors: ["schema_invalid"] };
   if (typeof value.actionHash !== "string" || !DIGEST.test(value.actionHash)) return { record: null, errors: ["schema_invalid"] };
   if (!nullableId(value.approverId) || !nullableLabel(value.approverLabel)) return { record: null, errors: ["schema_invalid"] };
+  if (value.presence !== "software" && value.presence !== "passkey_stub" && value.presence !== "unspecified") {
+    return { record: null, errors: ["schema_invalid"] };
+  }
   if (value.revokeStatus !== "active" && value.revokeStatus !== "revoked") return { record: null, errors: ["schema_invalid"] };
   if (typeof value.result !== "string" || !RESULTS.has(value.result as ReceiptResult)) return { record: null, errors: ["schema_invalid"] };
   if (typeof value.receiptId !== "string" || !OPAQUE_ID.test(value.receiptId)) return { record: null, errors: ["schema_invalid"] };

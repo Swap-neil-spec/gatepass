@@ -30,6 +30,7 @@ test("a tool call without a playbook assignment does not run", async () => {
     args: { caseRef: "ACAT-1182", template: "pending_at_clearing" },
     now: NOW,
     decision: "approve",
+    presence: "passkey_stub",
     execute: () => {
       ran = true;
       return { sent: true };
@@ -54,6 +55,7 @@ test("an approval is bound to the exact arguments and the receipt verifies", asy
     args,
     now: NOW,
     decision: "approve",
+    presence: "passkey_stub",
     execute: (value) => {
       seen = value;
       return { queued: true };
@@ -138,6 +140,7 @@ test("revoke stops later tool calls", async () => {
     args,
     now: NOW,
     decision: "approve",
+    presence: "passkey_stub",
     execute: () => {
       ran += 1;
       return { queued: true };
@@ -151,6 +154,7 @@ test("revoke stops later tool calls", async () => {
     args,
     now: NOW,
     decision: "approve",
+    presence: "passkey_stub",
     execute: () => {
       ran += 1;
       return { queued: true };

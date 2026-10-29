@@ -119,6 +119,8 @@ export async function callDemoTool(
   delete args.agentId;
   delete args.gatepassDecision;
   delete args.unattended;
+  delete args.presenceStub;
+  const presence = raw.presenceStub === true ? "passkey_stub" as const : "software" as const;
 
   if (name === "draft_status_update") {
     const tool = wrapTool(
@@ -137,6 +139,7 @@ export async function callDemoTool(
       now: DEMO_NOW,
       unattended,
       decision,
+      presence,
       execute: () => ({ drafted: true }),
     });
     return withDecision(gateway, result, render(result));
@@ -162,6 +165,7 @@ export async function callDemoTool(
       now: DEMO_NOW,
       unattended,
       decision,
+      presence,
       execute: () => ({ closed: false, shadow: true }),
     });
     return withDecision(gateway, result, render(result));

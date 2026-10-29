@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
-import { createGateway, verifyDecisionChain, verifyDecisionRecord, verifyPayload, type DecisionRecordDoc } from "@gatepass/kit";
+import { createGateway, readHapsFixture, verifyDecisionChain, verifyDecisionRecord, verifyPayload, writeHapsFixture, type DecisionRecordDoc } from "@gatepass/kit";
 
 const require = createRequire(import.meta.url);
 const policy = require("@gatepass/kit/policy/tier.json") as unknown;
@@ -47,7 +47,7 @@ function sample(argv: string[]): Promise<number> {
 }
 
 function verify(argv: string[]): number {
-  const file = argv.find((item) => !item.startsWith("--") && item !== flag(argv, "--args"));
+  const file = argv.find((item) => !item.startsWith("--") && item !== flag(argv, "--args") && item !== flag(argv, "--haps-out"));
   if (!file) {
     process.stderr.write("Usage: gatepass verify <record.json> [--args <args.json>] [--require-active]\n");
     return 2;
@@ -62,9 +62,35 @@ function verify(argv: string[]): number {
     return 1;
   }
   const args = argsPath ? (JSON.parse(readFileSync(argsPath, "utf8")) as Record<string, unknown>) : undefined;
+  const hapsOut = flag(argv, "--haps-out");
   if (isDoc(parsed)) {
     const check = verifyDecisionRecord(parsed, { args, requireActive });
+    if (check.ok && check.record && hapsOut) {
+      if (!args) {
+        process.stderr.write("HAPS export needs --args so the intent hash binds the same arguments.\n");
+        return 2;
+      }
+      writeFileSync(hapsOut, `${JSON.stringify(writeHapsFixture(check.record, args), null, 2)}\n`);
+      process.stderr.write(`Wrote ${hapsOut}\n`);
+    }
     return reportDoc(check.ok, check.errors, check.record);
+  }
+  if (isHaps(parsed)) {
+    const read = readHapsFixture(parsed, { args });
+    if (read.verdict === "haps_only") {
+      process.stdout.write("HAPS shape recognized. No GatePass decision record. Permission, playbook, and revoke are not in this file.\n");
+      return 0;
+    }
+    if (read.verdict === "revoked") {
+      process.stdout.write(`Revoked. ${read.record?.id ?? "record"}. The HAPS claims are experimental. GatePass says this authority no longer stands.\n`);
+      return requireActive ? 1 : 0;
+    }
+    if (!read.ok) {
+      process.stdout.write(`Tampered. ${read.errors.join(", ") || "rejected"}. Facts withheld.\n`);
+      return 1;
+    }
+    process.stdout.write(`Valid. ${read.record?.id}. HAPS-compatible (experimental). Arguments bound. Revoke status ${read.record?.revokeStatus}.\n`);
+    return 0;
   }
   if (Array.isArray(parsed) && parsed.every(isDoc)) {
     const check = verifyDecisionChain(parsed);
@@ -92,6 +118,12 @@ function reportDoc(ok: boolean, errors: string[], record: DecisionRecordDoc | nu
     `Verified. ${record.id}. Case ${record.caseRef}. Tool ${record.tool}. Result ${record.result}. Approver ${record.approverLabel ?? "standing policy"}. Policy ${record.policyId} ${record.policyVersion}. Playbook ${record.playbookId} ${record.playbookVersion}. Revoke status ${record.revokeStatus}. Chain ${chain}. Synthetic demo key.\n`,
   );
   return 0;
+}
+
+function isHaps(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const record = value as { haps?: string; intent_hash?: string; claims?: { intent_hash?: string } };
+  return record.haps === "0.4" || typeof record.intent_hash === "string" || typeof record.claims?.intent_hash === "string";
 }
 
 function isDoc(value: unknown): value is DecisionRecordDoc {

@@ -3,6 +3,7 @@ export { canonical } from "./canonical.js";
 export { digest, publicKeyHex, verifyText } from "./crypto.js";
 export { buildSampleChain, SAMPLE_CASE, SAMPLE_FIRM_LABEL, SAMPLE_FOCUS_ID, SAMPLE_NOW } from "./demo.js";
 export { issueDecisionRecord, readApprovalRequest, revokeDecisionRecord, verifyDecisionChain, verifyDecisionRecord } from "./decision-record.js";
+export { hapsDigest, readHapsFixture, writeHapsFixture } from "./haps.js";
 export { createControlPlane, createGateway, wrapTool } from "./gateway.js";
 export { loadProfile, parseNamespace, standingProfile } from "./continuity.js";
 export { evaluate } from "./gate.js";
@@ -34,6 +35,7 @@ export type {
 export type { ArgsSchema, ControlPlane, DecisionQuery, DecisionRecord, Gateway, InvokeInput, InvokeResult, ToolDefinition } from "./gateway.js";
 export type { GovernanceProfile, Namespace } from "./continuity.js";
 export type { DecisionCheck, DecisionRecordDoc } from "./decision-record.js";
+export type { HapsFixture } from "./haps.js";
 export type { Playbook, ToolRisk, ToolScope } from "./playbook.js";
 export type { SampleChain } from "./demo.js";
 export type { VerificationView } from "./receipt.js";
