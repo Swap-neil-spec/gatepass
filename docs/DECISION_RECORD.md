@@ -35,7 +35,7 @@ If `approverId` is present and equal to `agentId`, the requester and the approve
 
 `verifyDecisionChain` checks that each `prevHash` is the previous payload hash. `revokeDecisionRecord` appends a link with `revokeStatus: "revoked"` and does not delete the prior record.
 
-`readApprovalRequest` accepts a small object with `withHuman: true`, a tool, an agent, and arguments that include `caseRef`. That is a shape a caller can hand the gate. GatePass does not call another vendor, and this is not a partnership. The gate still issues the Decision Record itself.
+`readApprovalRequest` accepts a small object with `withHuman: true`, a tool, an agent, and arguments that include `caseRef`. That is an older challenge shape. It is not the Agent Approval Protocol wire contract. The AAP adapter is [packages/aap-adapter/README.md](../packages/aap-adapter/README.md). It reads a public AAP approval and the mandate file, and the gate still issues the Decision Record itself. GatePass does not call withHuman. That is not a partnership.
 
 Soft forget hides a log row from active recall. The signed Decision Record stays in the export.
 

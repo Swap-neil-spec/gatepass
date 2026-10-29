@@ -186,3 +186,11 @@ Neil asked for the public verify loop on this branch. Design-partner outreach st
 The verify page words are Valid, Tampered, Revoked, and Rejected. Paste and a JSON file drop need no account. Copy link uses the current origin plus `#gp=`. On this run that origin was localhost. Open Graph tags do not name a domain or a customer.
 
 The smoke inside `npm test` started at 2026-10-29T19:35:19.426Z and printed `smoke ok` at 2026-10-29T19:35:28.790Z. It checked Valid, Rejected, the copied localhost link, a JSON file, Tampered, and Revoked. The 17-second clip in `docs/assets/demo-60s.mp4` does not show Rejected. No site was created.
+
+## 2026-10-29, AAP adapter
+
+The public AAP 1.0.0 decision is `status`, `note`, `decided_at`, and `expires_at` when approved. It has no requester and no approver. `packages/aap-adapter` reads that request plus a GatePass mandate file and signs a Decision Record with the synthetic demo key. `requesterId` becomes `agentId`. The same id in both fields still verifies as `same_party`. Changed bytes still fail the signature. Pending, denied, expired, and cancelled requests do not become a record.
+
+There is no HTTP call, no webhook, no routing, and no withHuman client. withHuman is not a customer. HAPS stays the experimental fixture. `passkey_stub` was not changed. No site was created.
+
+The smoke inside `npm test` started at 2026-10-29T20:04:24.547Z and printed `smoke ok` at 2026-10-29T20:04:30.621Z. It ran the adapter, then `gatepass verify`, then the same-party mandate, then the existing page checks.

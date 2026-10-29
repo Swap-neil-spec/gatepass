@@ -1,0 +1,13 @@
+{
+  "requesterId": "drafter-02",
+  "approverId": "ops_j_rivera",
+  "approverLabel": "J. Rivera, Ops",
+  "namespaceId": "ns_demo_bd",
+  "profileId": "gp_ns_demo_bd",
+  "playbookId": "pb_demo_bd_ops",
+  "playbookVersion": "2026-10-29",
+  "firmId": "firm_demo_bd",
+  "firmLabel": "Demo BD (synthetic)",
+  "agentRole": "drafter",
+  "agentVersion": "v1.4"
+}

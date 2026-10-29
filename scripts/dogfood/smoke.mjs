@@ -28,6 +28,50 @@ const page = await browser.newPage();
 try {
   process.stdout.write(`smoke start ${started}\n`);
 
+  const aapOut = join(dirWait(), "aap.json");
+  const aap = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "packages/aap-adapter/src/cli.ts",
+      "record",
+      "packages/aap-adapter/fixtures/approved-request.json",
+      "--mandate",
+      "packages/aap-adapter/fixtures/mandate.json",
+      "--out",
+      aapOut,
+    ],
+    { encoding: "utf8" },
+  );
+  if (aap.status !== 0 || !aap.stdout.includes("Verified")) {
+    fail(aap.stdout || aap.stderr || "AAP adapter did not emit a verifiable record");
+  }
+  const aapVerified = spawnSync(process.execPath, ["--import", "tsx", "packages/cli/src/main.ts", "verify", aapOut], {
+    encoding: "utf8",
+  });
+  if (aapVerified.status !== 0 || !aapVerified.stdout.includes("Verified")) {
+    fail(aapVerified.stdout || aapVerified.stderr || "gatepass verify rejected the AAP record");
+  }
+  const aapSame = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "packages/aap-adapter/src/cli.ts",
+      "record",
+      "packages/aap-adapter/fixtures/approved-request.json",
+      "--mandate",
+      "packages/aap-adapter/fixtures/same-party-mandate.json",
+      "--out",
+      join(dirWait(), "aap-same.json"),
+    ],
+    { encoding: "utf8" },
+  );
+  if (aapSame.status === 0 || !aapSame.stdout.includes("same_party")) {
+    fail(aapSame.stdout || "same-party AAP record was accepted");
+  }
+
   await page.goto("http://127.0.0.1:4175", { waitUntil: "networkidle" });
   await page.locator("#email").fill(`ops-${Date.now()}@firm.example`);
   await page.getByRole("button", { name: "Request access" }).click();
@@ -154,6 +198,10 @@ try {
 } finally {
   await browser.close();
   for (const child of children) child.kill();
+}
+
+function dirWait() {
+  return mkdtempSync(join(tmpdir(), "gatepass-aap-smoke-"));
 }
 
 function fail(message) {

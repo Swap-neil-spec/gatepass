@@ -62,6 +62,7 @@ The signup page stores addresses in a local file that is not committed. There is
 | Decision Record: argument hash, playbook, revoke, chain. Check with no account | A hosted approval service as the product |
 | Verify rejects a record whose requester (`agentId`) and approver are the same id | A separate human requester field, a customer, or a hosted URL |
 | `modelVersion`, `promptHash`, and `outputHash`, null when not set. Designed to support recordkeeping | Compliance with FINRA, SEC, or any retention rule |
+| An approved AAP request plus a mandate file becomes a Decision Record. AAP's public decision has no requester or approver | A withHuman client, approval routing, or a partnership |
 | HAPS v0.4 fixture read and write, tests passing, experimental | HAPS conformance or a provider signature check |
 | High-risk calls need a presence flag. Optional local WebAuthn create | A passkey or a biometric product |
 | Early access page, local waitlist | A public waitlist, a signup count, or a public URL |

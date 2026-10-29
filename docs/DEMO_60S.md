@@ -55,6 +55,17 @@ That exits 1 and prints `revoked`. The signature can still be intact. The author
 
 A record where `approverId` equals `agentId` exits 1 and prints `Rejected` and `same_party`. The Rejected tab is that case. The signature can still match.
 
+An approved AAP request can be turned into the same kind of record. The open decision object has no requester and no approver. Those ids are in the mandate file. This does not call withHuman, and it is not a partnership.
+
+```bash
+npm run aap -- record packages/aap-adapter/fixtures/approved-request.json \
+  --mandate packages/aap-adapter/fixtures/mandate.json \
+  --out /tmp/gatepass-aap.json
+npm run gatepass -- verify /tmp/gatepass-aap.json
+```
+
+The line starts with `Verified`. The same-party mandate exits 1 and prints `same_party`. The note is [packages/aap-adapter/README.md](../packages/aap-adapter/README.md).
+
 ## Recording
 
 [demo-60s.mp4](assets/demo-60s.mp4) is the same local path, 17 seconds, captured from the browser at 2026-10-29T05:18:14.117Z. It shows the checkbox approve and record `dr_tier_0`, then Valid, then Tampered, then the desk revoke, then Revoked. Synthetic Demo BD. No hosted URL. The localhost ceremony is not in this clip. That shot is still the still below. The clip does not show Rejected or Copy link. Those are on the page after the 29 October verify-loop slice. The stills below are the earlier minute.

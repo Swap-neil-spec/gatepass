@@ -8,6 +8,7 @@ The longer checklist is [SUBMIT_PROOF.md](SUBMIT_PROOF.md). The minute is [DEMO_
 
 - Decision Record: what was permitted, under which playbook, and whether it was later revoked. Check with no account. `modelVersion`, `promptHash`, and `outputHash` are null unless set. They are designed to support recordkeeping. They are not a certification.
 - Same-party reject: `gatepass verify` exits 1 when `approverId` equals `agentId`. The requester is the agent id. The page word is Rejected.
+- AAP adapter: an approved public AAP request plus a mandate file becomes a Decision Record. AAP's decision has no requester or approver. No withHuman call, no routing, no partnership. [packages/aap-adapter/README.md](../packages/aap-adapter/README.md).
 - Verify page words: Valid, Tampered, Revoked, Rejected. Paste and drop still need no account. Copy link uses this page's origin plus a `#gp=` fragment. On localhost the link is localhost. There is no public URL. The stills in `docs/assets/` are the earlier minute and do not show Rejected.
 - Seventeen-second recording, started 2026-10-29T05:18:14.117Z: `docs/assets/demo-60s.mp4`.
 - MCP proxy for the synthetic tools.
