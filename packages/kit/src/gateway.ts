@@ -7,6 +7,7 @@ import {
   demoPrivateKey,
 } from "./keys.js";
 import { issuePermit } from "./permit.js";
+import { loadProfile, parseNamespace, standingProfile, type GovernanceProfile, type Namespace } from "./continuity.js";
 import { loadPlaybook, type Playbook, type ToolRisk } from "./playbook.js";
 import { parsePolicy } from "./policy.js";
 import { issueReceipt, issueRevocationReceipt } from "./receipt.js";
@@ -27,7 +28,10 @@ export interface ToolDefinition {
 }
 
 export interface DecisionRecord {
+  id: string;
   at: string;
+  namespaceId: string;
+  profileId: string;
   agentId: string;
   playbookId: string;
   tool: string;
@@ -35,6 +39,15 @@ export interface DecisionRecord {
   outcome: string;
   reason: string;
   receiptId: string | null;
+  forgottenAt: string | null;
+  supersededAt: string | null;
+}
+
+export interface DecisionQuery {
+  agentId?: string;
+  playbookId?: string;
+  caseRef?: string;
+  recall?: "active" | "audit";
 }
 
 export interface InvokeInput {
@@ -48,6 +61,7 @@ export interface InvokeInput {
   decision?: "approve" | "deny";
   risk?: ToolRisk;
   policyId?: string;
+  namespaceId?: string;
   execute?: (args: Record<string, unknown>) => unknown;
 }
 
@@ -62,22 +76,54 @@ export interface InvokeResult {
 }
 
 export interface Gateway {
-  assignPlaybook(agentId: string, playbookId: string): { agentId: string; playbookId: string; playbookName: string };
-  assignments(): Array<{ agentId: string; playbookId: string; playbookName: string }>;
+  namespace(): Namespace;
+  profile(): GovernanceProfile;
+  assignPlaybook(agentId: string, playbookId: string): {
+    agentId: string;
+    playbookId: string;
+    playbookName: string;
+    profileId: string;
+    namespaceId: string;
+  };
+  assignments(): Array<{
+    agentId: string;
+    playbookId: string;
+    playbookName: string;
+    profileId: string;
+    namespaceId: string;
+  }>;
   revokeAgent(agentId: string, now: string): Revocation;
   invoke(input: InvokeInput): Promise<InvokeResult>;
-  decisions(): DecisionRecord[];
+  decisions(query?: DecisionQuery): DecisionRecord[];
+  searchDecisions(query?: DecisionQuery): DecisionRecord[];
+  forgetDecision(id: string, now: string): DecisionRecord;
+  supersedeDecision(id: string, now: string): DecisionRecord;
   exportJson(): string;
   exportCsv(): string;
+}
+
+export interface ControlPlane {
+  open(input: { namespace?: unknown; policy: unknown; playbook: unknown; profile?: unknown; firmId?: string; firmLabel?: string }): Gateway;
+  get(namespaceId: string): Gateway | null;
+  ids(): string[];
 }
 
 const ISSUED_AT = "2026-10-28T14:00:00.000Z";
 const EXPIRES_AT = "2026-11-03T22:00:00.000Z";
 
-export function createGateway(input: { policy: unknown; playbook: unknown; firmId?: string; firmLabel?: string }): Gateway {
+export function createGateway(input: {
+  policy: unknown;
+  playbook: unknown;
+  namespace?: unknown;
+  profile?: unknown;
+  firmId?: string;
+  firmLabel?: string;
+}): Gateway {
   const policy = parsePolicy(input.policy);
   const playbook = loadPlaybook(input.playbook);
   if (playbook.policyId !== policy.id) throw new Error("playbook_policy_mismatch");
+  const namespace = parseNamespace(input.namespace ?? "ns_demo_bd");
+  const profile = input.profile ? loadProfile(input.profile, namespace, playbook) : standingProfile(namespace, playbook);
   const firmId = input.firmId ?? "firm_demo_bd";
   const firmLabel = input.firmLabel ?? "Demo BD (synthetic)";
   const assigned = new Map<string, string>();
@@ -106,6 +152,19 @@ export function createGateway(input: { policy: unknown; playbook: unknown; firmI
     return permit;
   }
 
+  function push(row: Omit<DecisionRecord, "id" | "namespaceId" | "profileId" | "forgottenAt" | "supersededAt">): DecisionRecord {
+    const full: DecisionRecord = {
+      ...row,
+      id: `dl_${seq++}`,
+      namespaceId: namespace.id,
+      profileId: profile.id,
+      forgottenAt: null,
+      supersededAt: null,
+    };
+    log.push(full);
+    return full;
+  }
+
   function record(
     call: InvokeInput,
     playbookId: string,
@@ -114,7 +173,7 @@ export function createGateway(input: { policy: unknown; playbook: unknown; firmI
     receipt: Receipt | null,
     caseRef: string,
   ): void {
-    log.push({
+    push({
       at: call.now,
       agentId: call.agentId,
       playbookId,
@@ -124,6 +183,38 @@ export function createGateway(input: { policy: unknown; playbook: unknown; firmI
       reason,
       receiptId: receipt?.id ?? null,
     });
+  }
+
+  function recall(query: DecisionQuery = {}): DecisionRecord[] {
+    const mode = query.recall ?? "active";
+    return log
+      .filter((row) => {
+        if (mode === "active" && (row.forgottenAt !== null || row.supersededAt !== null)) return false;
+        if (query.agentId && row.agentId !== query.agentId) return false;
+        if (query.playbookId && row.playbookId !== query.playbookId) return false;
+        if (query.caseRef && row.caseRef !== query.caseRef) return false;
+        return true;
+      })
+      .map((row) => ({ ...row }));
+  }
+
+  function mark(id: string, now: string, field: "forgottenAt" | "supersededAt", tool: string, outcome: string, reason: string): DecisionRecord {
+    const row = log.find((entry) => entry.id === id);
+    if (!row || row.namespaceId !== namespace.id) throw new Error("decision_missing");
+    if (row[field] === null) {
+      row[field] = now;
+      push({
+        at: now,
+        agentId: row.agentId,
+        playbookId: row.playbookId,
+        tool,
+        caseRef: row.caseRef,
+        outcome,
+        reason,
+        receiptId: row.receiptId,
+      });
+    }
+    return { ...row };
   }
 
   function denied(
@@ -162,13 +253,15 @@ export function createGateway(input: { policy: unknown; playbook: unknown; firmI
   }
 
   return {
+    namespace: () => ({ ...namespace }),
+    profile: () => ({ ...profile, approverIds: [...profile.approverIds], risks: { ...profile.risks } }),
     assignPlaybook(agentId, playbookId) {
       if (!LOWER_ID.test(agentId)) throw new Error("agent_invalid");
-      if (playbookId !== playbook.id) throw new Error("playbook_unknown");
+      if (playbookId !== playbook.id || playbookId !== profile.playbookId) throw new Error("playbook_unknown");
       assigned.set(agentId, playbookId);
       const role = agentId.startsWith("scout") ? "scout" : "drafter";
       permitFor(agentId, role);
-      log.push({
+      push({
         at: ISSUED_AT,
         agentId,
         playbookId,
@@ -178,13 +271,15 @@ export function createGateway(input: { policy: unknown; playbook: unknown; firmI
         reason: "playbook_reused",
         receiptId: null,
       });
-      return { agentId, playbookId, playbookName: playbook.name };
+      return { agentId, playbookId, playbookName: playbook.name, profileId: profile.id, namespaceId: namespace.id };
     },
     assignments() {
       return [...assigned.entries()].map(([agentId, playbookId]) => ({
         agentId,
         playbookId,
         playbookName: playbook.name,
+        profileId: profile.id,
+        namespaceId: namespace.id,
       }));
     },
     revokeAgent(agentId, now) {
@@ -220,7 +315,7 @@ export function createGateway(input: { policy: unknown; playbook: unknown; firmI
         now,
         auditorPrivateKey: demoPrivateKey("auditor"),
       });
-      log.push({
+      push({
         at: now,
         agentId,
         playbookId: assigned.get(agentId) ?? playbook.id,
@@ -233,6 +328,9 @@ export function createGateway(input: { policy: unknown; playbook: unknown; firmI
       return revocation;
     },
     async invoke(call) {
+      if (call.namespaceId && call.namespaceId !== namespace.id) {
+        return { status: "denied", reason: "namespace_mismatch", playbookId: null, receipt: null, executed: false };
+      }
       const playbookId = assigned.get(call.agentId) ?? null;
       if (!playbookId) {
         return { status: "denied", reason: "playbook_required", playbookId: null, receipt: null, executed: false };
@@ -268,7 +366,7 @@ export function createGateway(input: { policy: unknown; playbook: unknown; firmI
         return denied(call, playbookId, first.reason, permit, null);
       }
       if (first.outcome === "allow" && first.reason === "standing_policy") {
-        return finishAllow(log, call, playbookId, policy, permit, null, revocations, "recorded", firmLabel, () => seq++);
+        return finishAllow(push, call, playbookId, policy, permit, null, revocations, "recorded", firmLabel, () => seq++);
       }
       if (call.unattended) return denied(call, playbookId, "unattended_denied", permit, null);
       if (!call.decision) {
@@ -289,14 +387,21 @@ export function createGateway(input: { policy: unknown; playbook: unknown; firmI
       if (second.outcome !== "allow") return denied(call, playbookId, second.reason, permit, approval);
       const effect = policy.tools[call.tool]?.effect;
       const result = effect === "close" ? "would_have_closed" : "would_have_sent";
-      return finishAllow(log, call, playbookId, policy, permit, approval, revocations, result, firmLabel, () => seq++);
+      return finishAllow(push, call, playbookId, policy, permit, approval, revocations, result, firmLabel, () => seq++);
     },
-    decisions: () => log.map((row) => ({ ...row })),
+    decisions: recall,
+    searchDecisions: recall,
+    forgetDecision(id, now) {
+      return mark(id, now, "forgottenAt", "forget_decision", "forgotten", "soft_forget");
+    },
+    supersedeDecision(id, now) {
+      return mark(id, now, "supersededAt", "supersede_decision", "superseded", "policy_change");
+    },
     exportJson() {
-      return `${JSON.stringify({ playbookId: playbook.id, playbookName: playbook.name, entries: log }, null, 2)}\n`;
+      return `${JSON.stringify({ namespaceId: namespace.id, profileId: profile.id, playbookId: playbook.id, playbookName: playbook.name, entries: log }, null, 2)}\n`;
     },
     exportCsv() {
-      const header = ["at", "agentId", "playbookId", "tool", "caseRef", "outcome", "reason", "receiptId"];
+      const header = ["at", "agentId", "playbookId", "tool", "caseRef", "outcome", "reason", "receiptId", "id", "namespaceId", "profileId", "forgottenAt", "supersededAt"];
       const lines = [header.join(",")];
       for (const row of log) {
         lines.push(header.map((key) => csv(String(row[key as keyof DecisionRecord] ?? ""))).join(","));
@@ -353,7 +458,7 @@ function actionFor(call: InvokeInput, permitId: string, firmId: string, firmLabe
 }
 
 async function finishAllow(
-  log: DecisionRecord[],
+  push: (row: Omit<DecisionRecord, "id" | "namespaceId" | "profileId" | "forgottenAt" | "supersededAt">) => DecisionRecord,
   call: InvokeInput,
   playbookId: string,
   policy: Policy,
@@ -392,7 +497,7 @@ async function finishAllow(
     caseRef,
     auditorPrivateKey: demoPrivateKey("auditor"),
   });
-  log.push({
+  push({
     at: call.now,
     agentId: call.agentId,
     playbookId,
@@ -413,4 +518,24 @@ function csv(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
-export type { Playbook };
+export function createControlPlane(): ControlPlane {
+  const desks = new Map<string, Gateway>();
+  return {
+    open(input) {
+      const namespace = parseNamespace(input.namespace ?? "ns_demo_bd");
+      const existing = desks.get(namespace.id);
+      if (existing) return existing;
+      const gateway = createGateway({ ...input, namespace });
+      desks.set(namespace.id, gateway);
+      return gateway;
+    },
+    get(namespaceId) {
+      return desks.get(namespaceId) ?? null;
+    },
+    ids() {
+      return [...desks.keys()];
+    },
+  };
+}
+
+export type { GovernanceProfile, Namespace, Playbook };
