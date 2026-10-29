@@ -194,3 +194,11 @@ The public AAP 1.0.0 decision is `status`, `note`, `decided_at`, and `expires_at
 There is no HTTP call, no webhook, no routing, and no withHuman client. withHuman is not a customer. HAPS stays the experimental fixture. `passkey_stub` was not changed. No site was created.
 
 The smoke inside `npm test` started at 2026-10-29T20:04:24.547Z and printed `smoke ok` at 2026-10-29T20:04:30.621Z. It ran the adapter, then `gatepass verify`, then the same-party mandate, then the existing page checks.
+
+## 2026-10-29, localhost WebAuthn presence
+
+The default desk no longer uses the checkbox. High-risk approve on `http://localhost:4174` calls `navigator.credentials.create` and then `navigator.credentials.get`. Both have to return before the record says `webauthn_local`. The relying party id is `localhost`. `127.0.0.1` cannot complete it. Approve before that ceremony does not record the call.
+
+`passkey_stub` remains a label. The desk shows the checkbox only at `?presence=stub`. The gateway accepts that label only when `allowPresenceStub` is set. Node tests and the shadow script can still pass the string `webauthn_local`. They do not create a credential. The browser smoke does, with Chrome's virtual authenticator over CDP (`ctap2`, internal transport, user verified). The kit does not check the authenticator signature. The ceremony is presence, not authority, not a passkey product, and not HAPS. HAPS stays the experimental fixture.
+
+The smoke inside `npm test` started at 2026-10-29T20:09:16.897Z and printed `smoke ok` at 2026-10-29T20:09:22.944Z. It refused approve without the ceremony, then recorded `webauthn_local`, then the existing Valid, Rejected, Tampered, Revoked, and AAP checks. No site was created.

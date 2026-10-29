@@ -25,7 +25,7 @@ import {
 
 const PLAYBOOK_ID = "pb_demo_bd_ops";
 const PLAYBOOK_NAME = "Demo BD ops";
-const WEBAUTHN_FLAG = new URLSearchParams(location.search).get("presence") === "webauthn";
+const STUB_FLAG = new URLSearchParams(location.search).get("presence") === "stub";
 const HIGH_TOOLS = new Set(
   (playbookJson as { tools: Array<{ name: string; risk: string }> }).tools.filter((tool) => tool.risk === "high").map((tool) => tool.name),
 );
@@ -261,64 +261,72 @@ function detail(item: QueueCase): HTMLElement {
 }
 
 function presencePanel(): HTMLElement {
-  const panel = h("section", "presence", [], { "aria-label": "Presence" });
+  const panel = h("section", "presence", [], {
+    "aria-label": "Presence",
+    "data-presence-state": state.webauthnOk ? "webauthn_local" : state.presenceAck ? "passkey_stub" : "missing",
+  });
   panel.append(
     h("p", "section-label", ["Presence"]),
     h("p", "presence-note", [
-      "No passkey product ships here. The checkbox is passkey_stub. The local ceremony is a separate path. On localhost, add the query presence=webauthn. An IP address cannot complete it.",
+      "This shows a person was at this browser. It does not show they were allowed to approve. The playbook and the Decision Record do that. It is not a passkey product and not HAPS.",
     ]),
   );
-  const label = h("label", "check");
-  const box = el("input", { id: "presence-stub", type: "checkbox" });
-  box.checked = state.presenceAck;
+  if (state.webauthnOk) {
+    panel.append(h("p", "presence-note", ["webauthn_local. This browser created a credential and signed a challenge."]));
+  } else if (!rpHostOk()) {
+    panel.append(
+      h("p", "presence-note", [
+        "This address cannot be a relying party. Open http://localhost:4174. An IP address such as 127.0.0.1 will not complete the ceremony. Nothing is sent.",
+      ]),
+    );
+  } else {
+    panel.append(
+      h("p", "presence-note", ["webauthn_local. The record uses that label only after this browser returns a credential and a signature."]),
+      action("Prove presence", "btn btn-secondary", () => {
+        void runWebAuthn();
+      }, "presence-webauthn"),
+    );
+  }
+  if (STUB_FLAG) {
+    const label = h("label", "check");
+    const box = el("input", { id: "presence-stub", type: "checkbox" });
+    box.checked = state.presenceAck;
     box.addEventListener("change", () => {
       state.presenceAck = box.checked;
     });
-  label.append(
-    box,
-    h("span", "", [
-      "passkey_stub. Checkbox only.",
-      h("small", "", ["Software can set this. It does not create a credential and it does not call an authenticator."]),
-    ]),
-  );
-  panel.append(label);
-  if (WEBAUTHN_FLAG) {
-    panel.append(
-      h("p", "presence-note", [
-        state.webauthnOk
-          ? "webauthn_local is set. This browser returned a credential. That is a local ceremony, not a shipped passkey."
-          : "webauthn_local. This browser can run navigator.credentials.create. The record uses that label only if a credential comes back.",
+    label.append(
+      box,
+      h("span", "", [
+        "Demo only. passkey_stub.",
+        h("small", "", ["This URL asked for the checkbox. Software can set it. It does not call an authenticator."]),
       ]),
     );
-    if (!state.webauthnOk) {
-      panel.append(
-        action("Create a local credential", "btn btn-secondary", () => {
-          void runWebAuthn();
-        }),
-      );
-    }
-  } else {
-    panel.append(
-      h("p", "presence-note", [
-        "The local ceremony is off on this URL. It is not hidden inside the checkbox.",
-      ]),
-    );
+    panel.append(label);
   }
   return panel;
 }
 
+function rpHostOk(): boolean {
+  return location.hostname === "localhost";
+}
+
 async function runWebAuthn(): Promise<void> {
+  if (!rpHostOk()) {
+    state.webauthnOk = false;
+    toast("Open http://localhost:4174. An IP address cannot host this ceremony. Nothing was sent.");
+    return;
+  }
   if (!window.PublicKeyCredential) {
-    toast("This browser cannot create a credential. The checkbox stub is still available. Nothing was sent.");
+    state.webauthnOk = false;
+    toast("This browser has no WebAuthn. Nothing was sent.");
     return;
   }
   try {
-    const challenge = crypto.getRandomValues(new Uint8Array(32));
     const userId = crypto.getRandomValues(new Uint8Array(16));
-    const credential = await navigator.credentials.create({
+    const created = await navigator.credentials.create({
       publicKey: {
-        challenge,
-        rp: { name: "GatePass demo" },
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { id: "localhost", name: "GatePass demo" },
         user: { id: userId, name: "ops@demo.local", displayName: "Ops desk" },
         pubKeyCredParams: [
           { type: "public-key", alg: -7 },
@@ -326,24 +334,40 @@ async function runWebAuthn(): Promise<void> {
         ],
         timeout: 60_000,
         attestation: "none",
-        authenticatorSelection: { userVerification: "preferred", residentKey: "discouraged" },
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
       },
     });
-    if (!credential) {
-      toast("No credential came back. The checkbox stub is still available. Nothing was sent.");
+    if (!created || created.type !== "public-key") {
+      state.webauthnOk = false;
+      toast("No credential came back. Nothing was sent.");
+      return;
+    }
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rpId: "localhost",
+        allowCredentials: [{ type: "public-key", id: (created as PublicKeyCredential).rawId }],
+        userVerification: "required",
+        timeout: 60_000,
+      },
+    });
+    if (!assertion) {
+      state.webauthnOk = false;
+      toast("The authenticator did not sign the challenge. Nothing was sent.");
       return;
     }
     state.webauthnOk = true;
+    state.presenceAck = false;
     render();
-    toast("Local credential created. The record will say webauthn_local. Not a passkey product.");
+    toast("This browser signed a challenge. The record will say webauthn_local. That is presence, not authority.");
   } catch (error) {
     state.webauthnOk = false;
     const name = error instanceof DOMException ? error.name : "";
     if (name === "SecurityError") {
-      toast("This address cannot host the ceremony. Use localhost, not an IP. The checkbox stub is still available. Nothing was sent.");
+      toast("This address cannot host the ceremony. Use localhost, not an IP. Nothing was sent.");
       return;
     }
-    toast("The local ceremony did not finish. The checkbox stub is still available. Nothing was sent.");
+    toast("The ceremony did not finish. Nothing was sent.");
   }
 }
 
@@ -584,8 +608,8 @@ function decide(item: QueueCase, mode: "approve"): void {
 }
 
 function run(item: QueueCase, mode: "approve" | "deny" | "timeout", intent: Intent): void {
-  if (mode === "approve" && HIGH_TOOLS.has(item.tool) && !state.presenceAck && !state.webauthnOk) {
-    toast("High risk needs the checkbox stub or a finished local ceremony. Nothing was sent.");
+  if (mode === "approve" && HIGH_TOOLS.has(item.tool) && !state.webauthnOk && !(STUB_FLAG && state.presenceAck)) {
+    toast("High risk needs a finished WebAuthn ceremony. Nothing was sent.");
     return;
   }
   const args = displayArgs(item);
@@ -646,7 +670,7 @@ function signRecord(receipt: Receipt): DecisionRecordDoc {
     policyId: tierPolicy.id,
     policyVersion: tierPolicy.version,
     prevHash: state.head?.payloadHash ?? null,
-    presence: state.webauthnOk ? "webauthn_local" : state.presenceAck ? "passkey_stub" : "software",
+    presence: state.webauthnOk ? "webauthn_local" : STUB_FLAG && state.presenceAck ? "passkey_stub" : "software",
     auditorPrivateKey: demoPrivateKey("auditor"),
   });
   state.head = doc;
@@ -861,8 +885,9 @@ function exportButton(label: string, type: string, build: (rows: LogRow[]) => st
   return button;
 }
 
-function action(label: string, className: string, onClick: () => void): HTMLButtonElement {
+function action(label: string, className: string, onClick: () => void, id?: string): HTMLButtonElement {
   const button = el("button", { type: "button", class: className });
+  if (id) button.id = id;
   button.textContent = label;
   button.addEventListener("click", onClick);
   return button;

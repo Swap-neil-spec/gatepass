@@ -120,7 +120,8 @@ export async function callDemoTool(
   delete args.gatepassDecision;
   delete args.unattended;
   delete args.presenceStub;
-  const presence = raw.presenceStub === true ? "passkey_stub" as const : "software" as const;
+  delete args.presence;
+  const presence = raw.presence === "webauthn_local" ? "webauthn_local" as const : "software" as const;
 
   if (name === "draft_status_update") {
     const tool = wrapTool(

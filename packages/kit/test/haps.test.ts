@@ -19,7 +19,7 @@ async function record() {
     args,
     now: NOW,
     decision: "approve",
-    presence: "passkey_stub",
+    presence: "webauthn_local",
     execute: () => ({ shadow: true }),
   });
   const doc = gateway.decisionDocs().find((row) => row.receiptId === done.receipt?.id);
@@ -33,7 +33,7 @@ test("a decision record writes a HAPS 0.4 fixture and reads it back", async () =
   assert.equal(fixture.haps, "0.4");
   assert.equal(fixture.experimental, true);
   assert.equal(fixture.claims.intent_hash, hapsDigest(canonical(args)));
-  assert.equal(fixture.claims.assurance.method, "passkey.stub");
+  assert.equal(fixture.claims.assurance.method, "webauthn.local");
   assert.equal(fixture.claims.assurance.level, "HAPS-PoHP-1");
   const read = readHapsFixture(fixture, { args });
   assert.equal(read.ok, true);
@@ -100,4 +100,37 @@ test("a high-risk approval without the presence stub does not run", async () => 
   assert.equal(denied.status, "denied");
   assert.equal(denied.reason, "presence_required");
   assert.equal(ran, false);
+});
+
+test("the checkbox stub is not presence unless that desk allows it", async () => {
+  const gateway = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_demo_bd" });
+  gateway.assignPlaybook("drafter-02", playbook.id);
+  const denied = await gateway.invoke({
+    agentId: "drafter-02",
+    agentRole: "drafter",
+    tool: "send_status",
+    args,
+    now: NOW,
+    decision: "approve",
+    presence: "passkey_stub",
+    execute: () => ({ shadow: true }),
+  });
+  assert.equal(denied.status, "denied");
+  assert.equal(denied.reason, "presence_required");
+  const allowed = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_demo_bd", allowPresenceStub: true });
+  allowed.assignPlaybook("drafter-02", playbook.id);
+  const done = await allowed.invoke({
+    agentId: "drafter-02",
+    agentRole: "drafter",
+    tool: "send_status",
+    args,
+    now: NOW,
+    decision: "approve",
+    presence: "passkey_stub",
+    execute: () => ({ shadow: true }),
+  });
+  assert.equal(done.status, "done");
+  const doc = allowed.decisionDocs().find((row) => row.receiptId === done.receipt?.id);
+  assert.equal(doc?.presence, "passkey_stub");
+  assert.equal(writeHapsFixture(doc!, args).claims.assurance.method, "passkey.stub");
 });

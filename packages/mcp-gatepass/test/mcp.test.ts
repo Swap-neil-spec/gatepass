@@ -41,7 +41,7 @@ test("a draft is recorded and a close waits for a person", async () => {
     caseRef: "ACAT-1182",
     clearingConfirmed: true,
     gatepassDecision: "approve",
-    presenceStub: true,
+    presence: "webauthn_local",
   });
   assert.equal(closed.isError, false);
   assert.match(closed.text, /would_have_closed/);

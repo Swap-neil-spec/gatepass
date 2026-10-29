@@ -1,6 +1,6 @@
 # GatePass
 
-GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. High-risk calls default to `passkey_stub`, a checkbox software can set, not a passkey. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
+GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. High-risk calls on the local desk need a WebAuthn ceremony on localhost (`webauthn_local`). That shows a person was present. It is not a passkey product and not HAPS. The checkbox stub is off unless the URL asks for it. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
 
 Those are the same words as [INVESTOR.md](INVESTOR.md). Do not add a hosted URL, a customer, or a certification.
 
@@ -44,7 +44,7 @@ Verify is http://127.0.0.1:4173 . The sample receipt is already signed. You shou
 
 Tier is http://127.0.0.1:4174 .
 
-1. Check the checkbox labeled passkey_stub, then approve the plain ACAT status. The desk says would-have-sent and shows the Decision Record id, policy version, and revoke status. It does not send. The checkbox is not a passkey. The local ceremony is `http://localhost:4174/?presence=webauthn`. An IP address cannot complete it.
+1. On `http://localhost:4174`, press Prove presence, then approve the plain ACAT status. The desk says would-have-sent and shows the Decision Record id, policy version, revoke status, and `webauthn_local`. It does not send. An IP address cannot complete the ceremony. `?presence=stub` is the checkbox, and it is off by default.
 2. Open the advice case and send it to review. The send stays blocked.
 3. Try to close the unconfirmed ACAT. The gate denies it.
 4. Export the audit. Revoke the drafter, then try the status again.
@@ -83,7 +83,7 @@ The signed sample is `packages/kit/fixtures/sample-chain.json`.
 
 Built means it runs here. Demo means synthetic data only. Planned means it is not in this repo.
 
-The hosted registry, firm-held keys, and any live clearing link are planned. The advice check is a phrase list in policy JSON, retested on the scored set. It is not an intent model a compliance officer has signed. `passkey_stub` is a checkbox, not WebAuthn. There is no hosted URL, no customer, and no certification. The hash chain is an integrity aid, not a books-and-records program. The Decision Record is the enduring layer: what was permitted, under which playbook, and whether it was later revoked.
+The hosted registry, firm-held keys, and any live clearing link are planned. The advice check is a phrase list in policy JSON, retested on the scored set. It is not an intent model a compliance officer has signed. `webauthn_local` is a localhost browser ceremony, not a passkey product. The kit does not check the authenticator signature. There is no hosted URL, no customer, and no certification. The hash chain is an integrity aid, not a books-and-records program. The Decision Record is the enduring layer: what was permitted, under which playbook, and whether it was later revoked.
 
 The name GatePass is also used by visitor products. I have not claimed a trademark clearance.
 

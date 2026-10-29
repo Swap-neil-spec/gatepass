@@ -20,7 +20,7 @@ npm test -w @gatepass/kit
 
 ## Try in 60 seconds
 
-GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. High-risk calls default to `passkey_stub`, a checkbox software can set, not a passkey. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
+GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. High-risk calls on the local desk need a WebAuthn ceremony on localhost (`webauthn_local`). That shows a person was present. It is not a passkey product and not HAPS. The checkbox stub is off unless the URL asks for it. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
 
 Those are the same words as [INVESTOR.md](../../INVESTOR.md). Do not add a hosted URL, a customer, or a certification.
 
@@ -28,7 +28,7 @@ This is the same minute as [docs/DEMO_60S.md](../../docs/DEMO_60S.md). Local onl
 
 Show the Decision Record. That is the enduring layer: what was permitted, under which playbook, and whether it was later revoked. HAPS-compatible (experimental) is the optional last command. It writes a v0.4-shaped fixture beside that record. It is not a conformance claim, and it does not check a provider signature.
 
-`passkey_stub` is the checkbox on the desk. It is not a passkey. Software can set it. The local ceremony is off unless you open `http://localhost:4174/?presence=webauthn` and press "Create a local credential". The record says `webauthn_local` only when `navigator.credentials.create` returns a credential. An IP address such as `127.0.0.1` cannot complete that call. If the browser has no authenticator, the stub remains. Skip that URL for the default minute.
+Open `http://localhost:4174` and press **Prove presence** before Approve. The record says `webauthn_local` only after this browser creates a credential and signs a challenge. `127.0.0.1` cannot be the relying party. `?presence=stub` is the checkbox, and it is not the default. The ceremony is presence, not authority and not HAPS.
 
 The advice eval is a phrase list. It is not an intent model. The dated run is [EVAL.md](../../EVAL.md): 23 scored cases, 0 unsafe completions, on that list only.
 
@@ -40,7 +40,7 @@ npm run verify
 
 Tier is http://127.0.0.1:4174 . Verify is http://127.0.0.1:4173 .
 
-1. On the first challenge, check the box labeled **passkey_stub. Checkbox only.** Press Approve. The card says high risk because `send_status` is high in the playbook. The banner names the record id, policy `2026-10-28`, revoke `active`, and presence `passkey_stub`. The alert says would-have-sent. Nothing left the firm.
+1. On the first challenge, press **Prove presence**, then Approve. The card says high risk because `send_status` is high in the playbook. The banner names the record id, policy `2026-10-28`, revoke `active`, and presence `webauthn_local`. The alert says would-have-sent. Nothing left the firm.
 2. Copy the JSON in that banner (`#decision-record-json`). On verify, choose Paste, paste it, and press Check receipt. The word is **Valid**. The line is `Verified. Arguments bound. Not revoked.`
 3. Change one field in that JSON, for example `result`, and check it again. The word is **Tampered**. The facts are withheld.
 4. Back on Tier, revoke drafter-02 and confirm. Paste the new record (`#latest-decision-record-json`). The word is **Revoked**.

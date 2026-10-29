@@ -78,18 +78,37 @@ try {
   await page.getByText("You're on the list.").waitFor({ timeout: 8000 });
   await text(page, "Next: check a signed receipt.");
 
-  await page.goto("http://127.0.0.1:4174", { waitUntil: "networkidle" });
+  await page.goto("http://localhost:4174", { waitUntil: "networkidle" });
   await text(page, "need a person");
-  await page.locator("#presence-stub").check();
+  if ((await page.locator("#presence-stub").count()) !== 0) fail("the checkbox stub is on the default desk");
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: "finished WebAuthn ceremony" }).waitFor({ timeout: 4000 });
+  if ((await page.locator("[data-decision-record]").count()) !== 0) fail("a high-risk approve ran without presence");
+  const client = await page.context().newCDPSession(page);
+  await client.send("WebAuthn.enable");
+  await client.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  await page.locator("#presence-webauthn").click();
+  await page.locator("[data-presence-state='webauthn_local']").waitFor({ timeout: 8000 });
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   const banner = page.locator("[data-decision-record]");
   await banner.waitFor();
   const recordId = await banner.getAttribute("data-record-id");
   const revoke = await banner.getAttribute("data-revoke");
   const policy = await banner.getAttribute("data-policy");
+  const presence = await banner.getAttribute("data-presence");
   if (!recordId?.startsWith("dr_tier_")) fail(`decision record id missing: ${recordId}`);
   if (revoke !== "active") fail(`revoke status ${revoke}`);
   if (policy !== "2026-10-28") fail(`policy version ${policy}`);
+  if (presence !== "webauthn_local") fail(`presence ${presence}`);
   await text(page, "Would have sent");
   const raw = await page.locator("#decision-record-json").textContent();
   if (!raw?.includes(recordId)) fail("desk did not publish the signed record");

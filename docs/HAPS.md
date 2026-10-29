@@ -23,8 +23,6 @@ npm run gatepass -- verify /tmp/haps.json --args args.json
 
 A Decision Record inside a fixture still takes the GatePass checks. If `approverId` equals `agentId`, the fixture is rejected. `modelVersion`, `promptHash`, and `outputHash` are fields on that Decision Record. They are designed to support recordkeeping. They are not HAPS claims, and this file is not conformance and not a certification.
 
-High-risk tools in the demo playbook refuse to run unless `presence` is `passkey_stub` or `webauthn_local`.
+High-risk tools in the demo playbook refuse to run unless `presence` is `webauthn_local`. The desk sets that only after `navigator.credentials.create` and `navigator.credentials.get` both return on `http://localhost:4174`. The relying party id is `localhost`. `http://127.0.0.1:4174` cannot complete the call. If the browser has no authenticator, the high-risk approve does not record. The kit does not check the authenticator signature. The browser ceremony is the presence proof. It is not authority. The playbook and the Decision Record are the mandate.
 
-`passkey_stub` is the checkbox. Software can set it. It is the default path.
-
-`webauthn_local` is the upgrade. Open the desk as `http://localhost:4174/?presence=webauthn` and press "Create a local credential". That calls `navigator.credentials.create` and, only if the browser returns a credential, records `webauthn_local`. `http://127.0.0.1:4174` cannot complete that call: the browser rejects an IP address as the relying party and the checkbox stub remains. If the browser has no authenticator, the stub remains and nothing is sent. To retire the stub, stop accepting `passkey_stub` on high-risk tools and require `webauthn_local`. That switch is not made here, because a missing authenticator must not look like a completed ceremony.
+`passkey_stub` remains a valid label for an old record and for `http://localhost:4174/?presence=stub`. The gateway accepts that label only when `allowPresenceStub` is set. The default desk does not set it. The HAPS method string for that label is still `passkey.stub`. This file is still not HAPS conformance.

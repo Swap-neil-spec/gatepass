@@ -122,6 +122,7 @@ export function createGateway(input: {
   profile?: unknown;
   firmId?: string;
   firmLabel?: string;
+  allowPresenceStub?: boolean;
 }): Gateway {
   const policy = parsePolicy(input.policy);
   const playbook = loadPlaybook(input.playbook);
@@ -130,6 +131,7 @@ export function createGateway(input: {
   const profile = input.profile ? loadProfile(input.profile, namespace, playbook) : standingProfile(namespace, playbook);
   const firmId = input.firmId ?? "firm_demo_bd";
   const firmLabel = input.firmLabel ?? "Demo BD (synthetic)";
+  const allowPresenceStub = input.allowPresenceStub === true;
   const assigned = new Map<string, string>();
   const permits = new Map<string, Permit>();
   const revocations: Revocation[] = [];
@@ -404,16 +406,14 @@ export function createGateway(input: {
         return finishAllow(push, call, playbookId, policy, permit, null, revocations, "recorded", firmLabel, () => seq++, attach);
       }
       if (call.unattended) return denied(call, playbookId, "unattended_denied", permit, null);
-      if (
-        spec.risk === "high" &&
-        call.decision === "approve" &&
-        call.presence !== "passkey_stub" &&
-        call.presence !== "webauthn_local"
-      ) {
-        presenceForNext = "software";
-        return denied(call, playbookId, "presence_required", permit, null);
+      if (spec.risk === "high" && call.decision === "approve") {
+        const stub = allowPresenceStub && call.presence === "passkey_stub";
+        if (call.presence !== "webauthn_local" && !stub) {
+          presenceForNext = "software";
+          return denied(call, playbookId, "presence_required", permit, null);
+        }
       }
-      presenceForNext = call.presence === "passkey_stub" || call.presence === "webauthn_local" ? call.presence : "software";
+      presenceForNext = call.presence === "webauthn_local" || (allowPresenceStub && call.presence === "passkey_stub") ? call.presence : "software";
       if (!call.decision) {
         return { status: "challenge", reason: "needs_human", playbookId, receipt: null, executed: false, actionHash: hashed };
       }

@@ -32,7 +32,7 @@ const approved = await desk.invoke({
   args,
   now,
   decision: "approve",
-  presence: "passkey_stub",
+  presence: "webauthn_local",
   execute: () => {
     ran = true;
     return { shadow: true };
@@ -75,7 +75,7 @@ const blocked = await desk.invoke({
   args,
   now,
   decision: "approve",
-  presence: "passkey_stub",
+  presence: "webauthn_local",
   execute: () => fail("revoke must block the tool"),
 });
 if (blocked.reason !== "agent_revoked" || blocked.executed) fail("revoke did not block");
