@@ -22,7 +22,7 @@ npm run tier
 npm run verify
 ```
 
-Tier is http://127.0.0.1:4174 . Verify is http://127.0.0.1:4173 .
+Tier is http://127.0.0.1:4174 for the desk, and http://localhost:4174 for the presence ceremony. Verify is http://127.0.0.1:4173 . Neither page is hosted. The later Netlify steps for verify are in [HTTPS_DEMO.md](HTTPS_DEMO.md). They wait until Neil says deploy.
 
 1. On the first challenge, press **Prove presence**, then Approve. The card says high risk because `send_status` is high in the playbook. The banner names the record id, policy `2026-10-28`, revoke `active`, and presence `webauthn_local`. The alert says would-have-sent. Nothing left the firm. Approve before the ceremony does not record the call.
 2. Copy the JSON in that banner (`#decision-record-json`). On verify, choose Paste, paste it, and press Check receipt. The word is **Valid**. The line is `Verified. Arguments bound. Not revoked.`

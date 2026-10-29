@@ -1,6 +1,16 @@
+# Verify site only. In the Netlify UI the base directory is apps/verify.
+# Publish is apps/verify/dist. This file does not create a site and does not set a domain.
+
 [build]
   command = "cd ../.. && npm install && npm run build -w @gatepass/verify"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "20"
+
+# A shared receipt link is origin + / + #gp=... The hash is not a path.
+# This rewrite serves the page when a path is not a real file.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

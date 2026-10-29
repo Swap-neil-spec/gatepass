@@ -1,0 +1,2 @@
+# Hash fragments such as #gp= stay in the browser. This rule only runs when the path is not a file.
+/*  /index.html  200

@@ -19,6 +19,8 @@ The same commands are in `apps/signup/netlify.toml` and `apps/verify/netlify.tom
 
 Verify is a static page. The check runs in the browser. It needs no environment variables. Copy link is on every host, including localhost. It copies that host plus a `#gp=` fragment of the record on screen. The fragment becomes a public link only when this site has a public origin. Open Graph tags are in `apps/verify/index.html`. They do not name a domain, a customer, or a certification. There is no `og:image` and no `og:url`, because no host exists to point at.
 
+The unlock steps, the publish directory, and the `#gp=` rewrite are in [HTTPS_DEMO.md](HTTPS_DEMO.md). That note does not connect Netlify and does not buy a name. `apps/verify/public/_redirects` is copied into `apps/verify/dist` by the Vite build.
+
 ## Signup environment
 
 Set these on the signup site after the verify site has a URL. Names match [.env.example](../.env.example). Do not commit the values.

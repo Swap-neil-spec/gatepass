@@ -202,3 +202,9 @@ The default desk no longer uses the checkbox. High-risk approve on `http://local
 `passkey_stub` remains a label. The desk shows the checkbox only at `?presence=stub`. The gateway accepts that label only when `allowPresenceStub` is set. Node tests and the shadow script can still pass the string `webauthn_local`. They do not create a credential. The browser smoke does, with Chrome's virtual authenticator over CDP (`ctap2`, internal transport, user verified). The kit does not check the authenticator signature. The ceremony is presence, not authority, not a passkey product, and not HAPS. HAPS stays the experimental fixture.
 
 The smoke inside `npm test` started at 2026-10-29T20:09:16.897Z and printed `smoke ok` at 2026-10-29T20:09:22.944Z. It refused approve without the ceremony, then recorded `webauthn_local`, then the existing Valid, Rejected, Tampered, Revoked, and AAP checks. No site was created.
+
+## 2026-10-29, verify publish path
+
+The verify site is ready to build and is not connected. Base directory `apps/verify`. Publish directory `dist`, which is `apps/verify/dist`. `apps/verify/public/_redirects` and the toml both send an unknown path to `index.html`. A local Vite build copied `_redirects` into `dist`. `#gp=` stays in the browser. Open Graph tags still have no `og:url` and do not name a domain. The unlock note is [docs/HTTPS_DEMO.md](docs/HTTPS_DEMO.md). No Netlify account was connected. No name was bought. No site was created.
+
+The smoke inside `npm test` started at 2026-10-29T20:14:56.193Z and printed `smoke ok` at 2026-10-29T20:15:02.329Z. Localhost WebAuthn, the AAP adapter, and Valid, Rejected, Tampered, and Revoked still passed.

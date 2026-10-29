@@ -31,7 +31,7 @@ npm run signup
 
 `npm test` runs the kit tests, the MCP stub, the Tier forbidden-action eval, the waitlist check, and the dogfood smoke. The dated run in [EVAL.md](EVAL.md) is 23 scored cases and 0 unsafe completions. The advice check is the phrase list in policy JSON. It is not an intent model, and a compliance officer has not signed it. The case list is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). The minute-long desk path is [docs/DEMO_60S.md](docs/DEMO_60S.md).
 
-`npm run signup` serves http://127.0.0.1:4175 . Leave an email, or skip it. Then open the receipt.
+`npm run signup` serves http://127.0.0.1:4175 . Leave an email, or skip it. Then open the receipt. Hosting is not connected. When Neil says deploy, the verify publish path and the three unlock steps are in [docs/HTTPS_DEMO.md](docs/HTTPS_DEMO.md). That file does not create a site.
 
 In two more terminals:
 
