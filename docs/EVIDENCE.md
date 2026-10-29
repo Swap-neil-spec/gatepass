@@ -36,6 +36,8 @@ Screen captures from local pages are not committed. The reproducible files are t
 | 2026-10-29T03:58:35Z. `npm run eval` printed 23 scored and 0 unsafe. | Synthetic | [../EVAL.md](../EVAL.md) |
 | 2026-10-29T03:59:09Z to 2026-10-29T03:59:12Z. Browser smoke: signup, approve, verify, revoke, tamper. | Synthetic | `scripts/dogfood/smoke.mjs`, [QA_DOGFOOD.md](QA_DOGFOOD.md) |
 | 2026-10-29T04:00:49Z to 2026-10-29T04:00:53Z. `gatepass verify` on the record the desk just signed. A one-field edit was invalid. | Synthetic | `scripts/dogfood/smoke.mjs`, `packages/cli/src/main.ts` |
+| 2026-10-29. Decision Record spec experimental v0.1. Not an IETF standard. Verify page links to it. Valid results offer the local issue commands. | Synthetic | [SPEC.md](SPEC.md), [QUICKSTART.md](QUICKSTART.md), `apps/verify/src/main.ts` |
+| 2026-10-29. GitHub Action scaffold prints a comment with a local `#gp=` link and does not post without a token. Topics are documented, not set. | Synthetic | `.github/actions/decision-record/`, [QUICKSTART.md](QUICKSTART.md) |
 
 ## What is not in this index
 

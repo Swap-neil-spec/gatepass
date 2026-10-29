@@ -208,3 +208,13 @@ The smoke inside `npm test` started at 2026-10-29T20:09:16.897Z and printed `smo
 The verify site is ready to build and is not connected. Base directory `apps/verify`. Publish directory `dist`, which is `apps/verify/dist`. `apps/verify/public/_redirects` and the toml both send an unknown path to `index.html`. A local Vite build copied `_redirects` into `dist`. `#gp=` stays in the browser. Open Graph tags still have no `og:url` and do not name a domain. The unlock note is [docs/HTTPS_DEMO.md](docs/HTTPS_DEMO.md). No Netlify account was connected. No name was bought. No site was created.
 
 The smoke inside `npm test` started at 2026-10-29T20:14:56.193Z and printed `smoke ok` at 2026-10-29T20:15:02.329Z. Localhost WebAuthn, the AAP adapter, and Valid, Rejected, Tampered, and Revoked still passed.
+
+## 2026-10-29, spec, issue link, and comment action
+
+`docs/SPEC.md` is experimental v0.1. It is not an IETF standard. The verify page links to `/SPEC.md`. A Valid result also shows "Issue your own Decision Record in 60s". That link opens the spec commands. It is not a hosted signup. No analytics events are sent. There is no counter.
+
+`docs/QUICKSTART.md` is the stranger path: sample, then `gatepass verify`. Intended GitHub topics are listed there and were not set, because topics live on the repository settings.
+
+`.github/actions/decision-record` prints Valid, Tampered, Revoked, or Rejected and a `http://127.0.0.1:4173/#gp=` link. It does not post a pull-request comment unless `GATEPASS_POST_COMMENT=1` and a token are present. The tests do not set those.
+
+The smoke inside `npm test` started at 2026-10-29T21:25:17.910Z and printed `smoke ok` at 2026-10-29T21:25:23.934Z. The Valid paste showed the issue link. The Rejected tab did not. No site was created.
