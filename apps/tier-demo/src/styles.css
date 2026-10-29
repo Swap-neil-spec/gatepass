@@ -179,10 +179,30 @@
   color: var(--muted);
 }
 
+.challenge-id {
+  margin: -4px 0 8px;
+  color: var(--faint);
+}
+
+.challenge-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.challenge-actions .btn {
+  width: 100%;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.quiet-actions {
+  margin-top: 4px;
 }
 
 .audit {

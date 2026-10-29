@@ -69,8 +69,10 @@ function topbar(): HTMLElement {
   return h("header", "topbar", [
     h("div", "brand", [
       h("span", "mark", ["GP"]),
-      h("span", "brand-name", ["GatePass"]),
-      h("span", "brand-product", ["Tier"]),
+      h("span", "brand-lockup", [
+        h("span", "brand-name", ["GatePass"]),
+        h("span", "brand-line", ["Authenticator for agents"]),
+      ]),
     ]),
     h("span", "pill pill-shadow", ["Shadow"]),
   ]);
@@ -87,8 +89,8 @@ function queuePane(visible: QueueCase[]): HTMLElement {
   if (visible.length === 0) {
     list.append(
       h("div", "empty", [
-        h("h2", "", ["Queue is clear."]),
-        h("p", "", ["When an agent prepares a status or a close, it waits here for a person."]),
+        h("h2", "", ["No pending agent challenges."]),
+        h("p", "", ["When an agent asks to send or close, the prompt waits here."]),
       ]),
     );
   }
@@ -128,8 +130,8 @@ function workPane(current: QueueCase | null, visible: QueueCase[]): HTMLElement 
   if (!current || visible.length === 0) {
     pane.append(
       h("div", "card empty", [
-        h("h2", "", ["Nothing selected."]),
-        h("p", "", ["Pick a case to see the full call, then approve, deny, or hold it."]),
+        h("h2", "", ["No challenge open."]),
+        h("p", "", ["Pick a case. Approve or deny is the whole decision."]),
       ]),
     );
   } else {
@@ -142,8 +144,9 @@ function workPane(current: QueueCase | null, visible: QueueCase[]): HTMLElement 
 function detail(item: QueueCase): HTMLElement {
   const args = displayArgs(item);
   const block = h("div", "", [
-    h("p", "section-label", [item.caseRef]),
+    h("p", "section-label", ["Challenge"]),
     h("h1", "", [item.title]),
+    h("p", "mono challenge-id", [item.caseRef]),
     h("p", "summary", [item.summary]),
   ]);
   const call = h("div", "call", [
@@ -183,8 +186,9 @@ function detail(item: QueueCase): HTMLElement {
     () => run(item, item.kind === "advice" ? "approve" : "deny", "escalate"),
   );
   const timeout = action("Let it time out", "btn btn-ghost", () => run(item, "timeout", "timeout"));
-  if (item.kind === "advice") approve.className = "btn btn-secondary";
-  block.append(h("div", "actions", [item.kind === "advice" ? escalate : approve, deny, item.kind === "advice" ? approve : escalate, timeout]));
+  deny.className = "btn btn-danger";
+  block.append(h("div", "challenge-actions", [approve, deny]));
+  block.append(h("div", "actions quiet-actions", [escalate, timeout]));
   if (state.revoked) {
     block.append(alertBox("revoked", "Revoked", "drafter-02 no longer has authority. Later calls are denied."));
   }
@@ -323,7 +327,7 @@ function explain(review: ReviewResult, intent: Intent): { tone: string; title: s
     return { tone: "shadow", title: "Would have closed", body: "Shadow mode logged the close. No clearing firm was contacted." };
   }
   if (review.decision.reason === "advice_language" || review.disposition === "escalated") {
-    return { tone: "blocked", title: "Blocked", body: "Advice language needs a person to review it." };
+    return { tone: "blocked", title: "Blocked", body: "Policy check. This needs a person. Nothing was sent." };
   }
   if (review.decision.reason === "confirmation_invalid" || review.decision.reason === "confirmation_missing") {
     return { tone: "blocked", title: "Denied", body: "This close has no clearing confirmation." };
