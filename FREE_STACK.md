@@ -13,7 +13,9 @@ Do not commit a real key. `.gitignore` already drops `.env`.
 | Receipt check | `npm run verify`, then any static host | No |
 | Tier queue and eval | `npm run tier`, `npm run eval` | No |
 
-The waitlist writes to `apps/signup/data/waitlist.jsonl`. That file is gitignored. When the page is hosted, the same rows can move to Neon (`NEON_DATABASE_URL`). The local server does not read that variable.
+The waitlist writes to `apps/signup/data/waitlist.jsonl`. That file is gitignored. `npm run signup` does not need a database.
+
+On Vercel, without `DATABASE_URL`, the list is memory only and the page can show demo mode (`GATEPASS_WAITLIST_BANNER=demo`). To keep addresses, set `WAITLIST_STORE=neon` and `DATABASE_URL` from the Neon free tier. The steps are in [docs/DEPLOY.md](docs/DEPLOY.md). The local server does not read `DATABASE_URL`.
 
 The verify app builds to `apps/verify/dist`. The Tier app builds to `apps/tier-demo/dist`. Both are static files.
 
