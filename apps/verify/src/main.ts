@@ -4,16 +4,33 @@ import "./styles.css";
 import tierPolicy from "../../../packages/kit/policy/tier.json";
 import {
   buildSampleChain,
+  demoPrivateKey,
+  issueDecisionRecord,
   tamperReceipt,
+  verifyDecisionRecord,
   verifyPayload,
+  type DecisionCheck,
+  type DecisionRecordDoc,
   type Receipt,
   type VerificationView,
 } from "@gatepass/kit";
 
 const sample = buildSampleChain(tierPolicy);
 const tampered = tamperChain();
+const sampleDecision = issueDecisionRecord({
+  id: "dr_sample_acat",
+  receipt: sample.chain.find((receipt) => receipt.id === sample.focusId) ?? sample.chain[0]!,
+  namespaceId: "ns_demo_bd",
+  profileId: "gp_ns_demo_bd",
+  playbookId: "pb_demo_bd_ops",
+  playbookVersion: "2026-10-29",
+  policyId: tierPolicy.id,
+  policyVersion: tierPolicy.version,
+  prevHash: null,
+  auditorPrivateKey: demoPrivateKey("auditor"),
+});
 
-type Mode = "sample" | "tampered" | "paste";
+type Mode = "sample" | "tampered" | "decision" | "paste";
 
 const state: {
   mode: Mode;
@@ -21,6 +38,7 @@ const state: {
   submitted: boolean;
   loading: boolean;
   view: VerificationView | null;
+  decision: DecisionCheck | null;
   focusId: string | undefined;
   motion: "" | "is-in" | "is-bad";
 } = {
@@ -29,6 +47,7 @@ const state: {
   submitted: false,
   loading: false,
   view: verifyPayload(sample),
+  decision: null,
   focusId: sample.focusId,
   motion: "is-in",
 };
@@ -80,6 +99,7 @@ function stage(): HTMLElement {
   const modes = h("div", "modes", [], { role: "tablist", "aria-label": "Receipt source" });
   modes.append(
     modeButton("Sample", "sample"),
+    modeButton("Decision record", "decision"),
     modeButton("Tampered", "tampered"),
     modeButton("Paste", "paste"),
   );
@@ -102,21 +122,35 @@ function selectMode(mode: Mode): void {
     button.setAttribute("aria-selected", String(button.dataset.mode === mode));
   });
   if (mode === "sample") {
+    state.decision = null;
     state.view = verifyPayload(sample);
     state.focusId = sample.focusId;
     state.motion = "is-in";
     renderPanel();
     return;
   }
+  if (mode === "decision") {
+    state.view = null;
+    state.decision = verifyDecisionRecord(sampleDecision);
+    state.focusId = sampleDecision.id;
+    state.motion = "is-in";
+    renderPanel();
+    return;
+  }
   if (mode === "tampered") {
+    state.decision = null;
     state.view = verifyPayload(tampered);
     state.focusId = sample.focusId;
     state.motion = "is-bad";
     renderPanel();
     return;
   }
-  state.view = state.submitted ? verifyPayload(state.paste.trim()) : null;
-  state.motion = state.view?.tone === "rejected" ? "is-bad" : "is-in";
+  if (state.submitted) inspect(state.paste.trim());
+  else {
+    state.view = null;
+    state.decision = null;
+  }
+  state.motion = state.decision ? (state.decision.ok ? "is-in" : "is-bad") : state.view?.tone === "rejected" ? "is-bad" : "is-in";
   renderPanel();
 }
 
@@ -136,6 +170,11 @@ function renderPanel(): void {
     panel.append(emptyPaste());
     return;
   }
+  if (state.decision) {
+    panel.append(decisionCard(state.decision));
+    panel.append(h("p", "footnote", ["Sample receipts use the public demo key. A match is a signature check."]));
+    return;
+  }
   if (!state.view) return;
   panel.append(receiptCard(state.view));
   panel.append(h("p", "footnote", ["Sample receipts use the public demo key. A match is a signature check."]));
@@ -143,7 +182,7 @@ function renderPanel(): void {
 
 function pasteForm(): HTMLElement {
   const form = h("form", "paste");
-  const label = h("label", "", ["Receipt JSON"]);
+  const label = h("label", "", ["Receipt or decision record"]);
   label.setAttribute("for", "payload");
   const area = el("textarea", { id: "payload", spellcheck: "false" });
   area.value = state.paste;
@@ -160,10 +199,10 @@ function pasteForm(): HTMLElement {
     state.motion = "is-in";
     renderPanel();
     window.setTimeout(() => {
-      state.view = verifyPayload(state.paste.trim() || " ");
+      inspect(state.paste.trim() || " ");
       state.focusId = undefined;
       state.loading = false;
-      state.motion = state.view.tone === "rejected" ? "is-bad" : "is-in";
+      state.motion = state.decision ? (state.decision.ok ? "is-in" : "is-bad") : state.view?.tone === "rejected" ? "is-bad" : "is-in";
       renderPanel();
     }, 160);
   });
@@ -172,7 +211,7 @@ function pasteForm(): HTMLElement {
 
 function emptyPaste(): HTMLElement {
   return h("section", "card empty", [
-    h("h2", "", ["Paste a receipt to check it."]),
+    h("h2", "", ["Paste a receipt or a decision record."]),
     h("p", "", ["The page reads authorization facts only. A message body does not belong in a receipt."]),
   ]);
 }
@@ -182,6 +221,66 @@ function loadingCard(): HTMLElement {
     h("div", "loading", [h("div", "skel"), h("div", "skel"), h("div", "skel")]),
     h("p", "status-line", ["Checking the signature."], { role: "status" }),
   ]);
+}
+
+function inspect(raw: string): void {
+  let parsed: unknown = raw;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    parsed = raw;
+  }
+  if (isDecision(parsed)) {
+    state.decision = verifyDecisionRecord(parsed);
+    state.view = null;
+    return;
+  }
+  state.decision = null;
+  state.view = verifyPayload(raw);
+}
+
+function isDecision(value: unknown): value is DecisionRecordDoc {
+  return Boolean(value) && typeof value === "object" && (value as { kind?: string }).kind === "gatepass.decision";
+}
+
+function decisionCard(check: DecisionCheck): HTMLElement {
+  const card = h("article", `card receipt ${state.motion}`.trim());
+  card.setAttribute("aria-live", "polite");
+  if (!check.ok || !check.record) {
+    card.append(
+      h("div", "glance glance-bad", [
+        h("div", "glance-mark", ["×"], { "aria-hidden": "true" }),
+        h("p", "glance-word", ["Invalid"]),
+        h("p", "glance-note", ["The signature does not match, or the arguments differ. Facts are withheld."]),
+      ]),
+    );
+    return card;
+  }
+  const record = check.record;
+  card.append(
+    h("div", "glance glance-ok", [
+      h("div", "glance-mark", ["✓"], { "aria-hidden": "true" }),
+      h("p", "glance-word", ["Verified"]),
+      h("p", "glance-note", ["The signature matches. These are the authorization facts on the decision record."]),
+      h("p", "receipt-id", [record.id]),
+    ]),
+  );
+  const rows: Array<[string, string]> = [
+    ["Case", record.caseRef],
+    ["Action", record.tool],
+    ["Result", record.result],
+    ["Approver", record.approverLabel ?? "Standing policy"],
+    ["Policy", `${record.policyId} ${record.policyVersion}`],
+    ["Playbook", `${record.playbookId} ${record.playbookVersion}`],
+    ["Revoke", record.revokeStatus],
+    ["Chain", record.prevHash ? "Linked" : "First"],
+  ];
+  const list = h("dl", "fields");
+  for (const [label, value] of rows) {
+    list.append(h("div", "field", [h("dt", "", [label]), h("dd", "", [value])]));
+  }
+  card.append(list);
+  return card;
 }
 
 function receiptCard(view: VerificationView): HTMLElement {

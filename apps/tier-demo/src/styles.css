@@ -250,6 +250,20 @@
   font: inherit;
 }
 
+.decision-record {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.decision-record p {
+  margin: 0;
+}
+
 .assign-list {
   margin: 0;
   padding-left: 18px;

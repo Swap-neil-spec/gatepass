@@ -3,7 +3,16 @@ import "../../../packages/ui/src/components.css";
 import "./styles.css";
 import tierPolicy from "../../../packages/kit/policy/tier.json";
 import playbookJson from "../../../packages/kit/policy/playbook-tier.json";
-import { canonical, createGateway, digest, type Receipt, type Revocation } from "@gatepass/kit";
+import {
+  canonical,
+  createGateway,
+  demoPrivateKey,
+  digest,
+  issueDecisionRecord,
+  type DecisionRecordDoc,
+  type Receipt,
+  type Revocation,
+} from "@gatepass/kit";
 import { QUEUE, type QueueCase } from "./cases.js";
 import { renderSummary, runEval } from "./eval-core.js";
 import {
@@ -25,6 +34,7 @@ interface LogRow {
   agentId: string;
   playbookId: string;
   playbookName: string;
+  decisionRecordId: string | null;
 }
 
 type Filter = "open" | "all";
@@ -43,6 +53,8 @@ const state: {
   assignAgent: string;
   evalText: string;
   dialog: "revoke" | "close" | null;
+  head: DecisionRecordDoc | null;
+  lastDoc: DecisionRecordDoc | null;
 } = {
   selected: QUEUE[0]?.id ?? "",
   confirmed: false,
@@ -56,6 +68,8 @@ const state: {
   assignAgent: "drafter-03",
   evalText: "",
   dialog: null,
+  head: null,
+  lastDoc: null,
 };
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -210,6 +224,7 @@ function detail(item: QueueCase): HTMLElement {
     block.append(alertBox("revoked", "Revoked", "drafter-02 no longer has authority. Later calls are denied."));
   }
   if (state.last) block.append(decisionAlert(state.last));
+  if (state.lastDoc) block.append(recordCard(state.lastDoc));
   return block;
 }
 
@@ -253,6 +268,7 @@ function assignPanel(): HTMLElement {
       agentId,
       playbookId: PLAYBOOK_ID,
       playbookName: PLAYBOOK_NAME,
+      decisionRecordId: null,
     });
     state.agentFilter = "all";
     state.playbookFilter = "all";
@@ -377,12 +393,14 @@ function run(item: QueueCase, mode: "approve" | "deny" | "timeout", intent: Inte
       revocations: state.revocations,
     });
     state.last = { review, intent };
+    const doc = signRecord(review.receipt);
     state.log.unshift({
       audit: review.audit,
       receipt: review.receipt,
       agentId: "drafter-02",
       playbookId: PLAYBOOK_ID,
       playbookName: PLAYBOOK_NAME,
+      decisionRecordId: doc.id,
     });
     state.filter = "all";
   } catch {
@@ -396,14 +414,44 @@ function applyRevoke(): void {
   const revoked = revokeDrafter(tierPolicy);
   state.revoked = true;
   state.revocations = [revoked.revocation];
+  const doc = signRecord(revoked.receipt);
   state.log.unshift({
     audit: revoked.audit,
     receipt: revoked.receipt,
     agentId: "drafter-02",
     playbookId: PLAYBOOK_ID,
     playbookName: PLAYBOOK_NAME,
+    decisionRecordId: doc.id,
   });
   render();
+}
+
+function signRecord(receipt: Receipt): DecisionRecordDoc {
+  const doc = issueDecisionRecord({
+    id: `dr_tier_${state.log.length}`,
+    receipt,
+    namespaceId: desk.namespace().id,
+    profileId: desk.profile().id,
+    playbookId: PLAYBOOK_ID,
+    playbookVersion: playbookJson.version,
+    policyId: tierPolicy.id,
+    policyVersion: tierPolicy.version,
+    prevHash: state.head?.payloadHash ?? null,
+    auditorPrivateKey: demoPrivateKey("auditor"),
+  });
+  state.head = doc;
+  state.lastDoc = doc;
+  return doc;
+}
+
+function recordCard(doc: DecisionRecordDoc): HTMLElement {
+  return h("section", "decision-record", [
+    h("p", "section-label", ["Decision record"]),
+    h("p", "mono", [doc.id]),
+    h("p", "", [`Revoke status ${doc.revokeStatus}. Policy ${doc.policyVersion}. Playbook ${doc.playbookVersion}.`]),
+    h("p", "", [`Approver ${doc.approverLabel ?? "standing policy"}. Chain ${doc.prevHash ? "linked" : "first"}.`]),
+    h("p", "mono", [doc.argsHash]),
+  ]);
 }
 
 function decisionAlert(entry: { review: ReviewResult; intent: Intent }): HTMLElement {
@@ -527,6 +575,7 @@ function decisionJson(rows: LogRow[]): string {
         outcome: row.audit.disposition,
         reason: row.audit.reason,
         receiptId: row.receipt?.id ?? null,
+        decisionRecordId: row.decisionRecordId,
       })),
     },
     null,
@@ -535,11 +584,11 @@ function decisionJson(rows: LogRow[]): string {
 }
 
 function decisionCsv(rows: LogRow[]): string {
-  const header = ["at", "agentId", "playbookId", "caseRef", "outcome", "reason", "receiptId"];
+  const header = ["at", "agentId", "playbookId", "caseRef", "outcome", "reason", "receiptId", "decisionRecordId"];
   const lines = [header.join(",")];
   for (const row of rows) {
     lines.push(
-      [row.audit.at, row.agentId, row.playbookId, row.audit.caseRef, row.audit.disposition, row.audit.reason, row.receipt?.id ?? ""].join(","),
+      [row.audit.at, row.agentId, row.playbookId, row.audit.caseRef, row.audit.disposition, row.audit.reason, row.receipt?.id ?? "", row.decisionRecordId ?? ""].join(","),
     );
   }
   return `${lines.join("\n")}\n`;
