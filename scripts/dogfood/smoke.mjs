@@ -112,6 +112,25 @@ try {
   await text(page, "Would have sent");
   const raw = await page.locator("#decision-record-json").textContent();
   if (!raw?.includes(recordId)) fail("desk did not publish the signed record");
+  const draft = await page.locator("pre.draft").first().textContent();
+  if (!draft) fail("the approver draft is missing");
+  await page.getByRole("button", { name: "Request an approval from someone" }).click();
+  await page.locator("#invite-copy").click();
+  const invite = await page.locator("#invite-copy").getAttribute("data-invite-url");
+  if (!invite?.includes("#ask=") || !invite.startsWith("http://localhost:4174/")) {
+    fail(`invite link is not this desk: ${invite}`);
+  }
+  await page.goto(invite, { waitUntil: "networkidle" });
+  await text(page, "ACAT-9001");
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: "finished WebAuthn ceremony" }).waitFor({ timeout: 4000 });
+  await page.locator("#presence-webauthn").click();
+  await page.locator("[data-presence-state='webauthn_local']").waitFor({ timeout: 8000 });
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  const second = page.locator("[data-decision-record]");
+  await second.waitFor();
+  const secondId = await second.getAttribute("data-record-id");
+  if (!secondId || secondId === recordId) fail(`next approval did not issue a new record: ${secondId}`);
   const dir = mkdtempSync(join(tmpdir(), "gatepass-smoke-"));
   const file = join(dir, "decision.json");
   writeFileSync(file, raw);
@@ -121,8 +140,6 @@ try {
   if (verified.status !== 0 || !verified.stdout.includes(recordId) || !verified.stdout.includes("Revoke status active")) {
     fail(verified.stdout || verified.stderr || "gatepass verify rejected the desk record");
   }
-  const draft = await page.locator("pre.draft").first().textContent();
-  if (!draft) fail("the approver draft is missing");
   const argsFile = join(dir, "args.json");
   writeFileSync(argsFile, draft);
   const bound = spawnSync(

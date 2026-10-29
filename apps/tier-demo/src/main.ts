@@ -13,6 +13,7 @@ import {
   type Receipt,
   type Revocation,
 } from "@gatepass/kit";
+import { askUrl, caseFromAsk, decodeAsk, parseAsk, type Ask } from "./ask.js";
 import { QUEUE, type QueueCase } from "./cases.js";
 import { renderSummary, runEval } from "./eval-core.js";
 import {
@@ -63,6 +64,9 @@ const state: {
   jump: string;
   presenceAck: boolean;
   webauthnOk: boolean;
+  inviteOpen: boolean;
+  inviteCase: string;
+  inviteNote: string;
 } = {
   selected: QUEUE[0]?.id ?? "",
   confirmed: false,
@@ -81,7 +85,12 @@ const state: {
   jump: "",
   presenceAck: false,
   webauthnOk: false,
+  inviteOpen: false,
+  inviteCase: "ACAT-9001",
+  inviteNote: "Please approve this status.",
 };
+
+const asks: QueueCase[] = [];
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app root");
@@ -101,12 +110,18 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-render();
+window.addEventListener("hashchange", () => {
+  const ask = decodeAsk(location.hash);
+  if (ask) acceptAsk(ask);
+});
+const opened = decodeAsk(location.hash);
+if (opened) acceptAsk(opened);
+else render();
 
 function render(): void {
   if (!app) return;
   const visible = visibleCases();
-  const current = QUEUE.find((item) => item.id === state.selected) ?? visible[0] ?? null;
+  const current = allCases().find((item) => item.id === state.selected) ?? visible[0] ?? null;
   if (current) state.selected = current.id;
   app.replaceChildren(topbar(), h("div", "desk", [queuePane(visible), workPane(current, visible)]));
   if (state.dialog) app.append(dialog());
@@ -205,6 +220,7 @@ function detail(item: QueueCase): HTMLElement {
   ]);
   const doc = docFor(item.caseRef);
   if (doc) block.append(recordCard(doc));
+  if (doc && approvedHere(item.caseRef)) block.append(invitePanel());
   block.append(timeline(item));
   if (item.kind === "close") {
     const label = h("label", "check");
@@ -372,10 +388,10 @@ async function runWebAuthn(): Promise<void> {
 }
 
 function inboxGlance(): string {
-  const current = QUEUE.find((item) => item.id === state.selected);
+  const current = allCases().find((item) => item.id === state.selected);
   const doc = current ? docFor(current.caseRef) : null;
   if (doc) return `Record ${doc.id}. Policy ${doc.policyVersion}. Revoke ${doc.revokeStatus}.`;
-  const waiting = QUEUE.filter((item) => !isClosed(item.caseRef)).length;
+  const waiting = allCases().filter((item) => !isClosed(item.caseRef)).length;
   if (waiting === 0) return "Inbox clear. Nothing needs a person.";
   if (waiting === 1) return "1 challenge needs a person.";
   return `${waiting} challenges need a person.`;
@@ -681,6 +697,77 @@ function docFor(caseRef: string): DecisionRecordDoc | null {
   return state.log.find((row) => row.audit.caseRef === caseRef && row.decision)?.decision ?? null;
 }
 
+function approvedHere(caseRef: string): boolean {
+  const row = state.log.find((item) => item.audit.caseRef === caseRef);
+  return row?.audit.disposition === "would_have_sent" || row?.audit.disposition === "would_have_closed";
+}
+
+function invitePanel(): HTMLElement {
+  const panel = h("section", "invite", [], { "aria-label": "Next approval" });
+  panel.append(
+    h("p", "section-label", ["Next person"]),
+    h("p", "presence-note", [
+      "Request an approval from someone on this desk. The link opens here. It does not send mail. They still prove presence and approve. That is not a passkey product.",
+    ]),
+  );
+  if (!state.inviteOpen) {
+    panel.append(action("Request an approval from someone", "btn btn-secondary", () => {
+      state.inviteOpen = true;
+      render();
+    }, "request-next"));
+    return panel;
+  }
+  const caseField = el("input", { id: "invite-case", type: "text", "aria-label": "Case" });
+  caseField.value = state.inviteCase;
+  caseField.addEventListener("input", () => {
+    state.inviteCase = caseField.value;
+  });
+  const noteField = el("input", { id: "invite-note", type: "text", "aria-label": "Note for the next person" });
+  noteField.value = state.inviteNote;
+  noteField.addEventListener("input", () => {
+    state.inviteNote = noteField.value;
+  });
+  const copy = action("Copy request link", "btn btn-primary", () => {
+    const ask = parseAsk(state.inviteCase, state.inviteNote);
+    if (!ask) {
+      toast("Use a case like ACAT-9001 and a plain note. Nothing was sent.");
+      return;
+    }
+    const url = askUrl(location.origin, location.pathname, ask);
+    copy.dataset.inviteUrl = url;
+    const clip = navigator.clipboard;
+    if (!clip || typeof clip.writeText !== "function") {
+      toast("Link ready");
+      return;
+    }
+    void clip.writeText(url).then(
+      () => toast("Link copied"),
+      () => toast("Link ready"),
+    );
+  }, "invite-copy");
+  const open = action("Open it on this desk", "btn btn-secondary", () => {
+    const ask = parseAsk(state.inviteCase, state.inviteNote);
+    if (!ask) {
+      toast("Use a case like ACAT-9001 and a plain note. Nothing was sent.");
+      return;
+    }
+    acceptAsk(ask);
+  });
+  panel.append(caseField, noteField, h("div", "challenge-actions", [copy, open]));
+  return panel;
+}
+
+function acceptAsk(ask: Ask): void {
+  const item = caseFromAsk(ask);
+  if (!allCases().some((row) => row.caseRef === item.caseRef)) asks.unshift(item);
+  state.selected = allCases().find((row) => row.caseRef === item.caseRef)?.id ?? item.id;
+  state.webauthnOk = false;
+  state.presenceAck = false;
+  state.inviteOpen = false;
+  state.confirmed = false;
+  render();
+}
+
 function recordCard(doc: DecisionRecordDoc): HTMLElement {
   return h(
     "section",
@@ -754,9 +841,14 @@ function explain(review: ReviewResult, intent: Intent): { tone: string; title: s
   return { tone: "blocked", title: "Blocked", body: "The gate stopped this call. Nothing was sent." };
 }
 
+function allCases(): QueueCase[] {
+  return [...asks, ...QUEUE];
+}
+
 function visibleCases(): QueueCase[] {
-  if (state.filter === "all") return QUEUE;
-  return QUEUE.filter((item) => !isClosed(item.caseRef));
+  const rows = allCases();
+  if (state.filter === "all") return rows;
+  return rows.filter((item) => !isClosed(item.caseRef));
 }
 
 function isClosed(caseRef: string): boolean {

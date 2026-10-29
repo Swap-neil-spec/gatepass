@@ -21,6 +21,8 @@ npm run gatepass -- verify /tmp/gatepass-decision.json
 
 The page link **Issue your own Decision Record in 60s** opens the spec, which has the same commands. It is not a hosted signup.
 
+After a desk approval, **Request an approval from someone** copies a link that opens the next challenge on this computer. The note is [VIRAL_LOOP.md](VIRAL_LOOP.md). It does not send mail.
+
 ## Topics
 
 GitHub stores topics on the repository, not in a file. This change does not set them. If the repo is made public, the intended topics are:

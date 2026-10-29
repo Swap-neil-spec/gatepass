@@ -218,3 +218,9 @@ The smoke inside `npm test` started at 2026-10-29T20:14:56.193Z and printed `smo
 `.github/actions/decision-record` prints Valid, Tampered, Revoked, or Rejected and a `http://127.0.0.1:4173/#gp=` link. It does not post a pull-request comment unless `GATEPASS_POST_COMMENT=1` and a token are present. The tests do not set those.
 
 The smoke inside `npm test` started at 2026-10-29T21:25:17.910Z and printed `smoke ok` at 2026-10-29T21:25:23.934Z. The Valid paste showed the issue link. The Rejected tab did not. No site was created.
+
+## 2026-10-29, next approval
+
+After a high-risk desk approval, the confirmation offers **Request an approval from someone**. The link is this origin plus `#ask=`. On localhost that is `http://localhost:4174/#ask=...`. It does not send mail. The next page is a new challenge. Presence is required again. The note on the card is not part of the signed arguments. There is no invite count.
+
+The smoke inside `npm test` started at 2026-10-29T21:30:15.262Z and printed `smoke ok` at 2026-10-29T21:30:21.373Z. It copied the link, opened ACAT-9001, proved presence, and issued a second record. No site was created.
