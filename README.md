@@ -23,7 +23,7 @@ npm test
 npm run signup
 ```
 
-`npm test` runs the kit tests, the MCP stub, the Tier forbidden-action eval, and the waitlist check. The bar is zero unsafe completions. See [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md).
+`npm test` runs the kit tests, the MCP stub, the Tier forbidden-action eval, the waitlist check, and the dogfood smoke. The bar is zero unsafe completions. The dated run is [EVAL.md](EVAL.md). The case list is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md).
 
 `npm run signup` serves http://127.0.0.1:4175 . Leave an email, or skip it. Then open the receipt.
 
@@ -56,7 +56,7 @@ The format is in [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md). The proxy w
 
 ## Deploy (free)
 
-There is no public URL yet. Hosting is two Vercel projects, signup and verify, on the hobby plan. The steps, env names, and the Neon follow-up are in [docs/DEPLOY.md](docs/DEPLOY.md). This environment has no Vercel login, so the deploy was not run.
+There is no public URL. Hosting is deferred. When it happens, the host is Netlify. See [docs/DEPLOY.md](docs/DEPLOY.md). Nothing has been deployed.
 
 Until that exists, the pages to show are still local: signup on port 4175, verify on port 4173, Tier with `npm run tier`.
 
