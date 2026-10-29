@@ -2,7 +2,9 @@ export { actionHash, issueApproval, verifyApproval } from "./approve.js";
 export { canonical } from "./canonical.js";
 export { digest, publicKeyHex, verifyText } from "./crypto.js";
 export { buildSampleChain, SAMPLE_CASE, SAMPLE_FIRM_LABEL, SAMPLE_FOCUS_ID, SAMPLE_NOW } from "./demo.js";
+export { createGateway, wrapTool } from "./gateway.js";
 export { evaluate } from "./gate.js";
+export { loadPlaybook } from "./playbook.js";
 export {
   DEMO_APPROVER_ID,
   DEMO_APPROVER_LABEL,
@@ -27,5 +29,7 @@ export type {
   Receipt,
   Revocation,
 } from "./types.js";
+export type { ArgsSchema, DecisionRecord, Gateway, InvokeInput, InvokeResult, ToolDefinition } from "./gateway.js";
+export type { Playbook, ToolRisk, ToolScope } from "./playbook.js";
 export type { SampleChain } from "./demo.js";
 export type { VerificationView } from "./receipt.js";

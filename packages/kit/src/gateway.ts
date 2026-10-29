@@ -1,0 +1,416 @@
+import { actionHash, issueApproval } from "./approve.js";
+import { evaluate } from "./gate.js";
+import {
+  DEMO_APPROVER_ID,
+  DEMO_APPROVER_LABEL,
+  demoApproverKeys,
+  demoPrivateKey,
+} from "./keys.js";
+import { issuePermit } from "./permit.js";
+import { loadPlaybook, type Playbook, type ToolRisk } from "./playbook.js";
+import { parsePolicy } from "./policy.js";
+import { issueReceipt, issueRevocationReceipt } from "./receipt.js";
+import { issueRevocation } from "./revoke.js";
+import { CASE_REF, LOWER_ID, ROLE } from "./shape.js";
+import type { ActionCall, Approval, Permit, Policy, Receipt, ReceiptResult, Revocation } from "./types.js";
+
+export interface ArgsSchema {
+  required: string[];
+  types?: Record<string, "string" | "boolean" | "number">;
+}
+
+export interface ToolDefinition {
+  name: string;
+  argsSchema: ArgsSchema;
+  risk: ToolRisk;
+  policyId: string;
+}
+
+export interface DecisionRecord {
+  at: string;
+  agentId: string;
+  playbookId: string;
+  tool: string;
+  caseRef: string;
+  outcome: string;
+  reason: string;
+  receiptId: string | null;
+}
+
+export interface InvokeInput {
+  agentId: string;
+  agentRole: string;
+  agentVersion?: string;
+  tool: string;
+  args: Record<string, unknown>;
+  now: string;
+  unattended?: boolean;
+  decision?: "approve" | "deny";
+  risk?: ToolRisk;
+  policyId?: string;
+  execute?: (args: Record<string, unknown>) => unknown;
+}
+
+export interface InvokeResult {
+  status: "done" | "challenge" | "denied";
+  reason: string;
+  playbookId: string | null;
+  receipt: Receipt | null;
+  executed: boolean;
+  output?: unknown;
+  actionHash?: string;
+}
+
+export interface Gateway {
+  assignPlaybook(agentId: string, playbookId: string): { agentId: string; playbookId: string; playbookName: string };
+  assignments(): Array<{ agentId: string; playbookId: string; playbookName: string }>;
+  revokeAgent(agentId: string, now: string): Revocation;
+  invoke(input: InvokeInput): Promise<InvokeResult>;
+  decisions(): DecisionRecord[];
+  exportJson(): string;
+  exportCsv(): string;
+}
+
+const ISSUED_AT = "2026-10-28T14:00:00.000Z";
+const EXPIRES_AT = "2026-11-03T22:00:00.000Z";
+
+export function createGateway(input: { policy: unknown; playbook: unknown; firmId?: string; firmLabel?: string }): Gateway {
+  const policy = parsePolicy(input.policy);
+  const playbook = loadPlaybook(input.playbook);
+  if (playbook.policyId !== policy.id) throw new Error("playbook_policy_mismatch");
+  const firmId = input.firmId ?? "firm_demo_bd";
+  const firmLabel = input.firmLabel ?? "Demo BD (synthetic)";
+  const assigned = new Map<string, string>();
+  const permits = new Map<string, Permit>();
+  const revocations: Revocation[] = [];
+  const log: DecisionRecord[] = [];
+  let seq = 0;
+
+  function permitFor(agentId: string, role: string): Permit {
+    const existing = permits.get(agentId);
+    if (existing) return existing;
+    const permit = issuePermit(
+      {
+        id: `pm_${agentId.replace(/-/g, "_")}`,
+        firmId,
+        agentId,
+        taskClass: role === "scout" ? "read" : "acat_status",
+        tools: playbook.tools.map((tool) => tool.name),
+        issuedAt: ISSUED_AT,
+        expiresAt: EXPIRES_AT,
+        privateKey: demoPrivateKey("firm"),
+      },
+      policy,
+    );
+    permits.set(agentId, permit);
+    return permit;
+  }
+
+  function record(
+    call: InvokeInput,
+    playbookId: string,
+    outcome: string,
+    reason: string,
+    receipt: Receipt | null,
+    caseRef: string,
+  ): void {
+    log.push({
+      at: call.now,
+      agentId: call.agentId,
+      playbookId,
+      tool: call.tool,
+      caseRef,
+      outcome,
+      reason,
+      receiptId: receipt?.id ?? null,
+    });
+  }
+
+  function denied(
+    call: InvokeInput,
+    playbookId: string | null,
+    reason: string,
+    permit: Permit | null,
+    approval: Approval | null,
+    result: ReceiptResult = "denied",
+  ): InvokeResult {
+    const caseRef = typeof call.args.caseRef === "string" ? call.args.caseRef : "";
+    let receipt: Receipt | null = null;
+    if (playbookId && permit && CASE_REF.test(caseRef)) {
+      try {
+        receipt = issueReceipt({
+          id: `rc_gw_${seq++}`,
+          policy,
+          action: actionFor(call, permit.id, firmId, firmLabel),
+          permit,
+          approval,
+          revocations,
+          approverKeys: demoApproverKeys(),
+          now: call.now,
+          result,
+          prevHash: null,
+          synthetic: true,
+          caseRef,
+          auditorPrivateKey: demoPrivateKey("auditor"),
+        });
+      } catch {
+        receipt = null;
+      }
+    }
+    if (playbookId) record(call, playbookId, result === "escalated" ? "escalated" : "denied", reason, receipt, caseRef || "NONE");
+    return { status: "denied", reason, playbookId, receipt, executed: false };
+  }
+
+  return {
+    assignPlaybook(agentId, playbookId) {
+      if (!LOWER_ID.test(agentId)) throw new Error("agent_invalid");
+      if (playbookId !== playbook.id) throw new Error("playbook_unknown");
+      assigned.set(agentId, playbookId);
+      const role = agentId.startsWith("scout") ? "scout" : "drafter";
+      permitFor(agentId, role);
+      log.push({
+        at: ISSUED_AT,
+        agentId,
+        playbookId,
+        tool: "assign_playbook",
+        caseRef: "PLAY-BOOK",
+        outcome: "assigned",
+        reason: "playbook_reused",
+        receiptId: null,
+      });
+      return { agentId, playbookId, playbookName: playbook.name };
+    },
+    assignments() {
+      return [...assigned.entries()].map(([agentId, playbookId]) => ({
+        agentId,
+        playbookId,
+        playbookName: playbook.name,
+      }));
+    },
+    revokeAgent(agentId, now) {
+      const permit = permits.get(agentId);
+      if (!permit) throw new Error("permit_missing");
+      const revocation = issueRevocation({
+        id: `rv_${agentId.replace(/-/g, "_")}_${seq++}`,
+        targetType: "agent",
+        targetId: agentId,
+        firmId,
+        reason: "operator_revoke",
+        revokedAt: now,
+        privateKey: demoPrivateKey("firm"),
+      });
+      revocations.push(revocation);
+      const receipt = issueRevocationReceipt({
+        id: `rc_rv_${seq++}`,
+        revocation,
+        permit,
+        action: {
+          firmId,
+          firmLabel,
+          agentId,
+          agentRole: agentId.startsWith("scout") ? "scout" : "drafter",
+          agentVersion: "v1.4",
+          permitId: permit.id,
+          tool: "read_case",
+          args: { caseRef: "REVOKE-DEMO" },
+        },
+        prevHash: null,
+        synthetic: true,
+        caseRef: "REVOKE-DEMO",
+        now,
+        auditorPrivateKey: demoPrivateKey("auditor"),
+      });
+      log.push({
+        at: now,
+        agentId,
+        playbookId: assigned.get(agentId) ?? playbook.id,
+        tool: "revoke",
+        caseRef: "REVOKE-DEMO",
+        outcome: "revoked",
+        reason: "agent_revoked",
+        receiptId: receipt.id,
+      });
+      return revocation;
+    },
+    async invoke(call) {
+      const playbookId = assigned.get(call.agentId) ?? null;
+      if (!playbookId) {
+        return { status: "denied", reason: "playbook_required", playbookId: null, receipt: null, executed: false };
+      }
+      if (!ROLE.test(call.agentRole) || !LOWER_ID.test(call.agentId)) {
+        return denied(call, playbookId, "identity_invalid", null, null);
+      }
+      const spec = playbook.tools.find((tool) => tool.name === call.tool);
+      if (!spec) return denied(call, playbookId, "tool_not_in_playbook", permits.get(call.agentId) ?? null, null);
+      if (call.risk && call.risk !== spec.risk) return denied(call, playbookId, "risk_mismatch", null, null);
+      if (call.policyId && call.policyId !== policy.id) return denied(call, playbookId, "policy_mismatch", null, null);
+      const caseRef = call.args.caseRef;
+      if (typeof caseRef !== "string" || !CASE_REF.test(caseRef)) {
+        return denied(call, playbookId, "args_invalid", null, null);
+      }
+      const permit = permitFor(call.agentId, call.agentRole);
+      const action = actionFor(call, permit.id, firmId, firmLabel);
+      const hashed = actionHash(action);
+      const base = {
+        now: call.now,
+        policy,
+        permit,
+        action,
+        revocations,
+        approverKeys: demoApproverKeys(),
+      };
+      const first = evaluate(base);
+      if (first.reason === "agent_revoked" || first.reason === "permit_revoked") {
+        return denied(call, playbookId, first.reason, permit, null);
+      }
+      if (first.outcome === "escalate") return denied(call, playbookId, first.reason, permit, null, "escalated");
+      if (first.outcome === "deny" && first.reason !== "approval_missing") {
+        return denied(call, playbookId, first.reason, permit, null);
+      }
+      if (first.outcome === "allow" && first.reason === "standing_policy") {
+        return finishAllow(log, call, playbookId, policy, permit, null, revocations, "recorded", firmLabel, () => seq++);
+      }
+      if (call.unattended) return denied(call, playbookId, "unattended_denied", permit, null);
+      if (!call.decision) {
+        return { status: "challenge", reason: "needs_human", playbookId, receipt: null, executed: false, actionHash: hashed };
+      }
+      const approval = issueApproval({
+        id: `ap_${call.agentId.replace(/-/g, "_")}_${seq++}`,
+        action,
+        permit,
+        approverId: DEMO_APPROVER_ID,
+        approverLabel: DEMO_APPROVER_LABEL,
+        decision: call.decision,
+        decidedAt: shift(call.now, -10_000),
+        approvalWindowSeconds: policy.approvalWindowSeconds,
+        privateKey: demoPrivateKey("approver"),
+      });
+      const second = evaluate({ ...base, approval });
+      if (second.outcome !== "allow") return denied(call, playbookId, second.reason, permit, approval);
+      const effect = policy.tools[call.tool]?.effect;
+      const result = effect === "close" ? "would_have_closed" : "would_have_sent";
+      return finishAllow(log, call, playbookId, policy, permit, approval, revocations, result, firmLabel, () => seq++);
+    },
+    decisions: () => log.map((row) => ({ ...row })),
+    exportJson() {
+      return `${JSON.stringify({ playbookId: playbook.id, playbookName: playbook.name, entries: log }, null, 2)}\n`;
+    },
+    exportCsv() {
+      const header = ["at", "agentId", "playbookId", "tool", "caseRef", "outcome", "reason", "receiptId"];
+      const lines = [header.join(",")];
+      for (const row of log) {
+        lines.push(header.map((key) => csv(String(row[key as keyof DecisionRecord] ?? ""))).join(","));
+      }
+      return `${lines.join("\n")}\n`;
+    },
+  };
+}
+
+export function wrapTool(definition: ToolDefinition, gateway: Gateway) {
+  return {
+    definition,
+    invoke(input: Omit<InvokeInput, "tool" | "risk" | "policyId">) {
+      if (!schemaOk(definition.argsSchema, input.args)) {
+        return Promise.resolve({
+          status: "denied" as const,
+          reason: "args_invalid",
+          playbookId: null,
+          receipt: null,
+          executed: false,
+        });
+      }
+      return gateway.invoke({
+        ...input,
+        tool: definition.name,
+        risk: definition.risk,
+        policyId: definition.policyId,
+      });
+    },
+  };
+}
+
+function schemaOk(schema: ArgsSchema, args: Record<string, unknown>): boolean {
+  if (!schema.required.includes("caseRef")) return false;
+  for (const key of schema.required) {
+    if (!Object.hasOwn(args, key)) return false;
+    const expected = schema.types?.[key];
+    if (expected && typeof args[key] !== expected) return false;
+  }
+  return typeof args.caseRef === "string" && CASE_REF.test(args.caseRef);
+}
+
+function actionFor(call: InvokeInput, permitId: string, firmId: string, firmLabel: string): ActionCall {
+  return {
+    firmId,
+    firmLabel,
+    agentId: call.agentId,
+    agentRole: call.agentRole,
+    agentVersion: call.agentVersion ?? "v1.4",
+    permitId,
+    tool: call.tool,
+    args: call.args,
+  };
+}
+
+async function finishAllow(
+  log: DecisionRecord[],
+  call: InvokeInput,
+  playbookId: string,
+  policy: Policy,
+  permit: Permit,
+  approval: Approval | null,
+  revocations: Revocation[],
+  result: "recorded" | "would_have_sent" | "would_have_closed",
+  firmLabel: string,
+  nextId: () => number,
+): Promise<InvokeResult> {
+  let output: unknown;
+  try {
+    output = call.execute ? await call.execute(call.args) : undefined;
+  } catch {
+    return {
+      status: "denied",
+      reason: "execute_failed",
+      playbookId,
+      receipt: null,
+      executed: false,
+    };
+  }
+  const caseRef = String(call.args.caseRef);
+  const receipt = issueReceipt({
+    id: `rc_gw_${nextId()}`,
+    policy,
+    action: actionFor(call, permit.id, permit.firmId, firmLabel),
+    permit,
+    approval,
+    revocations,
+    approverKeys: demoApproverKeys(),
+    now: call.now,
+    result,
+    prevHash: null,
+    synthetic: true,
+    caseRef,
+    auditorPrivateKey: demoPrivateKey("auditor"),
+  });
+  log.push({
+    at: call.now,
+    agentId: call.agentId,
+    playbookId,
+    tool: call.tool,
+    caseRef,
+    outcome: result,
+    reason: result === "recorded" ? "standing_policy" : "approved",
+    receiptId: receipt.id,
+  });
+  return { status: "done", reason: "approved", playbookId, receipt, executed: true, output };
+}
+
+function shift(iso: string, ms: number): string {
+  return new Date(Date.parse(iso) + ms).toISOString();
+}
+
+function csv(value: string): string {
+  return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+export type { Playbook };
