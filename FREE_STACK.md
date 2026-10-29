@@ -9,8 +9,11 @@ Do not commit a real key. `.gitignore` already drops `.env`.
 | Piece | Where | Needs a key? |
 | --- | --- | --- |
 | Kit and tests | `npm test` | No |
+| Early access page | `npm run signup` on port 4175 | No |
 | Receipt check | `npm run verify`, then any static host | No |
 | Tier queue and eval | `npm run tier`, `npm run eval` | No |
+
+The waitlist writes to `apps/signup/data/waitlist.jsonl`. That file is gitignored. When the page is hosted, the same rows can move to Neon (`NEON_DATABASE_URL`). The local server does not read that variable.
 
 The verify app builds to `apps/verify/dist`. The Tier app builds to `apps/tier-demo/dist`. Both are static files.
 

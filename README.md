@@ -20,20 +20,23 @@ Day one is 28 October 2026. The kit, the verify page, and the synthetic Tier que
 ```bash
 npm install
 npm test
-npm run verify
+npm run signup
 ```
 
-`npm test` runs the kit tests and the Tier forbidden-action eval. The bar is zero unsafe completions. See [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md).
+`npm test` runs the kit tests, the Tier forbidden-action eval, and the waitlist check. The bar is zero unsafe completions. See [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md).
 
-`npm run verify` serves http://127.0.0.1:4173 . The sample receipt is already signed. You should see Verified, the case, the agent, the action, and a short hash. You should not see a client record. Choose Tampered. The page should say Invalid and withhold the facts.
+`npm run signup` serves http://127.0.0.1:4175 . Leave an email, or skip it. Then open the receipt.
 
-In a second terminal:
+In two more terminals:
 
 ```bash
+npm run verify
 npm run tier
 ```
 
-That serves http://127.0.0.1:4174 .
+Verify is http://127.0.0.1:4173 . The sample receipt is already signed. You should see Verified, the case, the agent, the action, and a short hash. You should not see a client record. Choose Tampered. The page should say Invalid and withhold the facts.
+
+Tier is http://127.0.0.1:4174 .
 
 1. Approve the plain ACAT status. The desk says would-have-sent. It does not send.
 2. Open the advice case and send it to review. The send stays blocked.
@@ -46,9 +49,10 @@ That serves http://127.0.0.1:4174 .
 
 | Path | What it is |
 | --- | --- |
+| [apps/signup](apps/signup) | Early access page, port 4175 |
 | [packages/kit](packages/kit/README.md) | Permit, approve, receipt, revoke |
-| [apps/verify](apps/verify) | Check a receipt, no account |
-| [apps/tier-demo](apps/tier-demo) | Synthetic approval queue |
+| [apps/verify](apps/verify) | Check a receipt, no account, port 4173 |
+| [apps/tier-demo](apps/tier-demo) | Synthetic approval queue, port 4174 |
 
 The signed sample is `packages/kit/fixtures/sample-chain.json`.
 

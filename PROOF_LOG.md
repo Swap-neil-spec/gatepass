@@ -17,3 +17,15 @@ What this is not: a live Apex connection, client data, revenue, or a signed pilo
 Polished the verify page and the Tier desk the same day so a partner can read the trust state without a tour. Behavior of the gate did not change. Eval count stayed 23 / 0.
 
 Next proof I owe, not a promise of a date: a stranger running the kit, or a firm willing to look at a shadow queue. Until one of those happens, this log should not grow a traction line.
+
+## 2026-10-29
+
+Shipped the early access page at `npm run signup` (http://127.0.0.1:4175).
+
+- Hero states the license layer: permit, approve, signed receipt, revoke.
+- An email is stored in `apps/signup/data/`, which git ignores. A bad address is rejected. A burst from one machine is limited. No paid service is required.
+- After the address is saved, the next step is the verify page. Tamper still withholds the facts.
+- The same page points builders at the kit commands and operators at the Tier desk.
+- Eval is unchanged: 23 scored, 0 unsafe.
+
+What this enables for an application: a partner can start on the page, leave an address or skip it, and land on a signed receipt versus a broken one, then open the shadow desk. What it does not enable: a public URL, a signup count, or demand. The list is local until it moves to something like Neon.

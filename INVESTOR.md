@@ -22,13 +22,26 @@ Every consequential action can carry a receipt. The counterparty opens one link,
 
 Public receipts show authorization facts. They do not show the client record.
 
-## What a partner can see today
+## What an applicant can show today
+
+All of this runs on a laptop. Nothing here is a public URL yet.
 
 ```bash
-npm install && npm test && npm run verify
+npm install
+npm test
+npm run signup
 ```
 
-Then `npm run tier`.
+Then, in other terminals, `npm run verify` and `npm run tier`.
+
+| Step | Command | Address |
+| --- | --- | --- |
+| Early access page | `npm run signup` | http://127.0.0.1:4175 |
+| Signed receipt, then tamper | `npm run verify` | http://127.0.0.1:4173 |
+| Shadow desk | `npm run tier` | http://127.0.0.1:4174 |
+| Kit | `npm test -w @gatepass/kit` | [packages/kit/README.md](packages/kit/README.md) |
+
+The signup page stores addresses in a local file that is not committed. There is no hosted list yet.
 
 | Proven in this repo | Not true |
 | --- | --- |
@@ -36,16 +49,18 @@ Then `npm run tier`.
 | Verify page on a signed synthetic receipt, tamper withholds facts | Client data |
 | Tier shadow queue: would-have-sent, blocked advice, denied close | Revenue or a signed pilot |
 | Forbidden-action eval, 23 scored, 0 unsafe | Advice list signed off as an intent model |
+| Early access page, local waitlist | A public waitlist or a count of signups |
 
 The eval write-up is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). A six-persona rehearsal was objection discovery, not traction. The top objection was record-keeping. I do not call that demand.
 
 ## Demo path
 
-1. Verify the sample. It should say Verified.
-2. Switch to Tampered. Facts should disappear.
-3. On Tier, approve a plain status. It logs would-have-sent.
-4. Open the advice case. The send stays blocked.
-5. Try the unconfirmed close. It is denied.
+1. Open the early access page. Leave an email or skip to the receipt.
+2. Verify the sample. It should say Verified.
+3. Switch to Tampered. Facts should disappear.
+4. On Tier, approve a plain status. It logs would-have-sent.
+5. Open the advice case. The send stays blocked.
+6. Try the unconfirmed close. It is denied.
 
 ## Stack
 
