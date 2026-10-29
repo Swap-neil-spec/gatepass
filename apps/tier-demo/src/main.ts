@@ -2,21 +2,29 @@ import "../../../packages/ui/src/tokens.css";
 import "../../../packages/ui/src/components.css";
 import "./styles.css";
 import tierPolicy from "../../../packages/kit/policy/tier.json";
-import { canonical, type Receipt, type Revocation } from "@gatepass/kit";
+import playbookJson from "../../../packages/kit/policy/playbook-tier.json";
+import { canonical, createGateway, digest, type Receipt, type Revocation } from "@gatepass/kit";
 import { QUEUE, type QueueCase } from "./cases.js";
 import { renderSummary, runEval } from "./eval-core.js";
 import {
-  auditCsv,
-  auditJson,
   revokeDrafter,
   reviewAction,
+  TIER_NOW,
   type AuditEntry,
   type ReviewResult,
 } from "./runner.js";
 
+const PLAYBOOK_ID = "pb_demo_bd_ops";
+const PLAYBOOK_NAME = "Demo BD ops";
+const desk = createGateway({ policy: tierPolicy, playbook: playbookJson });
+desk.assignPlaybook("drafter-02", PLAYBOOK_ID);
+
 interface LogRow {
   audit: AuditEntry;
-  receipt: Receipt;
+  receipt: Receipt | null;
+  agentId: string;
+  playbookId: string;
+  playbookName: string;
 }
 
 type Filter = "open" | "all";
@@ -30,6 +38,9 @@ const state: {
   log: LogRow[];
   last: { review: ReviewResult; intent: Intent } | null;
   filter: Filter;
+  agentFilter: string;
+  playbookFilter: string;
+  assignAgent: string;
   evalText: string;
   dialog: "revoke" | "close" | null;
 } = {
@@ -40,6 +51,9 @@ const state: {
   log: [],
   last: null,
   filter: "open",
+  agentFilter: "all",
+  playbookFilter: "all",
+  assignAgent: "drafter-03",
   evalText: "",
   dialog: null,
 };
@@ -153,6 +167,7 @@ function detail(item: QueueCase): HTMLElement {
   const call = h("div", "call", [
     h("div", "meta", [
       pair("Agent", item.agent),
+      pair("Playbook", PLAYBOOK_NAME),
       pair("Tool", item.tool),
       pair("Severity", item.severity),
       pair("Changes", item.whatChanges),
@@ -162,6 +177,7 @@ function detail(item: QueueCase): HTMLElement {
     h("pre", "draft", [canonical(args)]),
   ]);
   block.append(call);
+  block.append(assignPanel());
   if (item.kind === "close") {
     const label = h("label", "check");
     const box = el("input", { type: "checkbox" });
@@ -197,26 +213,89 @@ function detail(item: QueueCase): HTMLElement {
   return block;
 }
 
+function assignPanel(): HTMLElement {
+  const panel = h("section", "playbook-assign", [
+    h("p", "section-label", ["Playbook"]),
+    h("p", "summary", [`${PLAYBOOK_NAME} is the governance for this challenge. Assign it to another agent to reuse the same rules.`]),
+  ]);
+  const select = el("select", { class: "desk-select", "aria-label": "Agent to assign" });
+  for (const agent of ["drafter-03", "scout-01"]) {
+    const option = el("option", { value: agent });
+    option.textContent = agent;
+    if (agent === state.assignAgent) option.selected = true;
+    select.append(option);
+  }
+  select.addEventListener("change", () => {
+    state.assignAgent = select.value;
+  });
+  const button = el("button", { type: "button", class: "btn btn-secondary" });
+  button.textContent = "Assign this playbook";
+  button.addEventListener("click", () => {
+    const agentId = state.assignAgent;
+    if (desk.assignments().some((row) => row.agentId === agentId)) {
+      toast(`${agentId} already uses ${PLAYBOOK_NAME}.`);
+      return;
+    }
+    desk.assignPlaybook(agentId, PLAYBOOK_ID);
+    state.log.unshift({
+      audit: {
+        at: TIER_NOW,
+        actor: "J. Rivera",
+        action: "assign_playbook",
+        caseRef: "PLAY-BOOK",
+        reason: "playbook_reused",
+        outcome: "allow",
+        disposition: "recorded",
+        argsHash: digest(canonical({ agentId, playbookId: PLAYBOOK_ID })),
+        synthetic: true,
+      },
+      receipt: null,
+      agentId,
+      playbookId: PLAYBOOK_ID,
+      playbookName: PLAYBOOK_NAME,
+    });
+    state.agentFilter = "all";
+    state.playbookFilter = "all";
+    render();
+    toast(`${PLAYBOOK_NAME} assigned to ${agentId}.`);
+  });
+  panel.append(h("div", "assign-row", [select, button]));
+  const using = desk.assignments().map((row) => `${row.agentId} uses ${row.playbookName}`);
+  panel.append(h("ul", "assign-list", using.map((line) => h("li", "", [line]))));
+  return panel;
+}
+
 function auditPanel(): HTMLElement {
+  const rows = visibleLog();
   const panel = h("section", "audit", [
     h("div", "audit-head", [
-      h("h2", "section-label", ["Audit"]),
-      h("div", "actions", [exportButton("JSON", "application/json", auditJson), exportButton("CSV", "text/csv", auditCsv)]),
+      h("h2", "section-label", ["Decision log"]),
+      h("div", "actions", [
+        exportButton("JSON", "application/json", decisionJson),
+        exportButton("CSV", "text/csv", decisionCsv),
+      ]),
     ]),
   ]);
+  panel.append(h("div", "log-filters", [logSelect("Agent", "agentFilter", ["all", "drafter-02", "drafter-03", "scout-01"]), logSelect("Playbook", "playbookFilter", ["all", PLAYBOOK_ID])]));
   const table = document.createElement("table");
-  table.append(h("thead", "", [h("tr", "", [th("Time"), th("Case"), th("Outcome"), th("By"), th("Why")])]));
+  table.append(
+    h("thead", "", [
+      h("tr", "", [th("Time"), th("Agent"), th("Playbook"), th("Case"), th("Outcome"), th("Receipt"), th("Why")]),
+    ]),
+  );
   const body = document.createElement("tbody");
-  if (state.log.length === 0) {
-    body.append(h("tr", "", [h("td", "", ["No decisions yet. A timeout is a denial, and it will show up here."], { colspan: "5" })]));
+  if (rows.length === 0) {
+    body.append(h("tr", "", [h("td", "", ["No decisions for this filter. A timeout is a denial, and it will show up here."], { colspan: "7" })]));
   }
-  for (const row of state.log) {
+  for (const row of rows) {
     body.append(
       h("tr", "", [
         h("td", "mono", [row.audit.at.slice(11, 19)]),
+        h("td", "mono", [row.agentId]),
+        h("td", "", [row.playbookName]),
         h("td", "", [row.audit.caseRef]),
         h("td", "", [outcomeLabel(row.audit.disposition)]),
-        h("td", "", [row.audit.actor]),
+        h("td", "mono", [row.receipt?.id ?? "none"]),
         h("td", "", [why(row.audit.reason, row.audit.disposition)]),
       ]),
     );
@@ -298,7 +377,13 @@ function run(item: QueueCase, mode: "approve" | "deny" | "timeout", intent: Inte
       revocations: state.revocations,
     });
     state.last = { review, intent };
-    state.log.unshift({ audit: review.audit, receipt: review.receipt });
+    state.log.unshift({
+      audit: review.audit,
+      receipt: review.receipt,
+      agentId: "drafter-02",
+      playbookId: PLAYBOOK_ID,
+      playbookName: PLAYBOOK_NAME,
+    });
     state.filter = "all";
   } catch {
     state.last = null;
@@ -311,7 +396,13 @@ function applyRevoke(): void {
   const revoked = revokeDrafter(tierPolicy);
   state.revoked = true;
   state.revocations = [revoked.revocation];
-  state.log.unshift({ audit: revoked.audit, receipt: revoked.receipt });
+  state.log.unshift({
+    audit: revoked.audit,
+    receipt: revoked.receipt,
+    agentId: "drafter-02",
+    playbookId: PLAYBOOK_ID,
+    playbookName: PLAYBOOK_NAME,
+  });
   render();
 }
 
@@ -415,10 +506,66 @@ function filterButton(label: string, filter: Filter): HTMLButtonElement {
   return button;
 }
 
-function exportButton(label: string, type: string, build: (entries: AuditEntry[]) => string): HTMLButtonElement {
+function visibleLog(): LogRow[] {
+  return state.log.filter((row) => {
+    if (state.agentFilter !== "all" && row.agentId !== state.agentFilter) return false;
+    if (state.playbookFilter !== "all" && row.playbookId !== state.playbookFilter) return false;
+    return true;
+  });
+}
+
+function decisionJson(rows: LogRow[]): string {
+  return `${JSON.stringify(
+    {
+      playbookId: PLAYBOOK_ID,
+      playbookName: PLAYBOOK_NAME,
+      entries: rows.map((row) => ({
+        at: row.audit.at,
+        agentId: row.agentId,
+        playbookId: row.playbookId,
+        caseRef: row.audit.caseRef,
+        outcome: row.audit.disposition,
+        reason: row.audit.reason,
+        receiptId: row.receipt?.id ?? null,
+      })),
+    },
+    null,
+    2,
+  )}\n`;
+}
+
+function decisionCsv(rows: LogRow[]): string {
+  const header = ["at", "agentId", "playbookId", "caseRef", "outcome", "reason", "receiptId"];
+  const lines = [header.join(",")];
+  for (const row of rows) {
+    lines.push(
+      [row.audit.at, row.agentId, row.playbookId, row.audit.caseRef, row.audit.disposition, row.audit.reason, row.receipt?.id ?? ""].join(","),
+    );
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+function logSelect(label: string, key: "agentFilter" | "playbookFilter", values: string[]): HTMLElement {
+  const wrap = h("label", "log-filter", [label]);
+  const select = el("select", { class: "desk-select" });
+  for (const value of values) {
+    const option = el("option", { value });
+    option.textContent = value === PLAYBOOK_ID ? PLAYBOOK_NAME : value === "all" ? `All ${label.toLowerCase()}s` : value;
+    if (value === state[key]) option.selected = true;
+    select.append(option);
+  }
+  select.addEventListener("change", () => {
+    state[key] = select.value;
+    render();
+  });
+  wrap.append(select);
+  return wrap;
+}
+
+function exportButton(label: string, type: string, build: (rows: LogRow[]) => string): HTMLButtonElement {
   const button = el("button", { type: "button", class: "btn btn-secondary btn-sm" });
   button.textContent = label;
-  button.addEventListener("click", () => download(`tier-audit-synthetic.${label === "JSON" ? "json" : "csv"}`, build(state.log.map((row) => row.audit)), type));
+  button.addEventListener("click", () => download(`tier-decisions-synthetic.${label === "JSON" ? "json" : "csv"}`, build(visibleLog()), type));
   return button;
 }
 
