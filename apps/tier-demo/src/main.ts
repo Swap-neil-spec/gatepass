@@ -154,7 +154,7 @@ function queuePane(visible: QueueCase[]): HTMLElement {
       h("span", "q-title", [item.title]),
       h("span", "q-time", [item.queued]),
       h("span", "q-sum", [item.summary]),
-      h("span", "q-foot", [`${item.caseRef} · ${item.agent} · ${PLAYBOOK_NAME} · ${item.severity} risk`]),
+      h("span", "q-foot", [`${item.caseRef} · ${item.agent} · ${PLAYBOOK_NAME} · ${riskWord(item)} risk`]),
     );
     row.addEventListener("click", () => {
       state.selected = item.id;
@@ -197,7 +197,7 @@ function workPane(current: QueueCase | null, visible: QueueCase[]): HTMLElement 
 function detail(item: QueueCase): HTMLElement {
   const args = displayArgs(item);
   const block = h("div", "", [
-    h("p", "section-label", [item.severity === "High" ? "High risk" : "Normal risk"]),
+    h("p", "section-label", [`${riskWord(item)} risk`]),
     h("h1", "", [item.title]),
     h("p", "mono challenge-id", [`${item.agent} · ${PLAYBOOK_NAME} · ${item.caseRef}`]),
     h("p", "summary", [item.summary]),
@@ -223,22 +223,7 @@ function detail(item: QueueCase): HTMLElement {
     );
     block.append(label);
   }
-  if (HIGH_TOOLS.has(item.tool)) {
-    const label = h("label", "check");
-    const box = el("input", { id: "presence-stub", type: "checkbox" });
-    box.checked = state.presenceAck;
-    box.addEventListener("change", () => {
-      state.presenceAck = box.checked;
-    });
-    label.append(box, h("span", "", ["Local presence stub. Not a passkey. Software can still set this flag."]));
-    block.append(label);
-    if (WEBAUTHN_FLAG) {
-      const ceremony = action("Try WebAuthn on this browser", "btn btn-secondary", () => {
-        void runWebAuthn();
-      });
-      block.append(ceremony);
-    }
-  }
+  if (HIGH_TOOLS.has(item.tool)) block.append(presencePanel());
   const approve = action("Approve", "btn btn-primary", () => decide(item, "approve"));
   const deny = action("Deny", "btn btn-secondary", () => run(item, "deny", "deny"));
   const escalate = action(
@@ -275,9 +260,56 @@ function detail(item: QueueCase): HTMLElement {
   return block;
 }
 
+function presencePanel(): HTMLElement {
+  const panel = h("section", "presence", [], { "aria-label": "Presence" });
+  panel.append(
+    h("p", "section-label", ["Presence"]),
+    h("p", "presence-note", [
+      "No passkey product ships here. The checkbox is passkey_stub. The local ceremony is a separate path. On localhost, add the query presence=webauthn. An IP address cannot complete it.",
+    ]),
+  );
+  const label = h("label", "check");
+  const box = el("input", { id: "presence-stub", type: "checkbox" });
+  box.checked = state.presenceAck;
+    box.addEventListener("change", () => {
+      state.presenceAck = box.checked;
+    });
+  label.append(
+    box,
+    h("span", "", [
+      "passkey_stub. Checkbox only.",
+      h("small", "", ["Software can set this. It does not create a credential and it does not call an authenticator."]),
+    ]),
+  );
+  panel.append(label);
+  if (WEBAUTHN_FLAG) {
+    panel.append(
+      h("p", "presence-note", [
+        state.webauthnOk
+          ? "webauthn_local is set. This browser returned a credential. That is a local ceremony, not a shipped passkey."
+          : "webauthn_local. This browser can run navigator.credentials.create. The record uses that label only if a credential comes back.",
+      ]),
+    );
+    if (!state.webauthnOk) {
+      panel.append(
+        action("Create a local credential", "btn btn-secondary", () => {
+          void runWebAuthn();
+        }),
+      );
+    }
+  } else {
+    panel.append(
+      h("p", "presence-note", [
+        "The local ceremony is off on this URL. It is not hidden inside the checkbox.",
+      ]),
+    );
+  }
+  return panel;
+}
+
 async function runWebAuthn(): Promise<void> {
   if (!window.PublicKeyCredential) {
-    toast("This browser has no WebAuthn. Use the stub. Nothing was sent.");
+    toast("This browser cannot create a credential. The checkbox stub is still available. Nothing was sent.");
     return;
   }
   try {
@@ -288,23 +320,30 @@ async function runWebAuthn(): Promise<void> {
         challenge,
         rp: { name: "GatePass demo" },
         user: { id: userId, name: "ops@demo.local", displayName: "Ops desk" },
-        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 },
+          { type: "public-key", alg: -257 },
+        ],
         timeout: 60_000,
         attestation: "none",
         authenticatorSelection: { userVerification: "preferred", residentKey: "discouraged" },
       },
     });
     if (!credential) {
-      toast("WebAuthn returned nothing. Use the stub. Nothing was sent.");
+      toast("No credential came back. The checkbox stub is still available. Nothing was sent.");
       return;
     }
     state.webauthnOk = true;
-    state.presenceAck = true;
     render();
-    toast("This browser created a credential. Local ceremony only. Not a vendor passkey.");
-  } catch {
+    toast("Local credential created. The record will say webauthn_local. Not a passkey product.");
+  } catch (error) {
     state.webauthnOk = false;
-    toast("WebAuthn did not complete. Use the stub. Nothing was sent.");
+    const name = error instanceof DOMException ? error.name : "";
+    if (name === "SecurityError") {
+      toast("This address cannot host the ceremony. Use localhost, not an IP. The checkbox stub is still available. Nothing was sent.");
+      return;
+    }
+    toast("The local ceremony did not finish. The checkbox stub is still available. Nothing was sent.");
   }
 }
 
@@ -362,7 +401,7 @@ function jumpPalette(visible: QueueCase[]): HTMLElement {
   }
   for (const item of matches) {
     const button = el("button", { type: "button", class: "qrow" });
-    button.append(h("span", "q-title", [item.title]), h("span", "q-foot", [`${item.caseRef} · ${item.severity} risk`]));
+    button.append(h("span", "q-title", [item.title]), h("span", "q-foot", [`${item.caseRef} · ${riskWord(item)} risk`]));
     button.addEventListener("click", () => {
       state.selected = item.id;
       state.palette = false;
@@ -546,7 +585,7 @@ function decide(item: QueueCase, mode: "approve"): void {
 
 function run(item: QueueCase, mode: "approve" | "deny" | "timeout", intent: Intent): void {
   if (mode === "approve" && HIGH_TOOLS.has(item.tool) && !state.presenceAck && !state.webauthnOk) {
-    toast("High risk needs the local presence stub. Nothing was sent.");
+    toast("High risk needs the checkbox stub or a finished local ceremony. Nothing was sent.");
     return;
   }
   const args = displayArgs(item);
@@ -628,6 +667,7 @@ function recordCard(doc: DecisionRecordDoc): HTMLElement {
       h("dl", "record-facts", [
         fact("Revoke", doc.revokeStatus),
         fact("Policy", `${doc.policyId} ${doc.policyVersion}`),
+        fact("Presence", presenceLabel(doc.presence)),
         fact("Playbook", doc.playbookVersion),
         fact("Approver", doc.approverLabel ?? "Standing policy"),
       ]),
@@ -638,8 +678,19 @@ function recordCard(doc: DecisionRecordDoc): HTMLElement {
       "data-record-id": doc.id,
       "data-revoke": doc.revokeStatus,
       "data-policy": doc.policyVersion,
+      "data-presence": doc.presence,
     },
   );
+}
+
+function riskWord(item: QueueCase): "High" | "Normal" {
+  return HIGH_TOOLS.has(item.tool) || item.severity === "High" ? "High" : "Normal";
+}
+
+function presenceLabel(presence: DecisionRecordDoc["presence"]): string {
+  if (presence === "passkey_stub") return "passkey_stub, checkbox";
+  if (presence === "webauthn_local") return "webauthn_local, this browser";
+  return presence;
 }
 
 function fact(label: string, value: string): HTMLElement {
@@ -692,7 +743,7 @@ function isClosed(caseRef: string): boolean {
 
 function statusFor(item: QueueCase): { className: string; label: string } {
   const row = state.log.find((entry) => entry.audit.caseRef === item.caseRef);
-  if (!row) return item.severity === "High" ? { className: "pill pill-pending", label: "Needs a person" } : { className: "pill pill-pending", label: "Pending" };
+  if (!row) return riskWord(item) === "High" ? { className: "pill pill-pending", label: "Needs a person" } : { className: "pill pill-pending", label: "Pending" };
   if (row.audit.disposition === "would_have_sent" || row.audit.disposition === "would_have_closed") {
     return { className: "pill pill-shadow", label: "Shadow" };
   }

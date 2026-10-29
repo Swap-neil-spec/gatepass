@@ -14,7 +14,7 @@ Tier, for small broker-dealers and RIAs. The job is ACAT status and account-open
 
 The demo in this repo is synthetic. Shadow mode is on. Nothing is sent. There is no live Apex connection. Apex has its own suite. The claim is the gate and the record, not a feature inside one clearing platform.
 
-Exact-argument approval is no longer rare. The enduring layer is the Decision Record on top of that approval: chained, revocable, checkable with no account, and tied to a playbook. HAPS-compatible (experimental) means we can read and write a v0.4-shaped fixture beside that record. It does not mean we verify a HAPS provider, and it does not mean a passkey. High-risk calls in the demo need `passkey_stub`, a checkbox software can still set. `?presence=webauthn` is an optional local `navigator.credentials.create`. It is not a vendor biometric.
+Exact-argument approval is no longer rare. The enduring layer is the Decision Record on top of that approval: chained, revocable, checkable with no account, and tied to a playbook. HAPS-compatible (experimental) means we can read and write a v0.4-shaped fixture beside that record. It does not mean we verify a HAPS provider, and it does not mean a passkey. High-risk calls in the demo need `passkey_stub`, a checkbox software can still set. `http://localhost:4174/?presence=webauthn` is an optional local `navigator.credentials.create`. An IP address cannot complete it. It is not a passkey product.
 
 Keystone, contractor cash, is the second proof of the same flow. It is not built here.
 

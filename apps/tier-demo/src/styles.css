@@ -220,6 +220,27 @@
   overflow-wrap: anywhere;
 }
 
+.presence {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.presence .btn {
+  justify-self: start;
+}
+
+.presence-note {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .check {
   display: flex;
   gap: 10px;

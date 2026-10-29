@@ -40,7 +40,7 @@ Verify is http://127.0.0.1:4173 . The sample receipt is already signed. You shou
 
 Tier is http://127.0.0.1:4174 .
 
-1. Check the local presence stub, then approve the plain ACAT status. The desk says would-have-sent and shows the Decision Record id, policy version, and revoke status. It does not send. The stub is not WebAuthn. Add `?presence=webauthn` only if you want this browser to create a credential.
+1. Check the checkbox labeled passkey_stub, then approve the plain ACAT status. The desk says would-have-sent and shows the Decision Record id, policy version, and revoke status. It does not send. The checkbox is not a passkey. The local ceremony is `http://localhost:4174/?presence=webauthn`. An IP address cannot complete it.
 2. Open the advice case and send it to review. The send stays blocked.
 3. Try to close the unconfirmed ACAT. The gate denies it.
 4. Export the audit. Revoke the drafter, then try the status again.

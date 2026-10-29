@@ -61,10 +61,11 @@ function form(): HTMLFormElement {
   const node = document.createElement("form");
   node.className = "access";
   node.id = "access";
+  node.noValidate = true;
   node.append(
     roles(),
     emailRow(),
-    h("p", "field-error", [state.error], { role: "alert" }),
+    h("p", "field-error", [state.error], { id: "email-error", role: "alert" }),
     skipLink(),
   );
   node.addEventListener("submit", (event) => {
@@ -115,6 +116,8 @@ function emailRow(): HTMLElement {
     autocomplete: "email",
     placeholder: "you@firm.com",
     "aria-label": "Email",
+    "aria-describedby": "email-error",
+    required: "true",
     value: state.email,
   });
   input.value = state.email;
