@@ -45,7 +45,13 @@ function topbar(): HTMLElement {
   const right = h("div", "top-actions", [h("span", "pill pill-pending", ["Synthetic"])]);
   if (isHosted()) right.append(copyDemoLink());
   return h("header", "topbar", [
-    h("div", "brand", [h("span", "mark", ["GP"]), h("span", "brand-name", ["GatePass"])]),
+    h("div", "brand", [
+      h("span", "mark", ["GP"]),
+      h("span", "brand-lockup", [
+        h("span", "brand-name", ["GatePass"]),
+        h("span", "brand-line", ["Authenticator for agents"]),
+      ]),
+    ]),
     right,
   ]);
 }
@@ -67,8 +73,8 @@ function copyDemoLink(): HTMLButtonElement {
 function stage(): HTMLElement {
   const node = h("main", "stage", [
     h("section", "hero", [
-      h("h1", "", ["Signed proof for what an agent was allowed to do."]),
-      h("p", "", ["Check the permit, the approver, and the action. No account required."]),
+      h("h1", "", ["Check a receipt."]),
+      h("p", "", ["A signed yes you can open anywhere. No account."]),
     ]),
   ]);
   const modes = h("div", "modes", [], { role: "tablist", "aria-label": "Receipt source" });
@@ -184,15 +190,7 @@ function receiptCard(view: VerificationView): HTMLElement {
   const unknown = view.tone === "unknown_issuer";
   const card = h("article", `card receipt ${state.motion}`.trim());
   card.setAttribute("aria-live", "polite");
-  const head = h("div", "receipt-head", [
-    h("div", "", [
-      h("p", "kicker", ["Receipt"]),
-      h("p", "receipt-id", [focus?.id ?? "Unchecked"]),
-    ]),
-    statusPill(view),
-  ]);
-  card.append(head);
-  card.append(h("p", "status-line", [plainReason(view)]));
+  card.append(glance(view, focus?.id ?? ""));
   if ((good || unknown) && focus) {
     card.append(fields(focus));
     card.append(hashes(focus));
@@ -204,16 +202,24 @@ function receiptCard(view: VerificationView): HTMLElement {
   return card;
 }
 
+function glance(view: VerificationView, id: string): HTMLElement {
+  const tone = view.tone === "verified" ? "glance-ok" : view.tone === "unknown_issuer" ? "glance-wait" : "glance-bad";
+  const word = view.tone === "verified" ? "Verified" : view.tone === "unknown_issuer" ? "Unknown" : "Invalid";
+  const mark = view.tone === "verified" ? "✓" : view.tone === "unknown_issuer" ? "?" : "×";
+  return h("div", `glance ${tone}`, [
+    h("div", "glance-mark", [mark], { "aria-hidden": "true" }),
+    h("p", "glance-word", [word]),
+    h("p", "glance-note", [plainReason(view)]),
+    h("p", "receipt-id", [id || "No receipt shown"]),
+  ]);
+}
+
 function fields(receipt: Receipt): HTMLElement {
   const rows: Array<[string, string]> = [
     ["Case", receipt.caseRef],
-    ["Agent", `${receipt.agentId} · ${receipt.agentRole}`],
     ["Action", receipt.action],
     ["Result", resultLabel(receipt.result)],
-    ["Issued", formatEt(receipt.executedAt)],
-    ["Permit", receipt.result === "revoked" ? `${receipt.permitId} · revoked` : receipt.permitId],
-    ["Approver", receipt.approverLabel ?? "Standing policy"],
-    ["Firm", receipt.firmLabel],
+    ["Agent", `${receipt.agentId} · ${receipt.agentRole}`],
   ];
   const list = h("dl", "fields");
   for (const [label, value] of rows) {
@@ -253,6 +259,10 @@ function advanced(view: VerificationView, receipt: Receipt | null): HTMLElement 
   list.append(h("div", "field", [h("dt", "", ["Check"]), h("dd", "mono", [technical])]));
   if (receipt) {
     list.append(
+      h("div", "field", [h("dt", "", ["Firm"]), h("dd", "", [receipt.firmLabel])]),
+      h("div", "field", [h("dt", "", ["Approver"]), h("dd", "", [receipt.approverLabel ?? "Standing policy"])]),
+      h("div", "field", [h("dt", "", ["Issued"]), h("dd", "", [formatEt(receipt.executedAt)])]),
+      h("div", "field", [h("dt", "", ["Permit"]), h("dd", "mono", [receipt.permitId])]),
       h("div", "field", [h("dt", "", ["Signer"]), h("dd", "mono", [shortHash(receipt.publicKey)])]),
       h("div", "field", [h("dt", "", ["Chain"]), h("dd", "", [chainCopy(view)])]),
     );
@@ -275,12 +285,6 @@ function chain(view: VerificationView, current: string): HTMLElement {
     row.append(button);
   });
   return row;
-}
-
-function statusPill(view: VerificationView): HTMLElement {
-  if (view.tone === "verified") return h("span", "pill pill-verified", ["Verified"]);
-  if (view.tone === "unknown_issuer") return h("span", "pill pill-pending", ["Unknown issuer"]);
-  return h("span", "pill pill-blocked", ["Invalid"]);
 }
 
 function plainReason(view: VerificationView): string {

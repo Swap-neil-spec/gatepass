@@ -12,9 +12,8 @@
 
 .hero h1 {
   margin: 0 0 8px;
-  max-width: 16ch;
-  font-size: 36px;
-  line-height: 1.12;
+  font-size: 28px;
+  line-height: 1.15;
   font-weight: 600;
   letter-spacing: -0.03em;
 }
@@ -53,8 +52,17 @@
 }
 
 .receipt {
-  padding: var(--s-3);
-  margin-top: var(--s-2);
+  padding: 28px 28px 20px;
+  margin-top: var(--s-3);
+}
+
+.receipt .hashes {
+  margin-top: 20px;
+}
+
+.receipt .hash code {
+  color: var(--faint);
+  font-size: 12px;
 }
 
 .receipt-head {
