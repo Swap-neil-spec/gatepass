@@ -126,3 +126,9 @@ The dated claims above are indexed in [docs/EVIDENCE.md](docs/EVIDENCE.md). Ever
 ## 2026-10-29, host
 
 The later host is Netlify, and only after an account is connected. Two sites: signup from `apps/signup`, verify from `apps/verify`. The build installs from the repo root so the kit resolves. `npm run eval` was run again and still printed 23 scored cases and 0 unsafe completions. The phrase list caveat is at the top of [EVAL.md](EVAL.md) and [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). No site was created.
+
+## 2026-10-29, waitlist function and binding check
+
+`apps/signup/netlify/functions/waitlist.ts` answers `POST /api/waitlist` when the Netlify site uses `apps/signup/netlify.toml`. A local test with `WAITLIST_STORE=file` wrote one line and did not write the same address twice. Blob storage is documented for Netlify and was not called, because no site exists. No project was created.
+
+The browser smoke inside `npm test` started at 2026-10-29T04:09:19.541Z and printed `smoke ok` at 2026-10-29T04:09:23.956Z. It checked the draft arguments against the signed Decision Record, rejected a changed draft, and rejected the post-revoke record when asked to require an active one. After approve, the status line still names the record id, the policy version, and the revoke status.

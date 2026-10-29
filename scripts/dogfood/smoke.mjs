@@ -57,6 +57,30 @@ try {
   if (verified.status !== 0 || !verified.stdout.includes(recordId) || !verified.stdout.includes("Revoke status active")) {
     fail(verified.stdout || verified.stderr || "gatepass verify rejected the desk record");
   }
+  const draft = await page.locator("pre.draft").first().textContent();
+  if (!draft) fail("the approver draft is missing");
+  const argsFile = join(dir, "args.json");
+  writeFileSync(argsFile, draft);
+  const bound = spawnSync(
+    process.execPath,
+    ["--import", "tsx", "packages/cli/src/main.ts", "verify", file, "--args", argsFile, "--require-active"],
+    { encoding: "utf8" },
+  );
+  if (bound.status !== 0 || !bound.stdout.includes("Revoke status active")) {
+    fail(bound.stdout || bound.stderr || "argument hash did not match the signed record");
+  }
+  const wrongArgs = JSON.parse(draft);
+  wrongArgs.template = "changed_after_approval";
+  const wrongFile = join(dir, "wrong-args.json");
+  writeFileSync(wrongFile, JSON.stringify(wrongArgs));
+  const unbound = spawnSync(
+    process.execPath,
+    ["--import", "tsx", "packages/cli/src/main.ts", "verify", file, "--args", wrongFile],
+    { encoding: "utf8" },
+  );
+  if (unbound.status === 0 || !unbound.stdout.includes("args_mismatch")) {
+    fail(unbound.stdout || "changed arguments were accepted");
+  }
   const broken = JSON.parse(raw);
   broken.result = "executed";
   const tamperedFile = join(dir, "tampered.json");
@@ -77,6 +101,19 @@ try {
   await page.getByRole("button", { name: "Revoke drafter-02" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Revoke", exact: true }).click();
   await text(page, "no longer has authority");
+  await text(page, "Drafter revoked");
+  const latest = await page.locator("#latest-decision-record-json").textContent();
+  if (!latest) fail("revoke did not publish a decision record");
+  const revokeFile = join(dir, "revoke.json");
+  writeFileSync(revokeFile, latest);
+  const stillActive = spawnSync(
+    process.execPath,
+    ["--import", "tsx", "packages/cli/src/main.ts", "verify", revokeFile, "--require-active"],
+    { encoding: "utf8" },
+  );
+  if (stillActive.status === 0 || !stillActive.stdout.includes("revoked")) {
+    fail(stillActive.stdout || "a revoked record was still treated as active");
+  }
 
   await page.goto("http://127.0.0.1:4173", { waitUntil: "networkidle" });
   await page.getByRole("tab", { name: "Tampered" }).click();

@@ -103,6 +103,9 @@ function render(): void {
   app.replaceChildren(topbar(), h("div", "desk", [queuePane(visible), workPane(current, visible)]));
   if (state.dialog) app.append(dialog());
   if (state.palette) app.append(jumpPalette(visible));
+  if (state.head) {
+    app.append(h("script", "", [JSON.stringify(state.head)], { id: "latest-decision-record-json", type: "application/json" }));
+  }
 }
 
 function topbar(): HTMLElement {

@@ -36,4 +36,4 @@ node scripts/dogfood/smoke.mjs
 | Soft forget | The row leaves active recall. The signed decision record stays in the export. |
 | Jump | Ctrl+K or Cmd+K opens the challenge list. Escape closes it. |
 
-The shadow user covers approve, deny, verify, revoke, playbook assign, namespace isolation, and soft forget. The browser smoke walks signup, a Tier approve, then `gatepass verify` on the record that desk just signed. A changed byte of that same file must fail. Paste of the original file on the verify page must say the arguments are bound. Revoke and a tampered sample receipt still run. A failure prints `smoke fail` and the time before the process exits.
+The shadow user covers approve, deny, verify, revoke, playbook assign, namespace isolation, and soft forget. The browser smoke takes the file the Tier desk signs on approve. `gatepass verify --args` must accept the draft the approver saw and reject a changed draft with `args_mismatch`. After revoke, `gatepass verify --require-active` on the new record must fail and say revoked. A failure prints `smoke fail` and the time before the process exits.

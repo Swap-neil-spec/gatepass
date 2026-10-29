@@ -11,7 +11,7 @@ export function run(argv: string[]): number | Promise<number> {
   const [command, ...rest] = argv;
   if (command === "sample") return sample(rest);
   if (command === "verify") return verify(rest);
-  process.stderr.write("Usage: gatepass sample --out <file>\n       gatepass verify <record.json> [--args <args.json>]\n");
+  process.stderr.write("Usage: gatepass sample --out <file>\n       gatepass verify <record.json> [--args <args.json>] [--require-active]\n");
   return 2;
 }
 
@@ -49,10 +49,11 @@ function sample(argv: string[]): Promise<number> {
 function verify(argv: string[]): number {
   const file = argv.find((item) => !item.startsWith("--") && item !== flag(argv, "--args"));
   if (!file) {
-    process.stderr.write("Usage: gatepass verify <record.json> [--args <args.json>]\n");
+    process.stderr.write("Usage: gatepass verify <record.json> [--args <args.json>] [--require-active]\n");
     return 2;
   }
   const argsPath = flag(argv, "--args");
+  const requireActive = argv.includes("--require-active");
   let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
@@ -62,7 +63,7 @@ function verify(argv: string[]): number {
   }
   const args = argsPath ? (JSON.parse(readFileSync(argsPath, "utf8")) as Record<string, unknown>) : undefined;
   if (isDoc(parsed)) {
-    const check = verifyDecisionRecord(parsed, { args, requireActive: false });
+    const check = verifyDecisionRecord(parsed, { args, requireActive });
     return reportDoc(check.ok, check.errors, check.record);
   }
   if (Array.isArray(parsed) && parsed.every(isDoc)) {
