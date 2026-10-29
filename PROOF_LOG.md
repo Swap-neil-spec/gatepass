@@ -132,3 +132,13 @@ The later host is Netlify, and only after an account is connected. Two sites: si
 `apps/signup/netlify/functions/waitlist.ts` answers `POST /api/waitlist` when the Netlify site uses `apps/signup/netlify.toml`. A local test with `WAITLIST_STORE=file` wrote one line and did not write the same address twice. Blob storage is documented for Netlify and was not called, because no site exists. No project was created.
 
 The browser smoke inside `npm test` started at 2026-10-29T04:09:19.541Z and printed `smoke ok` at 2026-10-29T04:09:23.956Z. It checked the draft arguments against the signed Decision Record, rejected a changed draft, and rejected the post-revoke record when asked to require an active one. After approve, the status line still names the record id, the policy version, and the revoke status.
+
+## 2026-10-29, HAPS experiment
+
+HAPS v0.4 is iProov's experimental consent-credential draft. This repo does not implement that protocol and does not match their published hash vectors.
+
+`writeHapsFixture` and `readHapsFixture` passed in `packages/kit/test/haps.test.ts`. A fixture that includes a signed Decision Record reads back as valid when the arguments match, and tampered when they do not. A public-style claims object with no Decision Record is recognized and is not called valid. The claim, after those tests, is HAPS-compatible (experimental). The note is [docs/HAPS.md](docs/HAPS.md).
+
+A high-risk approval without `presence: passkey_stub` does not run. The stub is a checkbox on the desk. It is not WebAuthn. Software can still set the flag. The smoke inside `npm test` that includes that checkbox started at 2026-10-29T04:14:43.540Z and printed `smoke ok` at 2026-10-29T04:14:48.060Z.
+
+The verify page says Valid, Tampered, or Revoked for a Decision Record, and still says the arguments are bound when the record is good. No account. No site was created.

@@ -6,6 +6,7 @@ import {
   buildSampleChain,
   demoPrivateKey,
   issueDecisionRecord,
+  readHapsFixture,
   tamperReceipt,
   verifyDecisionRecord,
   verifyPayload,
@@ -233,6 +234,23 @@ function inspect(raw: string): void {
   } catch {
     parsed = raw;
   }
+  if (isHaps(parsed)) {
+    const read = readHapsFixture(parsed);
+    if (read.verdict === "haps_only") {
+      state.decision = { ok: false, record: null, errors: ["haps_only"], callable: false };
+    } else if (read.record) {
+      state.decision = {
+        ok: read.ok,
+        record: read.record,
+        errors: read.errors,
+        callable: read.verdict === "valid",
+      };
+    } else {
+      state.decision = { ok: false, record: null, errors: read.errors, callable: false };
+    }
+    state.view = null;
+    return;
+  }
   if (isDecision(parsed)) {
     state.decision = verifyDecisionRecord(parsed);
     state.view = null;
@@ -242,6 +260,12 @@ function inspect(raw: string): void {
   state.view = verifyPayload(raw);
 }
 
+function isHaps(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const record = value as { haps?: string; intent_hash?: string; claims?: { intent_hash?: string } };
+  return record.haps === "0.4" || typeof record.intent_hash === "string" || typeof record.claims?.intent_hash === "string";
+}
+
 function isDecision(value: unknown): value is DecisionRecordDoc {
   return Boolean(value) && typeof value === "object" && (value as { kind?: string }).kind === "gatepass.decision";
 }
@@ -249,11 +273,13 @@ function isDecision(value: unknown): value is DecisionRecordDoc {
 function decisionCard(check: DecisionCheck): HTMLElement {
   const card = h("article", `card receipt ${state.motion}`.trim());
   card.setAttribute("aria-live", "polite");
+  const word = verdictWord(check);
+  const bad = word !== "Valid";
   if (!check.ok || !check.record) {
     card.append(
-      h("div", "glance glance-bad", [
-        h("div", "glance-mark", ["×"], { "aria-hidden": "true" }),
-        h("p", "glance-word", ["Invalid"]),
+      h("div", `glance ${bad ? "glance-bad" : "glance-ok"}`, [
+        h("div", "glance-mark", [bad ? "×" : "✓"], { "aria-hidden": "true" }),
+        h("p", "glance-word", [word]),
         h("p", "glance-note", [decisionWhy(check)]),
       ]),
     );
@@ -261,9 +287,9 @@ function decisionCard(check: DecisionCheck): HTMLElement {
   }
   const record = check.record;
   card.append(
-    h("div", "glance glance-ok", [
-      h("div", "glance-mark", ["✓"], { "aria-hidden": "true" }),
-      h("p", "glance-word", ["Verified"]),
+    h("div", `glance ${word === "Revoked" ? "glance-bad" : "glance-ok"}`, [
+      h("div", "glance-mark", [word === "Valid" ? "✓" : "×"], { "aria-hidden": "true" }),
+      h("p", "glance-word", [word]),
       h("p", "glance-note", [decisionWhy(check)]),
       h("p", "receipt-id", [record.id]),
     ]),
@@ -396,11 +422,21 @@ function verdictLine(): string {
   return "Checking the signature.";
 }
 
+function verdictWord(check: DecisionCheck): "Valid" | "Tampered" | "Revoked" | "HAPS only" {
+  if (check.errors.includes("haps_only")) return "HAPS only";
+  if (check.record && (check.record.revokeStatus === "revoked" || check.record.result === "revoked") && check.ok) return "Revoked";
+  if (!check.ok || !check.record) return "Tampered";
+  return "Valid";
+}
+
 function decisionWhy(check: DecisionCheck): string {
+  if (check.errors.includes("haps_only")) {
+    return "HAPS shape recognized. No GatePass decision record. Permission, playbook, and revoke are not in this file.";
+  }
   if (!check.ok || !check.record) {
-    if (check.errors.includes("args_mismatch")) return "Invalid. The arguments do not match the signed record. Facts withheld.";
+    if (check.errors.includes("args_mismatch")) return "Tampered. The arguments do not match the signed record. Facts withheld.";
     if (check.errors.includes("revoked")) return "Revoked. This authority no longer stands.";
-    return "Invalid. The signature does not match. Facts withheld.";
+    return "Tampered. The signature does not match. Facts withheld.";
   }
   if (check.record.revokeStatus === "revoked" || check.record.result === "revoked") {
     return "Revoked. This authority no longer stands.";

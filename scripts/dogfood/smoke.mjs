@@ -36,6 +36,7 @@ try {
 
   await page.goto("http://127.0.0.1:4174", { waitUntil: "networkidle" });
   await text(page, "need a person");
+  await page.locator("#presence-stub").check();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   const banner = page.locator("[data-decision-record]");
   await banner.waitFor();

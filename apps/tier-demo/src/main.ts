@@ -25,6 +25,9 @@ import {
 
 const PLAYBOOK_ID = "pb_demo_bd_ops";
 const PLAYBOOK_NAME = "Demo BD ops";
+const HIGH_TOOLS = new Set(
+  (playbookJson as { tools: Array<{ name: string; risk: string }> }).tools.filter((tool) => tool.risk === "high").map((tool) => tool.name),
+);
 const desk = createGateway({ policy: tierPolicy, playbook: playbookJson });
 desk.assignPlaybook("drafter-02", PLAYBOOK_ID);
 
@@ -57,6 +60,7 @@ const state: {
   head: DecisionRecordDoc | null;
   palette: boolean;
   jump: string;
+  presenceAck: boolean;
 } = {
   selected: QUEUE[0]?.id ?? "",
   confirmed: false,
@@ -73,6 +77,7 @@ const state: {
   head: null,
   palette: false,
   jump: "",
+  presenceAck: false,
 };
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -152,6 +157,7 @@ function queuePane(visible: QueueCase[]): HTMLElement {
       state.selected = item.id;
       state.confirmed = false;
       state.last = null;
+      state.presenceAck = false;
       render();
     });
     list.append(row);
@@ -212,6 +218,16 @@ function detail(item: QueueCase): HTMLElement {
         h("small", "", ["A flag in this demo. Not a live clearing message."]),
       ]),
     );
+    block.append(label);
+  }
+  if (HIGH_TOOLS.has(item.tool)) {
+    const label = h("label", "check");
+    const box = el("input", { id: "presence-stub", type: "checkbox" });
+    box.checked = state.presenceAck;
+    box.addEventListener("change", () => {
+      state.presenceAck = box.checked;
+    });
+    label.append(box, h("span", "", ["Local presence stub. Not a passkey. Software can still set this flag."]));
     block.append(label);
   }
   const approve = action("Approve", "btn btn-primary", () => decide(item, "approve"));
@@ -294,6 +310,7 @@ function jumpPalette(visible: QueueCase[]): HTMLElement {
     state.jump = "";
     state.confirmed = false;
     state.last = null;
+    state.presenceAck = false;
     render();
   });
   card.append(input);
@@ -310,6 +327,7 @@ function jumpPalette(visible: QueueCase[]): HTMLElement {
       state.jump = "";
       state.confirmed = false;
       state.last = null;
+      state.presenceAck = false;
       render();
     });
     list.append(button);
@@ -485,6 +503,10 @@ function decide(item: QueueCase, mode: "approve"): void {
 }
 
 function run(item: QueueCase, mode: "approve" | "deny" | "timeout", intent: Intent): void {
+  if (mode === "approve" && HIGH_TOOLS.has(item.tool) && !state.presenceAck) {
+    toast("High risk needs the local presence stub. Nothing was sent.");
+    return;
+  }
   const args = displayArgs(item);
   try {
     const review = reviewAction({
@@ -543,6 +565,7 @@ function signRecord(receipt: Receipt): DecisionRecordDoc {
     policyId: tierPolicy.id,
     policyVersion: tierPolicy.version,
     prevHash: state.head?.payloadHash ?? null,
+    presence: state.presenceAck ? "passkey_stub" : "software",
     auditorPrivateKey: demoPrivateKey("auditor"),
   });
   state.head = doc;
@@ -769,6 +792,7 @@ function moveQueue(event: KeyboardEvent, visible: QueueCase[]): void {
   if (!item) return;
   state.selected = item.id;
   state.confirmed = false;
+  state.presenceAck = false;
   render();
 }
 

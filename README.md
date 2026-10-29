@@ -87,6 +87,7 @@ The name GatePass is also used by visitor products. I have not claimed a tradema
 - [docs/ICP.md](docs/ICP.md)
 - [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
 - [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md)
+- [docs/HAPS.md](docs/HAPS.md)
 - [INVESTOR.md](INVESTOR.md)
 - [PROOF_LOG.md](PROOF_LOG.md)
 - [docs/EVIDENCE.md](docs/EVIDENCE.md)
