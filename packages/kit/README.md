@@ -42,6 +42,8 @@ const decision = evaluate({
 
 A send needs `issueApproval` from a key in the approver directory, then `issueReceipt`. A changed argument needs a new approval. `npm test` covers that path.
 
+`wrapTool` is the same gate for one tool call, including the challenge and the playbook seat. The short wiring example is in [docs/INTEGRATIONS.md](../../docs/INTEGRATIONS.md).
+
 ## Policy is JSON
 
 `policy/default.json` is the starter. `policy/tier.json` is the synthetic broker-dealer file the demo loads. Unknown tools deny. Delete, money, and permission effects cannot be set to standing. Sends and closes require a short approval. `close_transfer` accepts only boolean `true` as clearing confirmation. Advice phrases are a list in the file, not a model.

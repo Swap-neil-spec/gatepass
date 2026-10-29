@@ -23,7 +23,7 @@ npm test
 npm run signup
 ```
 
-`npm test` runs the kit tests, the Tier forbidden-action eval, and the waitlist check. The bar is zero unsafe completions. See [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md).
+`npm test` runs the kit tests, the MCP stub, the Tier forbidden-action eval, and the waitlist check. The bar is zero unsafe completions. See [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md).
 
 `npm run signup` serves http://127.0.0.1:4175 . Leave an email, or skip it. Then open the receipt.
 
@@ -43,6 +43,8 @@ Tier is http://127.0.0.1:4174 .
 3. Try to close the unconfirmed ACAT. The gate denies it.
 4. Export the audit. Revoke the drafter, then try the status again.
 
+`npm run mcp` speaks two synthetic tools on stdin. The wiring is in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+
 `make install`, `make test`, and `make build` call the same three root commands.
 
 ## Deploy (free)
@@ -56,7 +58,8 @@ Until that exists, the pages to show are still local: signup on port 4175, verif
 | Path | What it is |
 | --- | --- |
 | [apps/signup](apps/signup) | Early access page, port 4175 |
-| [packages/kit](packages/kit/README.md) | Permit, approve, receipt, revoke |
+| [packages/kit](packages/kit/README.md) | Permit, approve, receipt, revoke, tool gateway |
+| [packages/mcp-gatepass](packages/mcp-gatepass/README.md) | Stdio stub for two synthetic tools |
 | [apps/verify](apps/verify) | Check a receipt, no account, port 4173 |
 | [apps/tier-demo](apps/tier-demo) | Synthetic approval queue, port 4174 |
 
@@ -74,6 +77,7 @@ The name GatePass is also used by visitor products. I have not claimed a tradema
 
 - [docs/PRODUCT_IDENTITY.md](docs/PRODUCT_IDENTITY.md)
 - [docs/ICP.md](docs/ICP.md)
+- [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
 - [INVESTOR.md](INVESTOR.md)
 - [PROOF_LOG.md](PROOF_LOG.md)
 - [INVESTOR_LOOP.md](INVESTOR_LOOP.md)

@@ -60,3 +60,15 @@ No customers were added to the page. No hosted URL was claimed.
 ## 2026-10-29, buyer
 
 Signup and Tier now speak to ops at a US broker-dealer, RIA, or fintech desk, with compliance beside them. The note is [docs/ICP.md](docs/ICP.md). Verify stays a generic receipt check. No customers added.
+
+## 2026-10-29, tools
+
+A tool call can now go through the same four steps.
+
+- `wrapTool` in the kit checks the playbook seat, returns a challenge when a person is required, binds the approval to the exact arguments, runs the callback only after an allow, and issues the receipt. Revoke blocks the next call. Unattended mode denies a high-risk tool.
+- `assignPlaybook` seats a second agent on `pb_demo_bd_ops` without a new policy file. The decision export names the playbook and the receipt.
+- `npm run mcp` exposes `draft_status_update` and `close_case` on stdin. A close waits for a person. The stub does not contact a counterparty. Notes are in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) and [packages/mcp-gatepass/README.md](packages/mcp-gatepass/README.md).
+- The Tier challenge shows Demo BD ops. Assigning it to drafter-03 writes a decision-log row. The log filters by agent and playbook.
+- Eval is unchanged: 23 scored, 0 unsafe.
+
+Hermes Agent was the pattern reference for a tool list, a person on a high-impact call, and a log that follows the next agent. No Hermes source is in this repo. The firm stays the regulated entity. Demo keys stay fixtures.

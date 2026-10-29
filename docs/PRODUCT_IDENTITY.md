@@ -12,6 +12,8 @@ People already trust a small screen that shows one request and two actions. Gate
 
 Permit, approve, signed receipt, revoke is the mechanism. Lead with the authenticator. Say the mechanism when someone asks how.
 
+A tool call asks that authenticator. The person still sees one challenge. The same playbook can sit on a second agent. The library and the MCP stub are how a builder wires the call. They are not a second product.
+
 ## Non-goals
 
 - Not an agent, and not a kit for building agents as the product. The library is how builders get the same yes or no.
