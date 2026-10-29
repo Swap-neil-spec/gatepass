@@ -32,11 +32,13 @@ const memory = new Set<string>();
 
 export type Retention = "kept" | "demo";
 
-export function retentionMode(env: NodeJS.ProcessEnv): "file" | "neon" | "demo" | "unconfigured" {
+export function retentionMode(env: NodeJS.ProcessEnv): "file" | "neon" | "blob" | "demo" | "unconfigured" {
   const onHost = env.VERCEL === "1" || env.NETLIFY === "true";
   if (env.WAITLIST_STORE === "neon") {
     return env.DATABASE_URL ? "neon" : "unconfigured";
   }
+  if (env.WAITLIST_STORE === "file") return "file";
+  if (env.WAITLIST_STORE === "blob") return env.NETLIFY === "true" ? "blob" : "unconfigured";
   if (onHost) return "demo";
   return "file";
 }
@@ -53,6 +55,10 @@ export async function remember(input: {
   if (mode === "unconfigured") return { status: "unconfigured", retention: "demo" };
   if (mode === "neon") {
     const status = await rememberNeon(input.env.DATABASE_URL ?? "", input.email, input.role, input.at);
+    return { status, retention: "kept" };
+  }
+  if (mode === "blob") {
+    const status = await rememberBlob(input.email, input.role, input.at);
     return { status, retention: "kept" };
   }
   if (mode === "demo") {
@@ -92,6 +98,18 @@ async function rememberNeon(
     ON CONFLICT (email) DO NOTHING
     RETURNING email`;
   return rows.length === 0 ? "duplicate" : "added";
+}
+
+async function rememberBlob(email: string, role: unknown, at: string): Promise<"added" | "duplicate" | "invalid"> {
+  const normalized = email.trim().toLowerCase();
+  if (!isEmail(normalized)) return "invalid";
+  const { getStore } = await import("@netlify/blobs");
+  const store = getStore("gatepass-waitlist");
+  const existing = await store.get(normalized);
+  if (existing) return "duplicate";
+  const row: SignupRow = { email: normalized, role: normalizeRole(role), at };
+  await store.set(normalized, JSON.stringify(row));
+  return "added";
 }
 
 export function addSignup(file: string, email: string, role: unknown, at: string): "added" | "duplicate" | "invalid" {

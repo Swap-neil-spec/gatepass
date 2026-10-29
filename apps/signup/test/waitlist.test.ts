@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { isEmail, normalizeRole } from "../src/email.js";
+import { handler } from "../netlify/functions/waitlist.js";
 import { handleWaitlist } from "../server/handle.js";
 import { addSignup, allowRequest, retentionMode } from "../server/store.js";
 
@@ -29,6 +30,9 @@ test("a laptop keeps the file, a host without a database does not", async () => 
   assert.equal(retentionMode({}), "file");
   assert.equal(retentionMode({ VERCEL: "1" }), "demo");
   assert.equal(retentionMode({ NETLIFY: "true" }), "demo");
+  assert.equal(retentionMode({ NETLIFY: "true", WAITLIST_STORE: "file" }), "file");
+  assert.equal(retentionMode({ WAITLIST_STORE: "blob" }), "unconfigured");
+  assert.equal(retentionMode({ NETLIFY: "true", WAITLIST_STORE: "blob" }), "blob");
   assert.equal(retentionMode({ WAITLIST_STORE: "neon" }), "unconfigured");
   assert.equal(retentionMode({ WAITLIST_STORE: "neon", DATABASE_URL: "postgres://example" }), "neon");
 
@@ -55,6 +59,35 @@ test("a laptop keeps the file, a host without a database does not", async () => 
     hits: new Map(),
   });
   assert.equal(missing.status, 503);
+});
+
+test("the Netlify function appends a file when WAITLIST_STORE=file", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "gatepass-fn-")), "list.jsonl");
+  const previousStore = process.env.WAITLIST_STORE;
+  const previousFile = process.env.WAITLIST_FILE;
+  process.env.WAITLIST_STORE = "file";
+  process.env.WAITLIST_FILE = file;
+  try {
+    const first = await handler({
+      httpMethod: "POST",
+      headers: {},
+      body: JSON.stringify({ email: "ops@firm.example", role: "ops" }),
+    });
+    const second = await handler({
+      httpMethod: "POST",
+      headers: {},
+      body: JSON.stringify({ email: "ops@firm.example", role: "ops" }),
+    });
+    assert.equal(first.statusCode, 200);
+    assert.match(first.body, /"retention":"kept"/);
+    assert.equal(second.statusCode, 200);
+    assert.equal(readFileSync(file, "utf8").trim().split("\n").length, 1);
+  } finally {
+    if (previousStore === undefined) delete process.env.WAITLIST_STORE;
+    else process.env.WAITLIST_STORE = previousStore;
+    if (previousFile === undefined) delete process.env.WAITLIST_FILE;
+    else process.env.WAITLIST_FILE = previousFile;
+  }
 });
 
 test("a burst from one address is limited", () => {

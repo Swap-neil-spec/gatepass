@@ -15,6 +15,7 @@
     "vite": "^6.3.6"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.2"
+    "@neondatabase/serverless": "^1.0.2",
+    "@netlify/blobs": "^11.1.7"
   }
 }

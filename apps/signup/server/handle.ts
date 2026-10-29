@@ -27,7 +27,11 @@ export async function handleWaitlist(input: {
   });
   if (saved.status === "invalid") return { status: 400, body: { error: "Enter a valid email." } };
   if (saved.status === "unconfigured") {
-    return { status: 503, body: { error: "The list is set to Neon, but DATABASE_URL is not set." } };
+    const error =
+      input.env.WAITLIST_STORE === "blob"
+        ? "Blob storage only runs on Netlify. The address was not kept."
+        : "The list is set to Neon, but DATABASE_URL is not set.";
+    return { status: 503, body: { error } };
   }
   return { status: 200, body: { ok: true, retention: saved.retention } };
 }

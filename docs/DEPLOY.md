@@ -31,9 +31,18 @@ Set these on the signup site after the verify site has a URL. Names match [.env.
 | `WAITLIST_STORE` | unset, or `neon` | `neon` only together with `DATABASE_URL` |
 | `DATABASE_URL` | a pooled connection string | Not in git |
 
-On Netlify, with no database, the waitlist handler keeps the address in memory for that process only and reports demo retention. It does not claim the address was stored. The laptop command `npm run signup` still appends `apps/signup/data/waitlist.jsonl`, which git ignores.
+The function that answers `POST /api/waitlist` is `apps/signup/netlify/functions/waitlist.ts`. `apps/signup/netlify.toml` redirects that path to the function. A site created without that file, or with the redirect removed, will not save the form. Attach the function by using this toml when the account is connected. This pass does not create the site and does not call Netlify.
 
-The local Vite server answers `POST /api/waitlist`. A Netlify site will not, until a function is attached. Do not treat the hosted form as working until that function has been tried. Tier stays `npm run tier` on a laptop.
+How the function keeps an address:
+
+| `WAITLIST_STORE` | Also set | What happens |
+| --- | --- | --- |
+| `file` | `WAITLIST_FILE` to a writable path | Appends one JSON line per new address. A repeat is not stored twice. |
+| `neon` | `DATABASE_URL` | Writes the `gatepass_waitlist` table. |
+| `blob` | nothing else, on Netlify | Writes the site blob store `gatepass-waitlist`. Off Netlify this returns an error and does not claim the address was kept. |
+| unset | nothing | On Netlify the address stays in memory for that process and the response says demo. On a laptop, `npm run signup` still appends `apps/signup/data/waitlist.jsonl`, which git ignores. |
+
+Tier stays `npm run tier` on a laptop.
 
 ## What to run until then
 
