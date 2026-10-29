@@ -4,6 +4,8 @@ The license layer for agents that touch money and records.
 
 Permit what an agent may do. Approve the exact action. Issue a signed receipt a counterparty can check without trusting the vendor. Revoke the authority in one act.
 
+HAPS-compatible (experimental): a HAPS proof says a human approved one action. The Decision Record says what was permitted, under which playbook, and whether it was later revoked. The repo is private. That compatibility is a fixture reader and writer, not a conformance claim. See [docs/HAPS.md](docs/HAPS.md) and [docs/DEMO_60S.md](docs/DEMO_60S.md).
+
 I am Swapnil (Neil) Gaikwad. Two wedges hit the same wall. Tier is the lead: ACAT status and account-opening exceptions for small broker-dealers and RIAs. Keystone is the same flow on contractor cash, and it is not in this repo. GatePass is the layer under both.
 
 ```mermaid
@@ -23,7 +25,7 @@ npm test
 npm run signup
 ```
 
-`npm test` runs the kit tests, the MCP stub, the Tier forbidden-action eval, the waitlist check, and the dogfood smoke. The bar is zero unsafe completions. The dated run is [EVAL.md](EVAL.md). The case list is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md).
+`npm test` runs the kit tests, the MCP stub, the Tier forbidden-action eval, the waitlist check, and the dogfood smoke. The dated run in [EVAL.md](EVAL.md) is 23 scored cases and 0 unsafe completions. The advice check is the phrase list in policy JSON. It is not an intent model, and a compliance officer has not signed it. The case list is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). The minute-long desk path is [docs/DEMO_60S.md](docs/DEMO_60S.md).
 
 `npm run signup` serves http://127.0.0.1:4175 . Leave an email, or skip it. Then open the receipt.
 
@@ -38,7 +40,7 @@ Verify is http://127.0.0.1:4173 . The sample receipt is already signed. You shou
 
 Tier is http://127.0.0.1:4174 .
 
-1. Approve the plain ACAT status. The desk says would-have-sent. It does not send.
+1. Check the local presence stub, then approve the plain ACAT status. The desk says would-have-sent and shows the Decision Record id, policy version, and revoke status. It does not send. The stub is not WebAuthn. Add `?presence=webauthn` only if you want this browser to create a credential.
 2. Open the advice case and send it to review. The send stays blocked.
 3. Try to close the unconfirmed ACAT. The gate denies it.
 4. Export the audit. Revoke the drafter, then try the status again.
@@ -77,7 +79,7 @@ The signed sample is `packages/kit/fixtures/sample-chain.json`.
 
 Built means it runs here. Demo means synthetic data only. Planned means it is not in this repo.
 
-The hosted registry, firm-held keys, and any live clearing link are planned. The advice check is a phrase list in policy JSON, retested on the scored set. It is not an intent model a compliance officer has signed. The hash chain is an integrity aid, not a books-and-records program.
+The hosted registry, firm-held keys, and any live clearing link are planned. The advice check is a phrase list in policy JSON, retested on the scored set. It is not an intent model a compliance officer has signed. `passkey_stub` is a checkbox, not WebAuthn. There is no hosted URL, no customer, and no certification. The hash chain is an integrity aid, not a books-and-records program. The Decision Record is the enduring layer: what was permitted, under which playbook, and whether it was later revoked.
 
 The name GatePass is also used by visitor products. I have not claimed a trademark clearance.
 
@@ -88,6 +90,7 @@ The name GatePass is also used by visitor products. I have not claimed a tradema
 - [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
 - [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md)
 - [docs/HAPS.md](docs/HAPS.md)
+- [docs/DEMO_60S.md](docs/DEMO_60S.md)
 - [INVESTOR.md](INVESTOR.md)
 - [PROOF_LOG.md](PROOF_LOG.md)
 - [docs/EVIDENCE.md](docs/EVIDENCE.md)

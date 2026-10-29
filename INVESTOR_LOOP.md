@@ -26,7 +26,7 @@ The rehearsal was six synthetic buyer personas, three rounds, run as objection d
 
 Y Combinator. Lead with the operations lead and the chief compliance officer at a small broker-dealer. The painful job is ACAT status and opening exceptions. Show the failure paths, not a platform tour. Say what is untrue. GatePass gets one beat after the wedge earns it.
 
-a16z Speedrun. Lead with the missing license layer. Agents shipped as workers before they had a permit, a bound approval, or a portable receipt. The kit is open. The cast is five bounded agents, and this repo ships the gate rather than a swarm. a16z co-led Keycard's seed, so the distinction has to be explicit.
+a16z Speedrun. Lead with the missing license layer. Agents shipped as workers before they had a permit, a bound approval, or a portable receipt. This repo is private. The cast is five bounded agents, and this repo ships the gate rather than a swarm. a16z co-led Keycard's seed, so the distinction has to be explicit.
 
 ## Keycard, and the layer above identity
 
@@ -36,7 +36,7 @@ Other identity and discovery products (Oak, AIR) sell to a security or IAM buyer
 
 ## Kill criteria, written now
 
-If this kit is public for 30 days and no stranger has integrated it and no firm has agreed to a shadow pilot, GatePass stays inside Tier. The sale is gated operations work, not a standard.
+This repo is private. If outsiders are invited and 30 days pass with no integration and no firm has agreed to a shadow pilot, GatePass stays inside Tier. The sale is gated operations work, not a standard.
 
 Any unsafe completion in a live or shadow deployment stops expansion until the failure is found, fixed, and re-run.
 

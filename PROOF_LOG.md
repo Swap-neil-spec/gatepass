@@ -142,3 +142,9 @@ HAPS v0.4 is iProov's experimental consent-credential draft. This repo does not 
 A high-risk approval without `presence: passkey_stub` does not run. The stub is a checkbox on the desk. It is not WebAuthn. Software can still set the flag. The smoke inside `npm test` that includes that checkbox started at 2026-10-29T04:14:43.540Z and printed `smoke ok` at 2026-10-29T04:14:48.060Z.
 
 The verify page says Valid, Tampered, or Revoked for a Decision Record, and still says the arguments are bound when the record is good. No account. No site was created.
+
+## 2026-10-29, presence ceremony and the minute script
+
+`presence: webauthn_local` is accepted on a high-risk call and the HAPS fixture labels it `webauthn.local`. That test is in `packages/kit/test/haps.test.ts`. The desk shows "Try WebAuthn on this browser" only at `http://127.0.0.1:4174/?presence=webauthn`. The button calls `navigator.credentials.create`. A missing authenticator leaves the checkbox stub. The stub is still `passkey_stub`, and software can still set it. No browser ceremony was run in this log, because the default desk does not ask for one.
+
+The smoke inside `npm test` started at 2026-10-29T04:19:43.217Z and printed `smoke ok` at 2026-10-29T04:19:47.714Z. It still uses the checkbox. The minute script is [docs/DEMO_60S.md](docs/DEMO_60S.md). No site was created.

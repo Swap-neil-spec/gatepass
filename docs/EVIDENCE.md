@@ -19,6 +19,8 @@ Screen captures from local pages are not committed. The reproducible files are t
 | 2026-10-29. After approve, the Tier status line names the record id, policy version, and revoke status. | Synthetic | `apps/tier-demo/src/main.ts` |
 | 2026-10-29. HAPS v0.4 fixture read and write. Experimental only. A claims-only file is not called valid. | Synthetic | `packages/kit/src/haps.ts`, `packages/kit/test/haps.test.ts`, [HAPS.md](HAPS.md) |
 | 2026-10-29T04:14:43Z to 2026-10-29T04:14:48Z. Smoke passed with the local presence stub checked. The stub is not a passkey. | Synthetic | `scripts/dogfood/smoke.mjs`, `apps/tier-demo/src/main.ts` |
+| 2026-10-29. `webauthn_local` labels a HAPS fixture `webauthn.local`. The desk ceremony is behind `?presence=webauthn` and was not run here. | Synthetic | `packages/kit/src/haps.ts`, `packages/kit/test/haps.test.ts`, `apps/tier-demo/src/main.ts`, [HAPS.md](HAPS.md) |
+| 2026-10-29T04:19:43Z to 2026-10-29T04:19:47Z. Smoke passed again on the checkbox path. The minute script is local only. | Synthetic | `scripts/dogfood/smoke.mjs`, [DEMO_60S.md](DEMO_60S.md) |
 | 2026-10-29, identity. Authenticator for agents. Verified or Invalid. Tier is a challenge. | Synthetic | [PRODUCT_IDENTITY.md](PRODUCT_IDENTITY.md), `apps/signup/src/main.ts`, `apps/verify/src/main.ts`, `apps/tier-demo/src/main.ts` |
 | 2026-10-29, buyer. Ops at a US broker-dealer, RIA, or fintech desk. Compliance beside them. | Synthetic | [ICP.md](ICP.md) |
 | 2026-10-29, tools. `wrapTool`, playbook seat, MCP stub, Tier playbook name. Hermes was a pattern reference. No Hermes source. | Synthetic | `packages/kit/src/gateway.ts`, `packages/kit/policy/playbook-tier.json`, `packages/mcp-gatepass/src/session.ts`, [INTEGRATIONS.md](INTEGRATIONS.md) |

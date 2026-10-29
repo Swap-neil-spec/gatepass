@@ -10,7 +10,7 @@ What we do:
 - `readHapsFixture` accepts that file, or a bare claims object like their webauthn sample.
 - A bare claims object is recognized and is not called valid. Permission, playbook, and revoke are not in it.
 - A fixture that includes a Decision Record is valid only when that record's signature checks and the arguments match. Revoke status still comes from GatePass.
-- `assurance.level` is their enum `HAPS-PoHP-1` so the shape is familiar. `assurance.method` is the honest field: `passkey.stub`, `software.approver`, or `policy.standing`. The stub is a checkbox. It is not WebAuthn, and software can set it.
+- `assurance.level` is their enum `HAPS-PoHP-1` so the shape is familiar. `assurance.method` is the honest field: `passkey.stub`, `webauthn.local`, `software.approver`, or `policy.standing`. The stub is a checkbox. `webauthn.local` is written only after this browser's `navigator.credentials.create` returns a credential. Neither is an iProov passkey, and software can still set the stub.
 
 Pitch, after the tests: HAPS proves a human approved. GatePass proves what was permitted, under whose playbook, and that it was later revoked.
 
@@ -19,4 +19,8 @@ npm run gatepass -- verify record.json --args args.json --haps-out /tmp/haps.jso
 npm run gatepass -- verify /tmp/haps.json --args args.json
 ```
 
-High-risk tools in the demo playbook refuse to run unless `presence` is `passkey_stub`. That flag is not a passkey.
+High-risk tools in the demo playbook refuse to run unless `presence` is `passkey_stub` or `webauthn_local`.
+
+`passkey_stub` is the checkbox. Software can set it. It is the default path.
+
+`webauthn_local` is the upgrade. Open the desk as `http://127.0.0.1:4174/?presence=webauthn` and press "Try WebAuthn on this browser". That calls `navigator.credentials.create` and, only if the browser returns a credential, records `webauthn_local`. If the browser has no authenticator, the stub remains and nothing is sent. To retire the stub, stop accepting `passkey_stub` on high-risk tools and require `webauthn_local`. That switch is not made here, because a missing authenticator must not look like a completed ceremony.

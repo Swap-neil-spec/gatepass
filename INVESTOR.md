@@ -14,13 +14,15 @@ Tier, for small broker-dealers and RIAs. The job is ACAT status and account-open
 
 The demo in this repo is synthetic. Shadow mode is on. Nothing is sent. There is no live Apex connection. Apex has its own suite. The claim is the gate and the record, not a feature inside one clearing platform.
 
+Exact-argument approval is no longer rare. The enduring layer is the Decision Record on top of that approval: chained, revocable, checkable with no account, and tied to a playbook. HAPS-compatible (experimental) means we can read and write a v0.4-shaped fixture beside that record. It does not mean we verify a HAPS provider, and it does not mean a passkey. High-risk calls in the demo need `passkey_stub`, a checkbox software can still set. `?presence=webauthn` is an optional local `navigator.credentials.create`. It is not a vendor biometric.
+
 Keystone, contractor cash, is the second proof of the same flow. It is not built here.
 
 ## Loop
 
-Every consequential action can carry a receipt. The counterparty opens one link, checks the permit, the approver, and the action, and does not need an account. That check is the moment they can ask for the same proof on the next action. The kit is free so a builder can issue the same kind of receipt. The verify page is useful to people who are not customers yet.
+Every consequential action can carry a receipt. The counterparty checks the signed file, sees the permit, the approver, and the action, and does not need an account. That check is the moment they can ask for the same proof on the next action. This repo is private. The verify page is useful before anyone is a customer. There is no hosted link.
 
-Public receipts show authorization facts. They do not show the client record.
+A receipt shows authorization facts. It does not show the client record.
 
 ## What an applicant can show today
 
@@ -48,10 +50,15 @@ The signup page stores addresses in a local file that is not committed. There is
 | Kit: permit, bound approval, ed25519 receipt, revoke | Live clearing connection |
 | Verify page on a signed synthetic receipt, tamper withholds facts | Client data |
 | Tier shadow queue: would-have-sent, blocked advice, denied close | Revenue or a signed pilot |
-| Forbidden-action eval, 23 scored, 0 unsafe | Advice list signed off as an intent model |
-| Early access page, local waitlist | A public waitlist or a count of signups |
+| Forbidden-action eval, 23 scored, 0 unsafe. The advice check is a phrase list | Advice list signed off as an intent model |
+| Decision Record: argument hash, playbook, revoke, chain. Check with no account | A hosted approval service as the product |
+| HAPS v0.4 fixture read and write, tests passing, experimental | HAPS conformance or a provider signature check |
+| High-risk calls need a presence flag. Optional local WebAuthn create | A passkey or a biometric product |
+| Early access page, local waitlist | A public waitlist, a signup count, or a public URL |
 
 The eval write-up is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). A six-persona rehearsal was objection discovery, not traction. The top objection was record-keeping. I do not call that demand.
+
+The 60-second script is [docs/DEMO_60S.md](docs/DEMO_60S.md). Synthetic desk only.
 
 ## Demo path
 
@@ -70,6 +77,6 @@ Local run needs no key and no paid API. Later hosting, still on free tiers if I 
 
 Y Combinator: the ops desk and the compliance officer, the failure paths, and what is not true yet. GatePass is the sentence after the wedge earns it.
 
-Speedrun: agents got hands before they got a license. The kit is the open piece. Keycard does identity and runtime auth. GatePass is the human approval bound to the exact arguments, and the receipt a counterparty can check without trusting either vendor.
+Speedrun: agents got hands before they got a license. This repo is private. Keycard does identity and runtime auth. GatePass is the human approval bound to the exact arguments, and the receipt a counterparty can check without trusting either vendor.
 
-No price is claimed. No market size is claimed. If the kit is public for 30 days with no outside integration and no shadow pilot, it stays inside Tier and the sale is gated operations work, not a standard. Any unsafe completion stops expansion until it is fixed and re-run.
+No price is claimed. No market size is claimed. If outsiders are invited and 30 days pass with no integration and no shadow pilot, the sale stays gated operations work, not a standard. Any unsafe completion stops expansion until it is fixed and re-run.
