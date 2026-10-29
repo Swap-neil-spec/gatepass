@@ -45,6 +45,10 @@ npm run gatepass -- verify revoke.json --require-active
 
 That exits 1 and prints `revoked`. The signature can still be intact. The authority does not stand.
 
+## Recording
+
+[demo-60s.mp4](assets/demo-60s.mp4) is the same local path, 17 seconds, captured from the browser at 2026-10-29T05:18:14.117Z. It shows the checkbox approve and record `dr_tier_0`, then Valid, then Tampered, then the desk revoke, then Revoked. Synthetic Demo BD. No hosted URL. The localhost ceremony is not in this clip. That shot is still the still below.
+
 ## What the pages showed
 
 Captured 2026-10-29T05:14:54.529Z through 2026-10-29T05:15:00.832Z from the local pages. Synthetic Demo BD. No hosted URL.

@@ -158,3 +158,7 @@ The default desk at `http://127.0.0.1:4174` shows the checkbox as `passkey_stub`
 `http://localhost:4174/?presence=webauthn` completed `navigator.credentials.create` against Chrome's virtual authenticator and the record said `webauthn_local`. That is a local ceremony in a test browser, not a person's authenticator and not a passkey product. The same call on `127.0.0.1` is rejected as an invalid domain, and the checkbox stub remains.
 
 The smoke inside `npm test` after that copy change started at 2026-10-29T05:15:33.687Z and printed `smoke ok` at 2026-10-29T05:15:38.252Z. It still uses the checkbox. A blank and a malformed signup address showed "Enter a valid email. Nothing was saved." on the local page during the same capture window. No site was created.
+
+## 2026-10-29, minute recording
+
+The browser recording of the local pages started at 2026-10-29T05:18:14.117Z. The cut file is [docs/assets/demo-60s.mp4](docs/assets/demo-60s.mp4), 17 seconds. It shows the checkbox approve and record `dr_tier_0`, then Valid, then Tampered, then the desk revoke, then Revoked. Synthetic Demo BD. The localhost ceremony is not in the clip. No site was created.

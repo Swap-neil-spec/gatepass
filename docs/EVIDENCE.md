@@ -23,6 +23,7 @@ Screen captures from local pages are not committed. The reproducible files are t
 | 2026-10-29T04:19:43Z to 2026-10-29T04:19:47Z. Smoke passed again on the checkbox path. The minute script is local only. | Synthetic | `scripts/dogfood/smoke.mjs`, [DEMO_60S.md](DEMO_60S.md) |
 | 2026-10-29T05:14:54Z to 2026-10-29T05:15:00Z. Local shots: stub, approve `dr_tier_0`, Valid, Tampered, Revoked, and `webauthn_local` on localhost with a virtual authenticator. | Synthetic | [DEMO_60S.md](DEMO_60S.md), `docs/assets/` |
 | 2026-10-29T05:15:33Z to 2026-10-29T05:15:38Z. Smoke passed on the checkbox path after the presence copy change. | Synthetic | `scripts/dogfood/smoke.mjs` |
+| 2026-10-29T05:18:14Z. Seventeen-second local recording: approve `dr_tier_0`, Valid, Tampered, revoke, Revoked. | Synthetic | [DEMO_60S.md](DEMO_60S.md), `docs/assets/demo-60s.mp4` |
 | 2026-10-29, identity. Authenticator for agents. Verified or Invalid. Tier is a challenge. | Synthetic | [PRODUCT_IDENTITY.md](PRODUCT_IDENTITY.md), `apps/signup/src/main.ts`, `apps/verify/src/main.ts`, `apps/tier-demo/src/main.ts` |
 | 2026-10-29, buyer. Ops at a US broker-dealer, RIA, or fintech desk. Compliance beside them. | Synthetic | [ICP.md](ICP.md) |
 | 2026-10-29, tools. `wrapTool`, playbook seat, MCP stub, Tier playbook name. Hermes was a pattern reference. No Hermes source. | Synthetic | `packages/kit/src/gateway.ts`, `packages/kit/policy/playbook-tier.json`, `packages/mcp-gatepass/src/session.ts`, [INTEGRATIONS.md](INTEGRATIONS.md) |
