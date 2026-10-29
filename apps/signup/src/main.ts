@@ -31,7 +31,13 @@ render();
 function render(): void {
   app?.replaceChildren(
     h("header", "topbar", [
-      h("div", "brand", [h("span", "mark", ["GP"]), h("span", "brand-name", ["GatePass"])]),
+      h("div", "brand", [
+        h("span", "mark", ["GP"]),
+        h("span", "brand-lockup", [
+          h("span", "brand-name", ["GatePass"]),
+          h("span", "brand-line", ["Authenticator for agents"]),
+        ]),
+      ]),
       h("a", "btn btn-ghost", ["Request access"], { href: "#access" }),
     ]),
     h("main", "page", [banner(), hero(), proof(), paths(), kit(), foot()]),
@@ -41,8 +47,8 @@ function render(): void {
 function hero(): HTMLElement {
   const section = h("section", "hero", [
     h("p", "kicker", ["Early access"]),
-    h("h1", "", ["The license layer for AI agents that touch money and records."]),
-    h("p", "lede", ["Permit, approve, signed receipt, revoke. Human-bound. Deny by default."]),
+    h("h1", "", ["Authenticator for agents."]),
+    h("p", "lede", ["Permit, approve, signed receipt, revoke. A person decides. The default is no."]),
   ]);
   section.append(state.done ? success() : form());
   return section;

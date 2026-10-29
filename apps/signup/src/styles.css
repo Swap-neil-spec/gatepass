@@ -15,11 +15,11 @@
 
 .hero h1 {
   margin: 12px 0 16px;
-  max-width: 16ch;
-  font-size: 52px;
-  line-height: 1.05;
+  max-width: 12ch;
+  font-size: 56px;
+  line-height: 1.02;
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.04em;
 }
 
 .lede {
