@@ -45,3 +45,14 @@ What is in the repo instead:
 - The verify page shows Copy demo link only when the host is not localhost.
 
 Next step is a human `npx vercel login` and the commands in the deploy note. Do not treat this entry as a hosted demo.
+
+## 2026-10-29, identity
+
+Locked the product as an authenticator for agents. The note is [docs/PRODUCT_IDENTITY.md](docs/PRODUCT_IDENTITY.md).
+
+- Signup leads with that line. Permit, approve, receipt, and revoke sit under it as the mechanism.
+- Verify opens on a large Verified or Invalid mark. Case, action, result, and agent stay on the card. Hashes are secondary. A match pulses once. Invalid stays calm and still withholds the facts.
+- Tier treats the open case as the challenge. Approve and deny are the two large buttons. A policy block says a person is required.
+- Eval was not retuned. Still 23 scored, 0 unsafe.
+
+No customers were added to the page. No hosted URL was claimed.
