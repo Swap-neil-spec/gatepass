@@ -2,6 +2,12 @@
 
 One page. 28 October 2026. Swapnil (Neil) Gaikwad.
 
+## Paste this
+
+GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. High-risk calls default to `passkey_stub`, a checkbox software can set, not a passkey. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
+
+That paragraph is the lead for Speedrun and for Y Combinator. Do not add a hosted URL, a customer, or a certification when you paste it.
+
 ## Problem
 
 Agents can send, file, pay, and change records. The firm still cannot show a counterparty who allowed the exact call. A chat approval does not bind the arguments. A vendor dashboard asks the other side to trust the vendor. There is no single revoke when the authority has to end.
@@ -74,6 +80,8 @@ The 60-second script is [docs/DEMO_60S.md](docs/DEMO_60S.md). Synthetic desk onl
 Local run needs no key and no paid API. Later hosting, still on free tiers if I get there: Groq for a drafter, Neon or Supabase for a registry, Netlify for the static pages. See [FREE_STACK.md](FREE_STACK.md). None of those are wired. The eval stays deterministic without a model.
 
 ## How I talk about it
+
+Use the paste paragraph above in both rooms. Then the local minute in [docs/DEMO_60S.md](docs/DEMO_60S.md).
 
 Y Combinator: the ops desk and the compliance officer, the failure paths, and what is not true yet. GatePass is the sentence after the wedge earns it.
 
