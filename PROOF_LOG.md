@@ -224,3 +224,11 @@ The smoke inside `npm test` started at 2026-10-29T21:25:17.910Z and printed `smo
 After a high-risk desk approval, the confirmation offers **Request an approval from someone**. The link is this origin plus `#ask=`. On localhost that is `http://localhost:4174/#ask=...`. It does not send mail. The next page is a new challenge. Presence is required again. The note on the card is not part of the signed arguments. There is no invite count.
 
 The smoke inside `npm test` started at 2026-10-29T21:30:15.262Z and printed `smoke ok` at 2026-10-29T21:30:21.373Z. It copied the link, opened ACAT-9001, proved presence, and issued a second record. No site was created.
+
+## 2026-10-29, embeddable verifier
+
+`packages/verifier` is `@gatepass/verifier`. The page package is already `@gatepass/verify`, so the library uses the other name. It depends on `@noble/ed25519` and `@noble/hashes`. It is not published to npm. There is no download count.
+
+`verifyRecord` returns Valid, Tampered, Revoked, or Rejected. A same-party record is Rejected. Tests check the same files the kit signs. `npm run verifier -- <file>` prints the word.
+
+The smoke inside `npm test` started at 2026-10-29T21:33:40.075Z and printed `smoke ok` at 2026-10-29T21:33:46.264Z. No site was created.
