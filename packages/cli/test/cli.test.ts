@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { run } from "../src/main.js";
+
+test("sample writes a record the verify command accepts", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gatepass-"));
+  const file = join(dir, "decision.json");
+  const args = join(dir, "args.json");
+  assert.equal(await run(["sample", "--out", file]), 0);
+  const doc = JSON.parse(readFileSync(file, "utf8")) as { kind: string; id: string };
+  assert.equal(doc.kind, "gatepass.decision");
+  assert.equal(await run(["verify", file]), 0);
+  writeFileSync(args, JSON.stringify({ caseRef: "ACAT-1182", body: "changed" }));
+  assert.equal(await run(["verify", file, "--args", args]), 1);
+  const broken = JSON.parse(readFileSync(file, "utf8")) as { result: string };
+  broken.result = "executed";
+  const tampered = join(dir, "tampered.json");
+  writeFileSync(tampered, JSON.stringify(broken));
+  assert.equal(await run(["verify", tampered]), 1);
+});

@@ -1,0 +1,111 @@
+import { createRequire } from "node:module";
+import { readFileSync, writeFileSync } from "node:fs";
+import { createGateway, verifyDecisionChain, verifyDecisionRecord, verifyPayload, type DecisionRecordDoc } from "@gatepass/kit";
+
+const require = createRequire(import.meta.url);
+const policy = require("@gatepass/kit/policy/tier.json") as unknown;
+const playbook = require("@gatepass/kit/policy/playbook-tier.json") as unknown;
+const NOW = "2026-10-28T18:02:14.000Z";
+
+export function run(argv: string[]): number | Promise<number> {
+  const [command, ...rest] = argv;
+  if (command === "sample") return sample(rest);
+  if (command === "verify") return verify(rest);
+  process.stderr.write("Usage: gatepass sample --out <file>\n       gatepass verify <record.json> [--args <args.json>]\n");
+  return 2;
+}
+
+function sample(argv: string[]): Promise<number> {
+  const out = flag(argv, "--out");
+  const gateway = createGateway({ policy, playbook, namespace: "ns_demo_bd" });
+  gateway.assignPlaybook("drafter-02", "pb_demo_bd_ops");
+  return gateway
+    .invoke({
+      agentId: "drafter-02",
+      agentRole: "drafter",
+      tool: "draft_status",
+      args: { caseRef: "ACAT-1182", body: "still at the prior firm" },
+      now: NOW,
+      execute: () => ({ drafted: true }),
+    })
+    .then((result) => {
+      const doc = gateway.decisionDocs().find((row) => row.receiptId === result.receipt?.id);
+      if (!doc) {
+        process.stderr.write("No decision record was issued.\n");
+        return 1;
+      }
+      const json = `${JSON.stringify(doc, null, 2)}\n`;
+      if (out) {
+        writeFileSync(out, json);
+        process.stderr.write(`Wrote ${out}\n`);
+      } else {
+        process.stdout.write(json);
+      }
+      return 0;
+    })
+    .then((code) => code);
+}
+
+function verify(argv: string[]): number {
+  const file = argv.find((item) => !item.startsWith("--") && item !== flag(argv, "--args"));
+  if (!file) {
+    process.stderr.write("Usage: gatepass verify <record.json> [--args <args.json>]\n");
+    return 2;
+  }
+  const argsPath = flag(argv, "--args");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
+  } catch {
+    process.stdout.write("Invalid. The file is not JSON. Facts withheld.\n");
+    return 1;
+  }
+  const args = argsPath ? (JSON.parse(readFileSync(argsPath, "utf8")) as Record<string, unknown>) : undefined;
+  if (isDoc(parsed)) {
+    const check = verifyDecisionRecord(parsed, { args, requireActive: false });
+    return reportDoc(check.ok, check.errors, check.record);
+  }
+  if (Array.isArray(parsed) && parsed.every(isDoc)) {
+    const check = verifyDecisionChain(parsed);
+    return reportDoc(check.ok, check.errors, check.record);
+  }
+  const view = verifyPayload(parsed);
+  if (view.tone === "rejected") {
+    process.stdout.write(`Invalid. ${view.errors.join(", ") || "rejected"}. Facts withheld.\n`);
+    return 1;
+  }
+  const receipt = view.receipts.at(-1);
+  process.stdout.write(
+    `${view.title}. Case ${receipt?.caseRef ?? "unknown"}. Result ${receipt?.result ?? "unknown"}. ${view.detail}\n`,
+  );
+  return 0;
+}
+
+function reportDoc(ok: boolean, errors: string[], record: DecisionRecordDoc | null): number {
+  if (!ok || !record) {
+    process.stdout.write(`Invalid. ${errors.join(", ") || "rejected"}. Facts withheld.\n`);
+    return 1;
+  }
+  const chain = record.prevHash ? "linked" : "first";
+  process.stdout.write(
+    `Verified. ${record.id}. Case ${record.caseRef}. Tool ${record.tool}. Result ${record.result}. Approver ${record.approverLabel ?? "standing policy"}. Policy ${record.policyId} ${record.policyVersion}. Playbook ${record.playbookId} ${record.playbookVersion}. Revoke status ${record.revokeStatus}. Chain ${chain}. Synthetic demo key.\n`,
+  );
+  return 0;
+}
+
+function isDoc(value: unknown): value is DecisionRecordDoc {
+  return Boolean(value) && typeof value === "object" && (value as { kind?: string }).kind === "gatepass.decision";
+}
+
+function flag(argv: string[], name: string): string | undefined {
+  const index = argv.indexOf(name);
+  const value = index >= 0 ? argv[index + 1] : undefined;
+  return value && !value.startsWith("--") ? value : undefined;
+}
+
+const entry = process.argv[1] ?? "";
+if (entry.endsWith("main.ts") || entry.endsWith("main.js")) {
+  Promise.resolve(run(process.argv.slice(2))).then((code) => {
+    process.exit(code);
+  });
+}
