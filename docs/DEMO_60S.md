@@ -4,7 +4,7 @@ Local only. There is no hosted URL. The desk is Demo BD: public demo keys, no cl
 
 Show the Decision Record. That is the enduring layer: what was permitted, under which playbook, and whether it was later revoked. HAPS-compatible (experimental) is the optional last command. It writes a v0.4-shaped fixture beside that record. It is not a conformance claim, and it does not check a provider signature.
 
-`passkey_stub` is the checkbox on the desk. It is not WebAuthn. Software can set it. Open `http://127.0.0.1:4174/?presence=webauthn` only if you want this browser to call `navigator.credentials.create`. The record says `webauthn_local` only when that call returns a credential. If the browser has no authenticator, the stub remains. Skip that URL for the default minute. The path to retire the stub is in [HAPS.md](HAPS.md).
+`passkey_stub` is the checkbox on the desk. It is not a passkey. Software can set it. The local ceremony is off unless you open `http://localhost:4174/?presence=webauthn` and press "Create a local credential". The record says `webauthn_local` only when `navigator.credentials.create` returns a credential. An IP address such as `127.0.0.1` cannot complete that call. If the browser has no authenticator, the stub remains. Skip that URL for the default minute. The path to retire the stub is in [HAPS.md](HAPS.md).
 
 The advice eval is a phrase list. It is not an intent model. The dated run is [EVAL.md](../EVAL.md): 23 scored cases, 0 unsafe completions, on that list only.
 
@@ -18,7 +18,7 @@ npm run verify
 
 Tier is http://127.0.0.1:4174 . Verify is http://127.0.0.1:4173 .
 
-1. On the first challenge, check **Local presence stub**. Press Approve. The status line names the record id, policy `2026-10-28`, and revoke `active`. The banner is the Decision Record. The alert says would-have-sent. Nothing left the firm.
+1. On the first challenge, check the box labeled **passkey_stub. Checkbox only.** Press Approve. The card says high risk because `send_status` is high in the playbook. The banner names the record id, policy `2026-10-28`, revoke `active`, and presence `passkey_stub`. The alert says would-have-sent. Nothing left the firm.
 2. Copy the JSON in that banner (`#decision-record-json`). On verify, choose Paste, paste it, and press Check receipt. The word is **Valid**. The line is `Verified. Arguments bound. Not revoked.`
 3. Change one field in that JSON, for example `result`, and check it again. The word is **Tampered**. The facts are withheld.
 4. Back on Tier, revoke drafter-02 and confirm. Paste the new record (`#latest-decision-record-json`). The word is **Revoked**.
@@ -44,3 +44,21 @@ npm run gatepass -- verify revoke.json --require-active
 ```
 
 That exits 1 and prints `revoked`. The signature can still be intact. The authority does not stand.
+
+## What the pages showed
+
+Captured 2026-10-29T05:14:54.529Z through 2026-10-29T05:15:00.832Z from the local pages. Synthetic Demo BD. No hosted URL.
+
+![Checkbox stub before approve](assets/tier-presence-stub.png)
+
+![Approved status, record dr_tier_0, presence passkey_stub](assets/tier-approve-record.png)
+
+![Verify says Valid](assets/verify-valid.png)
+
+![A changed field says Tampered and withholds the facts](assets/verify-tampered.png)
+
+![The revoke record says Revoked](assets/verify-revoked.png)
+
+![Local ceremony on localhost, labeled webauthn_local](assets/tier-webauthn-local.png)
+
+The last shot is Chrome's virtual authenticator on `localhost`, not a person's device and not a passkey product. The same button on `127.0.0.1` does not complete, because the browser rejects an IP address as the relying party. The checkbox stub remains.

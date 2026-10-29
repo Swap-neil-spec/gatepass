@@ -148,3 +148,13 @@ The verify page says Valid, Tampered, or Revoked for a Decision Record, and stil
 `presence: webauthn_local` is accepted on a high-risk call and the HAPS fixture labels it `webauthn.local`. That test is in `packages/kit/test/haps.test.ts`. The desk shows "Try WebAuthn on this browser" only at `http://127.0.0.1:4174/?presence=webauthn`. The button calls `navigator.credentials.create`. A missing authenticator leaves the checkbox stub. The stub is still `passkey_stub`, and software can still set it. No browser ceremony was run in this log, because the default desk does not ask for one.
 
 The smoke inside `npm test` started at 2026-10-29T04:19:43.217Z and printed `smoke ok` at 2026-10-29T04:19:47.714Z. It still uses the checkbox. The minute script is [docs/DEMO_60S.md](docs/DEMO_60S.md). No site was created.
+
+## 2026-10-29, minute-script shots
+
+Local pages only. Captured 2026-10-29T05:14:54.529Z through 2026-10-29T05:15:00.832Z.
+
+The default desk at `http://127.0.0.1:4174` shows the checkbox as `passkey_stub` and says no passkey product ships. Approving ACAT-1182 with that box checked issued `dr_tier_0`, revoke `active`, presence `passkey_stub`. Paste on verify said Valid, then Tampered after `result` was changed, then Revoked for `dr_tier_1`. The shots are in [docs/DEMO_60S.md](docs/DEMO_60S.md) and `docs/assets/`.
+
+`http://localhost:4174/?presence=webauthn` completed `navigator.credentials.create` against Chrome's virtual authenticator and the record said `webauthn_local`. That is a local ceremony in a test browser, not a person's authenticator and not a passkey product. The same call on `127.0.0.1` is rejected as an invalid domain, and the checkbox stub remains.
+
+The smoke inside `npm test` after that copy change started at 2026-10-29T05:15:33.687Z and printed `smoke ok` at 2026-10-29T05:15:38.252Z. It still uses the checkbox. A blank and a malformed signup address showed "Enter a valid email. Nothing was saved." on the local page during the same capture window. No site was created.
