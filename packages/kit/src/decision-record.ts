@@ -79,7 +79,7 @@ export interface DecisionRecordDoc {
   actionHash: string;
   approverId: string | null;
   approverLabel: string | null;
-  presence: "software" | "passkey_stub" | "unspecified";
+  presence: "software" | "passkey_stub" | "webauthn_local" | "unspecified";
   revokeStatus: "active" | "revoked";
   result: ReceiptResult;
   receiptId: string;
@@ -270,7 +270,7 @@ function signDoc(input: {
   actionHash: string;
   approverId: string | null;
   approverLabel: string | null;
-  presence: "software" | "passkey_stub" | "unspecified";
+  presence: "software" | "passkey_stub" | "webauthn_local" | "unspecified";
   revokeStatus: "active" | "revoked";
   result: ReceiptResult;
   receiptId: string;
@@ -342,7 +342,12 @@ function parseDoc(value: unknown): { record: DecisionRecordDoc | null; errors: s
   if (typeof value.argsHash !== "string" || !DIGEST.test(value.argsHash)) return { record: null, errors: ["schema_invalid"] };
   if (typeof value.actionHash !== "string" || !DIGEST.test(value.actionHash)) return { record: null, errors: ["schema_invalid"] };
   if (!nullableId(value.approverId) || !nullableLabel(value.approverLabel)) return { record: null, errors: ["schema_invalid"] };
-  if (value.presence !== "software" && value.presence !== "passkey_stub" && value.presence !== "unspecified") {
+  if (
+    value.presence !== "software" &&
+    value.presence !== "passkey_stub" &&
+    value.presence !== "webauthn_local" &&
+    value.presence !== "unspecified"
+  ) {
     return { record: null, errors: ["schema_invalid"] };
   }
   if (value.revokeStatus !== "active" && value.revokeStatus !== "revoked") return { record: null, errors: ["schema_invalid"] };

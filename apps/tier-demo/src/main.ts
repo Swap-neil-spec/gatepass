@@ -25,6 +25,7 @@ import {
 
 const PLAYBOOK_ID = "pb_demo_bd_ops";
 const PLAYBOOK_NAME = "Demo BD ops";
+const WEBAUTHN_FLAG = new URLSearchParams(location.search).get("presence") === "webauthn";
 const HIGH_TOOLS = new Set(
   (playbookJson as { tools: Array<{ name: string; risk: string }> }).tools.filter((tool) => tool.risk === "high").map((tool) => tool.name),
 );
@@ -61,6 +62,7 @@ const state: {
   palette: boolean;
   jump: string;
   presenceAck: boolean;
+  webauthnOk: boolean;
 } = {
   selected: QUEUE[0]?.id ?? "",
   confirmed: false,
@@ -78,6 +80,7 @@ const state: {
   palette: false,
   jump: "",
   presenceAck: false,
+  webauthnOk: false,
 };
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -229,6 +232,12 @@ function detail(item: QueueCase): HTMLElement {
     });
     label.append(box, h("span", "", ["Local presence stub. Not a passkey. Software can still set this flag."]));
     block.append(label);
+    if (WEBAUTHN_FLAG) {
+      const ceremony = action("Try WebAuthn on this browser", "btn btn-secondary", () => {
+        void runWebAuthn();
+      });
+      block.append(ceremony);
+    }
   }
   const approve = action("Approve", "btn btn-primary", () => decide(item, "approve"));
   const deny = action("Deny", "btn btn-secondary", () => run(item, "deny", "deny"));
@@ -264,6 +273,39 @@ function detail(item: QueueCase): HTMLElement {
   );
   block.append(details);
   return block;
+}
+
+async function runWebAuthn(): Promise<void> {
+  if (!window.PublicKeyCredential) {
+    toast("This browser has no WebAuthn. Use the stub. Nothing was sent.");
+    return;
+  }
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const userId = crypto.getRandomValues(new Uint8Array(16));
+    const credential = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: "GatePass demo" },
+        user: { id: userId, name: "ops@demo.local", displayName: "Ops desk" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        timeout: 60_000,
+        attestation: "none",
+        authenticatorSelection: { userVerification: "preferred", residentKey: "discouraged" },
+      },
+    });
+    if (!credential) {
+      toast("WebAuthn returned nothing. Use the stub. Nothing was sent.");
+      return;
+    }
+    state.webauthnOk = true;
+    state.presenceAck = true;
+    render();
+    toast("This browser created a credential. Local ceremony only. Not a vendor passkey.");
+  } catch {
+    state.webauthnOk = false;
+    toast("WebAuthn did not complete. Use the stub. Nothing was sent.");
+  }
 }
 
 function inboxGlance(): string {
@@ -503,7 +545,7 @@ function decide(item: QueueCase, mode: "approve"): void {
 }
 
 function run(item: QueueCase, mode: "approve" | "deny" | "timeout", intent: Intent): void {
-  if (mode === "approve" && HIGH_TOOLS.has(item.tool) && !state.presenceAck) {
+  if (mode === "approve" && HIGH_TOOLS.has(item.tool) && !state.presenceAck && !state.webauthnOk) {
     toast("High risk needs the local presence stub. Nothing was sent.");
     return;
   }
@@ -565,7 +607,7 @@ function signRecord(receipt: Receipt): DecisionRecordDoc {
     policyId: tierPolicy.id,
     policyVersion: tierPolicy.version,
     prevHash: state.head?.payloadHash ?? null,
-    presence: state.presenceAck ? "passkey_stub" : "software",
+    presence: state.webauthnOk ? "webauthn_local" : state.presenceAck ? "passkey_stub" : "software",
     auditorPrivateKey: demoPrivateKey("auditor"),
   });
   state.head = doc;

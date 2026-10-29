@@ -61,7 +61,7 @@ export interface InvokeInput {
   now: string;
   unattended?: boolean;
   decision?: "approve" | "deny";
-  presence?: "software" | "passkey_stub";
+  presence?: "software" | "passkey_stub" | "webauthn_local";
   risk?: ToolRisk;
   policyId?: string;
   namespaceId?: string;
@@ -136,7 +136,7 @@ export function createGateway(input: {
   const log: DecisionRecord[] = [];
   const docs: DecisionRecordDoc[] = [];
   let head: string | null = null;
-  let presenceForNext: "software" | "passkey_stub" | "unspecified" = "unspecified";
+  let presenceForNext: "software" | "passkey_stub" | "webauthn_local" | "unspecified" = "unspecified";
   let seq = 0;
 
   function permitFor(agentId: string, role: string): Permit {
@@ -404,11 +404,16 @@ export function createGateway(input: {
         return finishAllow(push, call, playbookId, policy, permit, null, revocations, "recorded", firmLabel, () => seq++, attach);
       }
       if (call.unattended) return denied(call, playbookId, "unattended_denied", permit, null);
-      if (spec.risk === "high" && call.decision === "approve" && call.presence !== "passkey_stub") {
+      if (
+        spec.risk === "high" &&
+        call.decision === "approve" &&
+        call.presence !== "passkey_stub" &&
+        call.presence !== "webauthn_local"
+      ) {
         presenceForNext = "software";
         return denied(call, playbookId, "presence_required", permit, null);
       }
-      presenceForNext = call.presence === "passkey_stub" ? "passkey_stub" : "software";
+      presenceForNext = call.presence === "passkey_stub" || call.presence === "webauthn_local" ? call.presence : "software";
       if (!call.decision) {
         return { status: "challenge", reason: "needs_human", playbookId, receipt: null, executed: false, actionHash: hashed };
       }

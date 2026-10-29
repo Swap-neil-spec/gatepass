@@ -63,6 +63,25 @@ test("a HAPS claims file without a GatePass record is not called valid", () => {
   assert.equal(read.gatepass, false);
 });
 
+test("a local WebAuthn ceremony is labeled as local, not as a vendor passkey", async () => {
+  const gateway = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_demo_bd" });
+  gateway.assignPlaybook("drafter-02", playbook.id);
+  const done = await gateway.invoke({
+    agentId: "drafter-02",
+    agentRole: "drafter",
+    tool: "send_status",
+    args,
+    now: NOW,
+    decision: "approve",
+    presence: "webauthn_local",
+    execute: () => ({ shadow: true }),
+  });
+  const doc = gateway.decisionDocs().find((row) => row.receiptId === done.receipt?.id);
+  assert.ok(doc);
+  assert.equal(doc.presence, "webauthn_local");
+  assert.equal(writeHapsFixture(doc, args).claims.assurance.method, "webauthn.local");
+});
+
 test("a high-risk approval without the presence stub does not run", async () => {
   const gateway = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_demo_bd" });
   gateway.assignPlaybook("drafter-02", playbook.id);
