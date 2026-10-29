@@ -42,6 +42,8 @@ These words are the check, not fields inside the file.
 
 A chain is valid when each `prevHash` is the previous `payloadHash`.
 
+The embeddable checker is [packages/verifier](../packages/verifier/README.md), package name `@gatepass/verifier`. The page is already named `@gatepass/verify`. Neither package is published to npm.
+
 ## Issue one
 
 From a checkout of this repo, with Node 20:

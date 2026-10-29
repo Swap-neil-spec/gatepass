@@ -1,0 +1,28 @@
+{
+  "name": "@gatepass/verifier",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Check a GatePass Decision Record. Not published to npm.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --import tsx --test test/*.test.ts",
+    "verify": "node --import tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@noble/ed25519": "2.2.3",
+    "@noble/hashes": "1.7.1"
+  },
+  "devDependencies": {
+    "@gatepass/kit": "*",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}

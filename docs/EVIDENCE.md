@@ -39,6 +39,7 @@ Screen captures from local pages are not committed. The reproducible files are t
 | 2026-10-29. Decision Record spec experimental v0.1. Not an IETF standard. Verify page links to it. Valid results offer the local issue commands. | Synthetic | [SPEC.md](SPEC.md), [QUICKSTART.md](QUICKSTART.md), `apps/verify/src/main.ts` |
 | 2026-10-29. GitHub Action scaffold prints a comment with a local `#gp=` link and does not post without a token. Topics are documented, not set. | Synthetic | `.github/actions/decision-record/`, [QUICKSTART.md](QUICKSTART.md) |
 | 2026-10-29. After a desk approval, the next step copies a local `#ask=` link. The next person still proves presence. No mail and no count. | Synthetic | `apps/tier-demo/src/ask.ts`, `apps/tier-demo/src/main.ts`, [VIRAL_LOOP.md](VIRAL_LOOP.md) |
+| 2026-10-29. `@gatepass/verifier` checks a Decision Record with ed25519 only. Not published to npm. The page package keeps the name `@gatepass/verify`. | Synthetic | `packages/verifier`, [SPEC.md](SPEC.md) |
 
 ## What is not in this index
 
