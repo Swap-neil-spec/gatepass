@@ -84,8 +84,8 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 16px;
   border-radius: var(--radius);
   border: 1px solid transparent;
   background: transparent;
@@ -115,7 +115,7 @@ button {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #f3f4f6;
+  background: #efeae2;
 }
 
 .btn-ghost {
@@ -124,7 +124,7 @@ button {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: #eef0f3;
+  background: #efeae2;
   color: var(--ink);
 }
 
@@ -160,9 +160,42 @@ button {
 
 .pill::before {
   content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.pill-verified::before {
+  width: 8px;
+  height: 4px;
+  border-radius: 0;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  background: transparent;
+  transform: rotate(-45deg) translateY(-1px);
+}
+
+.pill-pending::before {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: transparent;
+}
+
+.pill-blocked::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.pill-revoked::before {
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
   background: currentColor;
 }
 
@@ -196,6 +229,78 @@ button {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
+}
+
+.brand-lockup {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.brand-line {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.glance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 0 8px;
+}
+
+.glance-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.glance-word {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+.glance-note {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.glance-ok .glance-mark {
+  color: var(--verified);
+  background: var(--verified-bg);
+  animation: soft-pulse 900ms ease-out 1;
+}
+
+.glance-ok .glance-word { color: var(--verified); }
+
+.glance-bad .glance-mark {
+  color: var(--blocked);
+  background: var(--blocked-bg);
+}
+
+.glance-bad .glance-word { color: var(--blocked); }
+
+.glance-wait .glance-mark {
+  color: var(--pending);
+  background: var(--pending-bg);
+}
+
+.glance-wait .glance-word { color: var(--ink); }
+
+@keyframes soft-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(14, 107, 69, 0.28); }
+  100% { box-shadow: 0 0 0 18px rgba(14, 107, 69, 0); }
 }
 
 .alert {
