@@ -28,6 +28,7 @@ test("the same address is stored once", () => {
 test("a laptop keeps the file, a host without a database does not", async () => {
   assert.equal(retentionMode({}), "file");
   assert.equal(retentionMode({ VERCEL: "1" }), "demo");
+  assert.equal(retentionMode({ NETLIFY: "true" }), "demo");
   assert.equal(retentionMode({ WAITLIST_STORE: "neon" }), "unconfigured");
   assert.equal(retentionMode({ WAITLIST_STORE: "neon", DATABASE_URL: "postgres://example" }), "neon");
 

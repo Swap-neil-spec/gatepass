@@ -122,3 +122,7 @@ It took the Decision Record the Tier desk signed on approve, ran `gatepass verif
 The dated claims above are indexed in [docs/EVIDENCE.md](docs/EVIDENCE.md). Every row is synthetic. None is a live firm or a public URL.
 
 `npm run build -w @gatepass/signup` and `npm run build -w @gatepass/verify` both completed on this machine by 2026-10-29T04:02:51Z. Those are the commands in `apps/signup/vercel.json` and `apps/verify/vercel.json`. No Vercel account was connected, and no project was created. [docs/DEPLOY.md](docs/DEPLOY.md) is the step list for when an account exists.
+
+## 2026-10-29, host
+
+The later host is Netlify, and only after an account is connected. Two sites: signup from `apps/signup`, verify from `apps/verify`. The build installs from the repo root so the kit resolves. `npm run eval` was run again and still printed 23 scored cases and 0 unsafe completions. The phrase list caveat is at the top of [EVAL.md](EVAL.md) and [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). No site was created.

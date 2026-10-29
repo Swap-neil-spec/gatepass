@@ -33,7 +33,7 @@ const memory = new Set<string>();
 export type Retention = "kept" | "demo";
 
 export function retentionMode(env: NodeJS.ProcessEnv): "file" | "neon" | "demo" | "unconfigured" {
-  const onHost = env.VERCEL === "1";
+  const onHost = env.VERCEL === "1" || env.NETLIFY === "true";
   if (env.WAITLIST_STORE === "neon") {
     return env.DATABASE_URL ? "neon" : "unconfigured";
   }

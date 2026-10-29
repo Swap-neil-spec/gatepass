@@ -56,7 +56,7 @@ The format is in [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md). The proxy w
 
 ## Deploy (free)
 
-There is no public URL. Signup and verify are ready for Vercel when an account is connected. The steps are in [docs/DEPLOY.md](docs/DEPLOY.md). Nothing has been deployed.
+There is no public URL. Hosting is deferred until a Netlify account is connected. The two sites, signup and verify, are described in [docs/DEPLOY.md](docs/DEPLOY.md). Nothing has been deployed.
 
 Until that exists, the pages to show are still local: signup on port 4175, verify on port 4173, Tier with `npm run tier`.
 

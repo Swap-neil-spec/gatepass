@@ -15,7 +15,7 @@ Do not commit a real key. `.gitignore` already drops `.env`.
 
 The waitlist writes to `apps/signup/data/waitlist.jsonl`. That file is gitignored. `npm run signup` does not need a database.
 
-On Vercel, without `DATABASE_URL`, the list is memory only and the page can show demo mode (`GATEPASS_WAITLIST_BANNER=demo`). To keep addresses, set `WAITLIST_STORE=neon` and `DATABASE_URL` from the Neon free tier. The steps are in [docs/DEPLOY.md](docs/DEPLOY.md). The local server does not read `DATABASE_URL`.
+On a later Netlify site, without `DATABASE_URL`, the list is memory only and the page can show demo mode (`GATEPASS_WAITLIST_BANNER=demo`). To keep addresses, set `WAITLIST_STORE=neon` and `DATABASE_URL` from the Neon free tier. The steps are in [docs/DEPLOY.md](docs/DEPLOY.md). That deploy is deferred. The local server does not read `DATABASE_URL`.
 
 The verify app builds to `apps/verify/dist`. The Tier app builds to `apps/tier-demo/dist`. Both are static files.
 
@@ -28,13 +28,13 @@ I am not calling these from the demo. A live model would make the advice eval no
 | A later drafter, if I add one | Groq free tier | `GROQ_API_KEY` |
 | Receipt registry | Neon free tier | `NEON_DATABASE_URL` |
 | Receipt registry, alternate | Supabase free tier | `SUPABASE_URL`, `SUPABASE_ANON_KEY` |
-| Host the verify page | Vercel or Cloudflare free static hosting | None for a static deploy |
+| Host signup and verify | Netlify, deferred until an account is connected | None for a static deploy |
 
 Copy `.env.example` to `.env` only when one of those is actually connected. Until then the demo is finer with the file absent.
 
 ## Host notes
 
-Vercel and Cloudflare can both serve `apps/verify/dist` as a static site. No server adapter is required for the check itself, because verification runs in the browser against the pinned demo key. A production registry, with firm keys and revocation the counterparty can fetch, is a later service. It is not this deploy.
+Netlify can serve `apps/verify/dist` and `apps/signup/dist` as static sites when an account is connected. No server adapter is required for the check itself, because verification runs in the browser against the pinned demo key. A production registry, with firm keys and revocation the counterparty can fetch, is a later service. It is not this deploy.
 
 ## What I will not bolt on to save a dollar
 

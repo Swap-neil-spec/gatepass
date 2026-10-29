@@ -24,7 +24,7 @@ Public receipts show authorization facts. They do not show the client record.
 
 ## What an applicant can show today
 
-All of this runs on a laptop. Nothing here is a public URL yet. A free Vercel path is written in [docs/DEPLOY.md](docs/DEPLOY.md). It was not deployed from this environment, because there is no Vercel login here. Do not cite a hosted link until that note has real URLs.
+All of this runs on a laptop. Nothing here is a public URL yet. A later Netlify deploy is written in [docs/DEPLOY.md](docs/DEPLOY.md). It is deferred until that account is connected. Do not cite a hosted link until that note has real URLs.
 
 ```bash
 npm install
@@ -64,7 +64,7 @@ The eval write-up is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). A six-per
 
 ## Stack
 
-Local run needs no key and no paid API. Later hosting, still on free tiers if I get there: Groq for a drafter, Neon or Supabase for a registry, Vercel or Cloudflare for the static verify page. See [FREE_STACK.md](FREE_STACK.md). None of those are wired. The eval stays deterministic without a model.
+Local run needs no key and no paid API. Later hosting, still on free tiers if I get there: Groq for a drafter, Neon or Supabase for a registry, Netlify for the static pages. See [FREE_STACK.md](FREE_STACK.md). None of those are wired. The eval stays deterministic without a model.
 
 ## How I talk about it
 
