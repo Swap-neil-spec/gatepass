@@ -2,6 +2,8 @@
 
 29 October 2026. Private repo walkthrough only. This is a checklist, not traction. There is no customer, no certification, no HAPS conformance, and no public URL.
 
+The freeze note is [SUBMIT_READY.md](SUBMIT_READY.md). Product surface stops there for the 2 November local proof.
+
 The words to paste are in [INVESTOR.md](../INVESTOR.md). The same paragraph is in the README, [INVESTOR_LOOP.md](../INVESTOR_LOOP.md), [DEMO_60S.md](DEMO_60S.md), and [packages/kit/README.md](../packages/kit/README.md). If those copies ever differ, the INVESTOR.md paragraph wins. Do not add a hosted URL, a customer, or a certification.
 
 ## In the repo today
@@ -18,9 +20,9 @@ The words to paste are in [INVESTOR.md](../INVESTOR.md). The same paragraph is i
 
 ## Still on Neil
 
-- Connect a Netlify account and create the two sites in [DEPLOY.md](DEPLOY.md). Do not do that until he says so. No site exists.
-- Fill the founder bios on the Speedrun and Y Combinator forms. This repo does not contain those bios.
-- Submit the forms himself. This file does not submit anything.
+- Connect a Netlify account and deploy the two sites in [DEPLOY.md](DEPLOY.md). Do not do that until he says so. No site exists.
+- Fill the founder bios. Each bio on the forms is `[FILL]`. This repo does not contain them.
+- Submit the forms himself: Speedrun, Y Combinator, ERA, and CrowdStrike. This file does not submit anything.
 - Keep the paste paragraph intact. Do not cite a public URL, a customer count, a certification, or HAPS conformance.
 
 ## Not in this checklist

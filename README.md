@@ -4,6 +4,8 @@ GatePass is the Decision Record for agents that touch money and records: what wa
 
 Those are the same words as [INVESTOR.md](INVESTOR.md). Do not add a hosted URL, a customer, or a certification.
 
+Local proof for 2 November: [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md). The checklist is [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md). The minute is [docs/DEMO_60S.md](docs/DEMO_60S.md). The one-pager is [INVESTOR.md](INVESTOR.md).
+
 Permit what an agent may do. Approve the exact action. Issue a signed receipt a counterparty can check without trusting the vendor. Revoke the authority in one act.
 
 HAPS-compatible (experimental): a HAPS proof says a human approved one action. The Decision Record says what was permitted, under which playbook, and whether it was later revoked. The repo is private. That compatibility is a fixture reader and writer, not a conformance claim. See [docs/HAPS.md](docs/HAPS.md) and [docs/DEMO_60S.md](docs/DEMO_60S.md).
@@ -92,9 +94,10 @@ The name GatePass is also used by visitor products. I have not claimed a tradema
 - [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
 - [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md)
 - [docs/HAPS.md](docs/HAPS.md)
+- [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md)
+- [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md)
 - [docs/DEMO_60S.md](docs/DEMO_60S.md)
 - [INVESTOR.md](INVESTOR.md)
-- [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md)
 - [PROOF_LOG.md](PROOF_LOG.md)
 - [docs/EVIDENCE.md](docs/EVIDENCE.md)
 - [INVESTOR_LOOP.md](INVESTOR_LOOP.md)

@@ -168,3 +168,7 @@ The browser recording of the local pages started at 2026-10-29T05:18:14.117Z. Th
 The paste paragraph in [INVESTOR.md](INVESTOR.md) is repeated in the README, [INVESTOR_LOOP.md](INVESTOR_LOOP.md), [docs/DEMO_60S.md](docs/DEMO_60S.md), and [packages/kit/README.md](packages/kit/README.md). The checklist is [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md).
 
 Production builds of signup, verify, and Tier completed locally. `apps/signup/dist/index.html` was written at 2026-10-29T05:21:47Z, verify at 2026-10-29T05:21:48Z, and Tier at 2026-10-29T05:21:49Z. Those directories are gitignored. The smoke inside `npm test` after that started at 2026-10-29T05:22:19.916Z and printed `smoke ok` at 2026-10-29T05:22:24.438Z. No site was created.
+
+## 2026-10-29, freeze
+
+The local proof for 2 November is [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md). Product surface stops there until Neil asks for Netlify or for more. The smoke inside `npm test` started at 2026-10-29T05:24:01.388Z and printed `smoke ok` at 2026-10-29T05:24:05.799Z. No site was created.
