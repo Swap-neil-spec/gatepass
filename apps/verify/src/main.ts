@@ -155,7 +155,7 @@ function stage(): HTMLElement {
     modeButton("Rejected", "rejected"),
     modeButton("Paste", "paste"),
   );
-  node.append(modes, h("div", "", [], { id: "panel" }));
+  node.append(modes, h("div", "", [], { id: "panel" }), specFooter());
   return node;
 }
 
@@ -237,6 +237,7 @@ function renderPanel(): void {
   }
   if (state.decision) {
     panel.append(decisionCard(state.decision));
+    if (verdictWord(state.decision) === "Valid") panel.append(issueCta());
     panel.append(h("p", "footnote", ["Sample receipts use the public demo key. A match is a signature check."]));
     return;
   }
@@ -280,6 +281,24 @@ function pasteForm(): HTMLElement {
     }, 160);
   });
   return form;
+}
+
+function specFooter(): HTMLElement {
+  const note = h("p", "footnote spec-foot");
+  const link = el("a", { href: "/SPEC.md" });
+  link.textContent = "Decision Record spec v0.1, experimental";
+  note.append("Format: ", link, ". Not an IETF standard.");
+  return note;
+}
+
+function issueCta(): HTMLElement {
+  // TODO: when a real analytics sink exists, emit share, opened, verified, and issued.
+  // No events are sent today. Do not invent a counter.
+  const row = h("p", "cta");
+  const link = el("a", { href: "/SPEC.md", id: "issue-own" });
+  link.textContent = "Issue your own Decision Record in 60s →";
+  row.append(link);
+  return row;
 }
 
 function emptyPaste(): HTMLElement {

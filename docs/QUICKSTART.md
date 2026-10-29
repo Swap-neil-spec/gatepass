@@ -1,0 +1,28 @@
+# Self-serve gate
+
+Node 20 is the only setup. These commands are the whole path from a checkout to a verified Decision Record. No account. No host. Nothing is sent.
+
+```bash
+npm install
+npm run gatepass -- sample --out /tmp/gatepass-decision.json
+npm run gatepass -- verify /tmp/gatepass-decision.json
+```
+
+`verify` prints `Verified` and exits 0. That is the gate.
+
+## Checklist
+
+- [ ] `npm install` finished on Node 20.
+- [ ] `npm run gatepass -- sample --out /tmp/gatepass-decision.json` wrote a file.
+- [ ] `npm run gatepass -- verify /tmp/gatepass-decision.json` printed `Verified`.
+- [ ] `npm run verify`, then Paste that file, then Check receipt. The word is Valid.
+- [ ] Change one field, for example `result`, and check again. The word is Tampered.
+- [ ] Optional. The format is [SPEC.md](SPEC.md), experimental v0.1. It is not an IETF standard.
+
+The page link **Issue your own Decision Record in 60s** opens the spec, which has the same commands. It is not a hosted signup.
+
+## Topics
+
+GitHub stores topics on the repository, not in a file. This change does not set them. If the repo is made public, the intended topics are:
+
+`gatepass`, `decision-record`, `mcp`, `human-in-the-loop`, `agent-governance`, `ed25519`, `webauthn`

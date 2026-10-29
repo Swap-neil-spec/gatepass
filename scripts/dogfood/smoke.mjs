@@ -168,10 +168,15 @@ try {
   await page.getByRole("button", { name: "Check receipt" }).click();
   await page.locator("#glance-status", { hasText: "Verified. Arguments bound. Not revoked." }).waitFor({ timeout: 8000 });
   await text(page, recordId);
+  await page.getByRole("link", { name: "Issue your own Decision Record in 60s →" }).waitFor({ timeout: 4000 });
+  await page.getByRole("link", { name: "Decision Record spec v0.1, experimental" }).waitFor();
 
   await page.getByRole("tab", { name: "Rejected" }).click();
   await page.locator("#glance-status", { hasText: "Rejected. The requester and the approver are the same party." }).waitFor({ timeout: 8000 });
   await text(page, "drafter-02");
+  if ((await page.getByRole("link", { name: "Issue your own Decision Record in 60s →" }).count()) !== 0) {
+    fail("the issue link showed on a rejected record");
+  }
   await page.getByRole("button", { name: "Copy link" }).click();
   const shared = await page.locator("#copy-link").getAttribute("data-share-url");
   if (!shared?.includes("#gp=") || !shared.startsWith("http://127.0.0.1:4173/")) {

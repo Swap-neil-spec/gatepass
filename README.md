@@ -4,7 +4,7 @@ GatePass is the Decision Record for agents that touch money and records: what wa
 
 Those are the same words as [INVESTOR.md](INVESTOR.md). Do not add a hosted URL, a customer, or a certification.
 
-Local proof for 2 November: [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md). The checklist is [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md). The minute is [docs/DEMO_60S.md](docs/DEMO_60S.md). The one-pager is [INVESTOR.md](INVESTOR.md).
+Local proof for 2 November: [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md). The checklist is [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md). The minute is [docs/DEMO_60S.md](docs/DEMO_60S.md). The one-pager is [INVESTOR.md](INVESTOR.md). A stranger's path to a verified file is [docs/QUICKSTART.md](docs/QUICKSTART.md). The file format is [docs/SPEC.md](docs/SPEC.md), experimental v0.1, not an IETF standard.
 
 Permit what an agent may do. Approve the exact action. Issue a signed receipt a counterparty can check without trusting the vendor. Revoke the authority in one act.
 

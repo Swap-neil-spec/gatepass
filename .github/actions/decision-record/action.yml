@@ -1,0 +1,21 @@
+name: Decision Record comment
+description: Check a Decision Record and write the comment a pull request would show. Posting stays off unless GATEPASS_POST_COMMENT is 1.
+
+inputs:
+  record:
+    description: Path to a Decision Record JSON file, relative to the workspace. Use - only from the command line.
+    required: true
+  verify_origin:
+    description: Verify page origin. The default is the local page. It is not a public host.
+    required: false
+    default: http://127.0.0.1:4173
+
+runs:
+  using: composite
+  steps:
+    - name: Write the comment
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        VERIFY_ORIGIN: ${{ inputs.verify_origin }}
+      run: node --import tsx ${{ github.action_path }}/comment.ts ${{ inputs.record }}

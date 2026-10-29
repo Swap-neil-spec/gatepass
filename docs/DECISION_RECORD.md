@@ -1,6 +1,6 @@
 # Decision Record
 
-29 October 2026. A Decision Record is the portable file for one gated call. It is signed with ed25519. A counterparty can check it with `gatepass verify` and no account.
+29 October 2026. A Decision Record is the portable file for one gated call. It is signed with ed25519. A counterparty can check it with `gatepass verify` and no account. The versioned description is [SPEC.md](SPEC.md). That file is experimental v0.1. It is not an IETF standard.
 
 GatePass is still permit, approve, signed receipt, revoke. The Decision Record sits on that receipt. It adds the desk namespace, the standing profile, the policy version, the playbook version, the revoke status, and the hash of the previous record.
 

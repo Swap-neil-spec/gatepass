@@ -248,6 +248,16 @@
   font-size: 13px;
 }
 
+.cta {
+  margin: 18px 0 0;
+}
+
+.cta a,
+.spec-foot a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .loading {
   display: grid;
   gap: 12px;
