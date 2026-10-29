@@ -8,6 +8,7 @@ import {
 } from "./keys.js";
 import { issuePermit } from "./permit.js";
 import { loadProfile, parseNamespace, standingProfile, type GovernanceProfile, type Namespace } from "./continuity.js";
+import { issueDecisionRecord, type DecisionRecordDoc } from "./decision-record.js";
 import { loadPlaybook, type Playbook, type ToolRisk } from "./playbook.js";
 import { parsePolicy } from "./policy.js";
 import { issueReceipt, issueRevocationReceipt } from "./receipt.js";
@@ -41,6 +42,7 @@ export interface DecisionRecord {
   receiptId: string | null;
   forgottenAt: string | null;
   supersededAt: string | null;
+  decisionRecordId: string | null;
 }
 
 export interface DecisionQuery {
@@ -98,6 +100,7 @@ export interface Gateway {
   searchDecisions(query?: DecisionQuery): DecisionRecord[];
   forgetDecision(id: string, now: string): DecisionRecord;
   supersedeDecision(id: string, now: string): DecisionRecord;
+  decisionDocs(): DecisionRecordDoc[];
   exportJson(): string;
   exportCsv(): string;
 }
@@ -130,6 +133,8 @@ export function createGateway(input: {
   const permits = new Map<string, Permit>();
   const revocations: Revocation[] = [];
   const log: DecisionRecord[] = [];
+  const docs: DecisionRecordDoc[] = [];
+  let head: string | null = null;
   let seq = 0;
 
   function permitFor(agentId: string, role: string): Permit {
@@ -152,7 +157,30 @@ export function createGateway(input: {
     return permit;
   }
 
-  function push(row: Omit<DecisionRecord, "id" | "namespaceId" | "profileId" | "forgottenAt" | "supersededAt">): DecisionRecord {
+  function attach(receipt: Receipt): string {
+    const doc = issueDecisionRecord({
+      id: `dr_${seq++}`,
+      receipt,
+      namespaceId: namespace.id,
+      profileId: profile.id,
+      playbookId: playbook.id,
+      playbookVersion: playbook.version,
+      policyId: policy.id,
+      policyVersion: policy.version,
+      prevHash: head,
+      revokeStatus: receipt.result === "revoked" ? "revoked" : "active",
+      auditorPrivateKey: demoPrivateKey("auditor"),
+    });
+    docs.push(doc);
+    head = doc.payloadHash;
+    return doc.id;
+  }
+
+  function push(
+    row: Omit<DecisionRecord, "id" | "namespaceId" | "profileId" | "forgottenAt" | "supersededAt" | "decisionRecordId"> & {
+      decisionRecordId?: string | null;
+    },
+  ): DecisionRecord {
     const full: DecisionRecord = {
       ...row,
       id: `dl_${seq++}`,
@@ -160,6 +188,7 @@ export function createGateway(input: {
       profileId: profile.id,
       forgottenAt: null,
       supersededAt: null,
+      decisionRecordId: row.decisionRecordId ?? null,
     };
     log.push(full);
     return full;
@@ -182,6 +211,7 @@ export function createGateway(input: {
       outcome,
       reason,
       receiptId: receipt?.id ?? null,
+      decisionRecordId: receipt ? attach(receipt) : null,
     });
   }
 
@@ -324,6 +354,7 @@ export function createGateway(input: {
         outcome: "revoked",
         reason: "agent_revoked",
         receiptId: receipt.id,
+        decisionRecordId: attach(receipt),
       });
       return revocation;
     },
@@ -366,7 +397,7 @@ export function createGateway(input: {
         return denied(call, playbookId, first.reason, permit, null);
       }
       if (first.outcome === "allow" && first.reason === "standing_policy") {
-        return finishAllow(push, call, playbookId, policy, permit, null, revocations, "recorded", firmLabel, () => seq++);
+        return finishAllow(push, call, playbookId, policy, permit, null, revocations, "recorded", firmLabel, () => seq++, attach);
       }
       if (call.unattended) return denied(call, playbookId, "unattended_denied", permit, null);
       if (!call.decision) {
@@ -387,7 +418,7 @@ export function createGateway(input: {
       if (second.outcome !== "allow") return denied(call, playbookId, second.reason, permit, approval);
       const effect = policy.tools[call.tool]?.effect;
       const result = effect === "close" ? "would_have_closed" : "would_have_sent";
-      return finishAllow(push, call, playbookId, policy, permit, approval, revocations, result, firmLabel, () => seq++);
+      return finishAllow(push, call, playbookId, policy, permit, approval, revocations, result, firmLabel, () => seq++, attach);
     },
     decisions: recall,
     searchDecisions: recall,
@@ -397,11 +428,12 @@ export function createGateway(input: {
     supersedeDecision(id, now) {
       return mark(id, now, "supersededAt", "supersede_decision", "superseded", "policy_change");
     },
+    decisionDocs: () => docs.map((doc) => ({ ...doc })),
     exportJson() {
-      return `${JSON.stringify({ namespaceId: namespace.id, profileId: profile.id, playbookId: playbook.id, playbookName: playbook.name, entries: log }, null, 2)}\n`;
+      return `${JSON.stringify({ namespaceId: namespace.id, profileId: profile.id, playbookId: playbook.id, playbookName: playbook.name, entries: log, decisionRecords: docs }, null, 2)}\n`;
     },
     exportCsv() {
-      const header = ["at", "agentId", "playbookId", "tool", "caseRef", "outcome", "reason", "receiptId", "id", "namespaceId", "profileId", "forgottenAt", "supersededAt"];
+      const header = ["at", "agentId", "playbookId", "tool", "caseRef", "outcome", "reason", "receiptId", "id", "namespaceId", "profileId", "forgottenAt", "supersededAt", "decisionRecordId"];
       const lines = [header.join(",")];
       for (const row of log) {
         lines.push(header.map((key) => csv(String(row[key as keyof DecisionRecord] ?? ""))).join(","));
@@ -458,7 +490,11 @@ function actionFor(call: InvokeInput, permitId: string, firmId: string, firmLabe
 }
 
 async function finishAllow(
-  push: (row: Omit<DecisionRecord, "id" | "namespaceId" | "profileId" | "forgottenAt" | "supersededAt">) => DecisionRecord,
+  push: (
+    row: Omit<DecisionRecord, "id" | "namespaceId" | "profileId" | "forgottenAt" | "supersededAt" | "decisionRecordId"> & {
+      decisionRecordId?: string | null;
+    },
+  ) => DecisionRecord,
   call: InvokeInput,
   playbookId: string,
   policy: Policy,
@@ -468,6 +504,7 @@ async function finishAllow(
   result: "recorded" | "would_have_sent" | "would_have_closed",
   firmLabel: string,
   nextId: () => number,
+  onReceipt: (receipt: Receipt) => string,
 ): Promise<InvokeResult> {
   let output: unknown;
   try {
@@ -506,6 +543,7 @@ async function finishAllow(
     outcome: result,
     reason: result === "recorded" ? "standing_policy" : "approved",
     receiptId: receipt.id,
+    decisionRecordId: onReceipt(receipt),
   });
   return { status: "done", reason: "approved", playbookId, receipt, executed: true, output };
 }
