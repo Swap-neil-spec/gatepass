@@ -162,3 +162,9 @@ The smoke inside `npm test` after that copy change started at 2026-10-29T05:15:3
 ## 2026-10-29, minute recording
 
 The browser recording of the local pages started at 2026-10-29T05:18:14.117Z. The cut file is [docs/assets/demo-60s.mp4](docs/assets/demo-60s.mp4), 17 seconds. It shows the checkbox approve and record `dr_tier_0`, then Valid, then Tampered, then the desk revoke, then Revoked. Synthetic Demo BD. The localhost ceremony is not in the clip. No site was created.
+
+## 2026-10-29, submit checklist
+
+The paste paragraph in [INVESTOR.md](INVESTOR.md) is repeated in the README, [INVESTOR_LOOP.md](INVESTOR_LOOP.md), [docs/DEMO_60S.md](docs/DEMO_60S.md), and [packages/kit/README.md](packages/kit/README.md). The checklist is [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md).
+
+Production builds of signup, verify, and Tier completed locally. `apps/signup/dist/index.html` was written at 2026-10-29T05:21:47Z, verify at 2026-10-29T05:21:48Z, and Tier at 2026-10-29T05:21:49Z. Those directories are gitignored. The smoke inside `npm test` after that started at 2026-10-29T05:22:19.916Z and printed `smoke ok` at 2026-10-29T05:22:24.438Z. No site was created.

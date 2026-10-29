@@ -1,0 +1,28 @@
+# Submit proof
+
+29 October 2026. Private repo walkthrough only. This is a checklist, not traction. There is no customer, no certification, no HAPS conformance, and no public URL.
+
+The words to paste are in [INVESTOR.md](../INVESTOR.md). The same paragraph is in the README, [INVESTOR_LOOP.md](../INVESTOR_LOOP.md), [DEMO_60S.md](DEMO_60S.md), and [packages/kit/README.md](../packages/kit/README.md). If those copies ever differ, the INVESTOR.md paragraph wins. Do not add a hosted URL, a customer, or a certification.
+
+## In the repo today
+
+| What | Where | Limit |
+| --- | --- | --- |
+| Decision Record: argument hash, playbook, revoke, chain. Check with no account. | `packages/kit/src/decision-record.ts`, `packages/cli`, [DECISION_RECORD.md](DECISION_RECORD.md) | Synthetic demo key. Not a books-and-records program. |
+| Verify words Valid, Tampered, Revoked | `apps/verify`, stills in `docs/assets/`, [DEMO_60S.md](DEMO_60S.md) | Local pages. The built-in Tampered tab is an older receipt and says Invalid. |
+| 17-second recording, started 2026-10-29T05:18:14.117Z | `docs/assets/demo-60s.mp4` | Checkbox path only. The localhost ceremony is not in the clip. |
+| MCP proxy for the synthetic tools | `packages/mcp-gatepass` | Not a hosted gateway. Namespace comes from the process. |
+| Eval: 23 scored, 0 unsafe | [EVAL.md](../EVAL.md), captured 2026-10-29T03:58:35Z | Phrase list in `packages/kit/policy/tier.json`. Not an intent model. |
+| Waitlist function, not deployed | `apps/signup/netlify/functions/waitlist.ts`, [DEPLOY.md](DEPLOY.md) | No Netlify site. Local `npm run signup` still appends a gitignored file. |
+| Production builds of signup, verify, and Tier | Completed locally 2026-10-29T05:21:47Z to 2026-10-29T05:21:49Z | `dist/` is gitignored. A build is not a deploy. |
+
+## Still on Neil
+
+- Connect a Netlify account and create the two sites in [DEPLOY.md](DEPLOY.md). Do not do that until he says so. No site exists.
+- Fill the founder bios on the Speedrun and Y Combinator forms. This repo does not contain those bios.
+- Submit the forms himself. This file does not submit anything.
+- Keep the paste paragraph intact. Do not cite a public URL, a customer count, a certification, or HAPS conformance.
+
+## Not in this checklist
+
+No revenue. No signed pilot. No live clearing connection. No market size. The six-persona rehearsal in [INVESTOR_LOOP.md](../INVESTOR_LOOP.md) was objection discovery, not demand.

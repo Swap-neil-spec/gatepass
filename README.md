@@ -1,6 +1,8 @@
 # GatePass
 
-The license layer for agents that touch money and records.
+GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. High-risk calls default to `passkey_stub`, a checkbox software can set, not a passkey. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
+
+Those are the same words as [INVESTOR.md](INVESTOR.md). Do not add a hosted URL, a customer, or a certification.
 
 Permit what an agent may do. Approve the exact action. Issue a signed receipt a counterparty can check without trusting the vendor. Revoke the authority in one act.
 
@@ -92,6 +94,7 @@ The name GatePass is also used by visitor products. I have not claimed a tradema
 - [docs/HAPS.md](docs/HAPS.md)
 - [docs/DEMO_60S.md](docs/DEMO_60S.md)
 - [INVESTOR.md](INVESTOR.md)
+- [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md)
 - [PROOF_LOG.md](PROOF_LOG.md)
 - [docs/EVIDENCE.md](docs/EVIDENCE.md)
 - [INVESTOR_LOOP.md](INVESTOR_LOOP.md)

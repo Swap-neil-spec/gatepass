@@ -20,6 +20,10 @@ npm test -w @gatepass/kit
 
 ## Try in 60 seconds
 
+GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. High-risk calls default to `passkey_stub`, a checkbox software can set, not a passkey. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
+
+Those are the same words as [INVESTOR.md](../../INVESTOR.md). Do not add a hosted URL, a customer, or a certification.
+
 This is the same minute as [docs/DEMO_60S.md](../../docs/DEMO_60S.md). Local only. There is no hosted URL. The desk is Demo BD: public demo keys, no client record, nothing sent. There is no customer and no certification.
 
 Show the Decision Record. That is the enduring layer: what was permitted, under which playbook, and whether it was later revoked. HAPS-compatible (experimental) is the optional last command. It writes a v0.4-shaped fixture beside that record. It is not a conformance claim, and it does not check a provider signature.

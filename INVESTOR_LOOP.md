@@ -1,6 +1,12 @@
 # Investor loop
 
-The one-pager is [INVESTOR.md](INVESTOR.md). This note is the order I use before a meeting.
+The one-pager is [INVESTOR.md](INVESTOR.md). This note is the order I use before a meeting. The submit checklist is [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md).
+
+## Say this
+
+GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. High-risk calls default to `passkey_stub`, a checkbox software can set, not a passkey. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
+
+Those are the same words as the paste paragraph in [INVESTOR.md](INVESTOR.md). Do not add a hosted URL, a customer, or a certification.
 
 Evidence first. I do not want a partner meeting that outruns the demo.
 
