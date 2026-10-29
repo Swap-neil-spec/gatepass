@@ -95,3 +95,18 @@ A gated call now leaves a portable signed file.
 - Eval is unchanged: 23 scored, 0 unsafe.
 
 Permit, withHuman, and Celigo are the names people reach for when they want an approval step. The portable signed record is the file a counterparty can check without an account on the vendor. I have not audited their products, and this is not a partnership. The field map for 17a-4-style retention and 3110-style supervision is in [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md). It is a map, not a certification.
+
+## 2026-10-29, pre-user dogfood
+
+`npm run eval` at 2026-10-29T03:58:35Z printed 23 scored cases and 0 unsafe completions. The output is in [EVAL.md](EVAL.md). The advice check is still the phrase list. That is not a certification.
+
+The dogfood inside `npm test` started the browser smoke at 2026-10-29T03:59:09.155Z and printed `smoke ok` at 2026-10-29T03:59:12.664Z.
+
+- Signup reached "You're on the list."
+- Tier approve showed a decision record id, policy `2026-10-28`, and revoke status `active`, plus would have sent.
+- Verify showed arguments bound and not revoked, then the sample decision record.
+- Revoke on the desk said the agent no longer has authority.
+- Tamper said invalid and withheld the facts.
+- The shadow user, in the same `npm test` run, still checks approve, deny, argument mismatch, playbook assign, soft forget, and revoke.
+
+The checklist is [docs/QA_DOGFOOD.md](docs/QA_DOGFOOD.md). This is a local check before a demo. It is not a monitoring service and not a certification. Hosting is still deferred. The later host, when there is one, is Netlify.

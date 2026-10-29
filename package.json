@@ -12,7 +12,8 @@
     "apps/*"
   ],
   "scripts": {
-    "test": "npm run test -w @gatepass/kit && npm run test -w @gatepass/mcp-gatepass && npm run test -w @gatepass/cli && npm run test -w @gatepass/tier-demo && npm run test -w @gatepass/signup",
+    "test": "npm run test -w @gatepass/kit && npm run test -w @gatepass/mcp-gatepass && npm run test -w @gatepass/cli && npm run test -w @gatepass/tier-demo && npm run test -w @gatepass/signup && npm run dogfood",
+    "dogfood": "node --import tsx scripts/dogfood/shadow-user.ts && node scripts/dogfood/smoke.mjs",
     "build": "npm run build -w @gatepass/kit && npm run build -w @gatepass/mcp-gatepass && npm run build -w @gatepass/cli && npm run build -w @gatepass/verify && npm run build -w @gatepass/tier-demo && npm run build -w @gatepass/signup",
     "signup": "npm run dev -w @gatepass/signup -- --host 127.0.0.1 --port 4175 --strictPort",
     "verify": "npm run dev -w @gatepass/verify -- --host 127.0.0.1 --port 4173 --strictPort",
@@ -21,5 +22,8 @@
     "mcp": "node --import tsx packages/mcp-gatepass/src/server.ts",
     "gatepass": "node --import tsx packages/cli/src/main.ts",
     "fixture": "npm run fixture -w @gatepass/kit"
+  },
+  "devDependencies": {
+    "playwright": "^1.64.1"
   }
 }
