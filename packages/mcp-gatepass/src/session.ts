@@ -39,6 +39,55 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "assign_playbook",
+    description: "Seat another synthetic agent on the standing profile and playbook for this desk. Does not start a new policy.",
+    inputSchema: {
+      type: "object",
+      required: ["agentId"],
+      properties: {
+        agentId: { type: "string" },
+        playbookId: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_governance_profile",
+    description: "Return the standing profile for this desk: approvers, risk classes, retention, and default playbook. No search.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        agentId: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "search_decision_log",
+    description: "List active decisions for this namespace. Set includeForgotten true to keep the audit rows that were soft-forgotten.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        agentId: { type: "string" },
+        caseRef: { type: "string" },
+        includeForgotten: { type: "boolean" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "forget_decision",
+    description: "Hide one decision from active recall. The audit row stays. This does not delete evidence.",
+    inputSchema: {
+      type: "object",
+      required: ["decisionId"],
+      properties: {
+        decisionId: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
 ] as const;
 
 export function toolList() {
@@ -56,8 +105,15 @@ export async function callDemoTool(
   name: string,
   raw: Record<string, unknown>,
 ): Promise<{ isError: boolean; text: string }> {
+  if (typeof raw.namespaceId === "string" && raw.namespaceId !== gateway.namespace().id) {
+    return { isError: true, text: "Denied (namespace_mismatch)." };
+  }
   const agentId = typeof raw.agentId === "string" ? raw.agentId : DEMO_AGENT;
   const decision = raw.gatepassDecision === "approve" || raw.gatepassDecision === "deny" ? raw.gatepassDecision : undefined;
+  if (name === "assign_playbook") return assignPlaybook(gateway, raw);
+  if (name === "get_governance_profile") return profileText(gateway, raw);
+  if (name === "search_decision_log") return { isError: false, text: searchText(gateway, raw) };
+  if (name === "forget_decision") return forgetText(gateway, raw);
   const unattended = raw.unattended === true;
   const args = { ...raw };
   delete args.agentId;
@@ -112,6 +168,60 @@ export async function callDemoTool(
   }
 
   return { isError: true, text: "Unknown tool." };
+}
+
+function assignPlaybook(gateway: Gateway, raw: Record<string, unknown>): { isError: boolean; text: string } {
+  const agentId = typeof raw.agentId === "string" ? raw.agentId : "";
+  const playbookId = typeof raw.playbookId === "string" ? raw.playbookId : "pb_demo_bd_ops";
+  try {
+    const seated = gateway.assignPlaybook(agentId, playbookId);
+    return {
+      isError: false,
+      text: `Assigned ${seated.agentId} to ${seated.playbookName}. Profile ${seated.profileId}. Namespace ${seated.namespaceId}.`,
+    };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "denied";
+    return { isError: true, text: `Denied (${reason}).` };
+  }
+}
+
+function profileText(gateway: Gateway, raw: Record<string, unknown>): { isError: boolean; text: string } {
+  const profile = gateway.profile();
+  const agentId = typeof raw.agentId === "string" ? raw.agentId : "";
+  const seated = agentId ? gateway.assignments().some((row) => row.agentId === agentId) : true;
+  return {
+    isError: false,
+    text: `${JSON.stringify({ ...profile, agentId: agentId || null, seated })}\n`,
+  };
+}
+
+function searchText(gateway: Gateway, raw: Record<string, unknown>): string {
+  const rows = gateway.searchDecisions({
+    agentId: typeof raw.agentId === "string" ? raw.agentId : undefined,
+    caseRef: typeof raw.caseRef === "string" ? raw.caseRef : undefined,
+    recall: raw.includeForgotten === true ? "audit" : "active",
+  });
+  if (rows.length === 0) return `No active rows in ${gateway.namespace().id}.`;
+  return rows
+    .map((row) =>
+      [row.id, row.agentId, row.tool, row.caseRef, row.outcome, row.receiptId ?? "none", row.forgottenAt ? "forgotten" : "active"].join(" "),
+    )
+    .join("\n");
+}
+
+function forgetText(gateway: Gateway, raw: Record<string, unknown>): { isError: boolean; text: string } {
+  if (typeof raw.decisionId !== "string" || raw.decisionId.length === 0) {
+    return { isError: true, text: "Denied (decision_missing)." };
+  }
+  try {
+    const row = gateway.forgetDecision(raw.decisionId, DEMO_NOW);
+    return {
+      isError: false,
+      text: `Forgotten from active recall. Id ${row.id}. Audit kept. Namespace ${row.namespaceId}.`,
+    };
+  } catch {
+    return { isError: true, text: "Denied (decision_missing)." };
+  }
 }
 
 function render(result: InvokeResult): { isError: boolean; text: string } {

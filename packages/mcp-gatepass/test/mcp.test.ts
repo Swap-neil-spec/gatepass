@@ -3,11 +3,18 @@ import { test } from "node:test";
 import { dispatch, frame, takeFrame } from "../src/server.js";
 import { callDemoTool, createDemoSession, toolList } from "../src/session.js";
 
-test("the stub lists two gated tools", async () => {
+test("the stub lists the gated tools and the continuity tools", async () => {
   const names = toolList().map((tool) => tool.name);
-  assert.deepEqual(names, ["draft_status_update", "close_case"]);
+  assert.deepEqual(names, [
+    "draft_status_update",
+    "close_case",
+    "assign_playbook",
+    "get_governance_profile",
+    "search_decision_log",
+    "forget_decision",
+  ]);
   const listed = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/list" }, createDemoSession());
-  assert.equal((listed?.result as { tools: unknown[] }).tools.length, 2);
+  assert.equal((listed?.result as { tools: unknown[] }).tools.length, 6);
 });
 
 test("a draft is recorded and a close waits for a person", async () => {
@@ -54,6 +61,41 @@ test("an unassigned agent and a revoked agent do not run the tool", async () => 
   });
   assert.equal(revoked.isError, true);
   assert.match(revoked.text, /agent_revoked/);
+});
+
+test("profile assign, search, and soft forget stay in one namespace", async () => {
+  const gateway = createDemoSession();
+  const profile = await callDemoTool(gateway, "get_governance_profile", { agentId: "drafter-02" });
+  assert.match(profile.text, /gp_ns_demo_bd/);
+  assert.match(profile.text, /"seated":true/);
+  const assigned = await callDemoTool(gateway, "assign_playbook", { agentId: "drafter-03", playbookId: "pb_demo_bd_ops" });
+  assert.equal(assigned.isError, false);
+  assert.match(assigned.text, /Profile gp_ns_demo_bd/);
+  const drafted = await callDemoTool(gateway, "draft_status_update", {
+    agentId: "drafter-03",
+    caseRef: "ACAT-1182",
+    body: "still at the prior firm",
+  });
+  assert.equal(drafted.isError, false);
+  const listed = await callDemoTool(gateway, "search_decision_log", { agentId: "drafter-03", caseRef: "ACAT-1182" });
+  const id = listed.text.split(" ")[0] ?? "";
+  assert.match(id, /^dl_/);
+  const forgotten = await callDemoTool(gateway, "forget_decision", { decisionId: id });
+  assert.match(forgotten.text, /Audit kept/);
+  const active = await callDemoTool(gateway, "search_decision_log", { agentId: "drafter-03", caseRef: "ACAT-1182" });
+  assert.equal(active.text.includes(id), false);
+  const audit = await callDemoTool(gateway, "search_decision_log", {
+    agentId: "drafter-03",
+    caseRef: "ACAT-1182",
+    includeForgotten: true,
+  });
+  assert.match(audit.text, new RegExp(id));
+  const crossed = await callDemoTool(gateway, "draft_status_update", {
+    namespaceId: "ns_desk_b",
+    caseRef: "ACAT-1182",
+    body: "still at the prior firm",
+  });
+  assert.match(crossed.text, /namespace_mismatch/);
 });
 
 test("tools/call and a content-length frame round trip", async () => {
