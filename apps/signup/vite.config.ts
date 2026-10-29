@@ -1,10 +1,8 @@
 import { fileURLToPath } from "node:url";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { defineConfig, type ViteDevServer } from "vite";
-import { isEmail, normalizeRole } from "./src/email.js";
-import { addSignup, allowRequest } from "./server/store.js";
+import { handleWaitlist } from "./server/handle.js";
 
-const hits = new Map<string, number[]>();
 const file = fileURLToPath(new URL("./data/waitlist.jsonl", import.meta.url));
 
 export default defineConfig({
@@ -32,36 +30,23 @@ export default defineConfig({
 });
 
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  if (req.method !== "POST") {
-    send(res, 405, { error: "Use POST." });
-    return;
-  }
-  const ip = req.socket.remoteAddress ?? "local";
-  if (!allowRequest(ip, Date.now(), hits)) {
-    send(res, 429, { error: "Too many attempts. Wait a minute." });
-    return;
-  }
-  let raw = "";
-  try {
-    raw = await readBody(req);
-  } catch {
-    send(res, 400, { error: "Enter a valid email." });
-    return;
-  }
   let body: unknown = {};
-  try {
-    body = JSON.parse(raw) as unknown;
-  } catch {
-    body = {};
+  if (req.method === "POST") {
+    try {
+      const raw = await readBody(req);
+      body = raw ? (JSON.parse(raw) as unknown) : {};
+    } catch {
+      body = {};
+    }
   }
-  const record = body && typeof body === "object" ? (body as { email?: unknown; role?: unknown }) : {};
-  const email = typeof record.email === "string" ? record.email : "";
-  if (!isEmail(email)) {
-    send(res, 400, { error: "Enter a valid email." });
-    return;
-  }
-  addSignup(file, email, normalizeRole(record.role), new Date().toISOString());
-  send(res, 200, { ok: true });
+  const result = await handleWaitlist({
+    method: req.method,
+    ip: req.socket.remoteAddress ?? "local",
+    body,
+    env: process.env,
+    file,
+  });
+  send(res, result.status, result.body);
 }
 
 function readBody(req: IncomingMessage): Promise<string> {

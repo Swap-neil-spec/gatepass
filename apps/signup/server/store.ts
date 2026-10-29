@@ -28,6 +28,72 @@ export function allowRequest(
   return true;
 }
 
+const memory = new Set<string>();
+
+export type Retention = "kept" | "demo";
+
+export function retentionMode(env: NodeJS.ProcessEnv): "file" | "neon" | "demo" | "unconfigured" {
+  const onHost = env.VERCEL === "1";
+  if (env.WAITLIST_STORE === "neon") {
+    return env.DATABASE_URL ? "neon" : "unconfigured";
+  }
+  if (onHost) return "demo";
+  return "file";
+}
+
+export async function remember(input: {
+  email: string;
+  role: unknown;
+  at: string;
+  file: string;
+  env: NodeJS.ProcessEnv;
+  memoryStore?: Set<string>;
+}): Promise<{ status: "added" | "duplicate" | "invalid" | "unconfigured"; retention: Retention }> {
+  const mode = retentionMode(input.env);
+  if (mode === "unconfigured") return { status: "unconfigured", retention: "demo" };
+  if (mode === "neon") {
+    const status = await rememberNeon(input.env.DATABASE_URL ?? "", input.email, input.role, input.at);
+    return { status, retention: "kept" };
+  }
+  if (mode === "demo") {
+    const bucket = input.memoryStore ?? memory;
+    const status = rememberMemory(bucket, input.email, input.role);
+    return { status, retention: "demo" };
+  }
+  return { status: addSignup(input.file, input.email, input.role, input.at), retention: "kept" };
+}
+
+function rememberMemory(bucket: Set<string>, email: string, role: unknown): "added" | "duplicate" | "invalid" {
+  const normalized = email.trim().toLowerCase();
+  if (!isEmail(normalized)) return "invalid";
+  void role;
+  if (bucket.has(normalized)) return "duplicate";
+  bucket.add(normalized);
+  return "added";
+}
+
+async function rememberNeon(
+  databaseUrl: string,
+  email: string,
+  role: unknown,
+  at: string,
+): Promise<"added" | "duplicate" | "invalid"> {
+  const normalized = email.trim().toLowerCase();
+  if (!isEmail(normalized)) return "invalid";
+  const { neon } = await import("@neondatabase/serverless");
+  const sql = neon(databaseUrl);
+  await sql`CREATE TABLE IF NOT EXISTS gatepass_waitlist (
+    email text PRIMARY KEY,
+    role text,
+    created_at timestamptz NOT NULL
+  )`;
+  const rows = await sql`INSERT INTO gatepass_waitlist (email, role, created_at)
+    VALUES (${normalized}, ${normalizeRole(role)}, ${at})
+    ON CONFLICT (email) DO NOTHING
+    RETURNING email`;
+  return rows.length === 0 ? "duplicate" : "added";
+}
+
 export function addSignup(file: string, email: string, role: unknown, at: string): "added" | "duplicate" | "invalid" {
   const normalized = email.trim().toLowerCase();
   if (!isEmail(normalized)) return "invalid";

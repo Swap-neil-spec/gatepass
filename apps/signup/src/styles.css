@@ -1,3 +1,12 @@
+.demo-banner {
+  margin: 0 0 var(--s-3);
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--pending-bg);
+  color: var(--pending);
+  font-size: 14px;
+}
+
 .page {
   width: min(1040px, calc(100% - 48px));
   margin: 0 auto;

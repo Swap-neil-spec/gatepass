@@ -14,12 +14,13 @@ function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: str
   return null;
 }
 
-const state: { role: Role | null; email: string; error: string; done: boolean; saving: boolean } = {
+const state: { role: Role | null; email: string; error: string; done: boolean; saving: boolean; demo: boolean } = {
   role: null,
   email: "",
   error: "",
   done: false,
   saving: false,
+  demo: import.meta.env.GATEPASS_WAITLIST_BANNER === "demo",
 };
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -33,7 +34,7 @@ function render(): void {
       h("div", "brand", [h("span", "mark", ["GP"]), h("span", "brand-name", ["GatePass"])]),
       h("a", "btn btn-ghost", ["Request access"], { href: "#access" }),
     ]),
-    h("main", "page", [hero(), proof(), paths(), kit(), foot()]),
+    h("main", "page", [banner(), hero(), proof(), paths(), kit(), foot()]),
   );
 }
 
@@ -125,12 +126,23 @@ function success(): HTMLElement {
     [
       h("p", "kicker", ["Early access"]),
       h("h2", "", ["You're on the list."]),
-      h("p", "", ["This address is kept for early access only. No newsletter."]),
+      h("p", "", [
+        state.demo
+          ? "Demo mode. This host does not keep the address after it restarts."
+          : "This address is kept for early access only. No newsletter.",
+      ]),
       verifyAction(),
       h("p", "next", ["Then choose Tampered. A broken signature hides the facts."]),
     ],
     { id: "access", role: "status" },
   );
+}
+
+function banner(): HTMLElement {
+  if (!state.demo || state.done) return h("div", "");
+  return h("p", "demo-banner", [
+    "Demo mode. Addresses on this host are not kept after the server restarts.",
+  ]);
 }
 
 function proof(): HTMLElement {
@@ -214,7 +226,7 @@ async function save(email: string): Promise<void> {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, role: state.role }),
     });
-    const payload = (await response.json()) as { error?: string };
+    const payload = (await response.json()) as { error?: string; retention?: string };
     state.saving = false;
     if (!response.ok) {
       state.error = payload.error || "Enter a valid email.";
@@ -223,6 +235,7 @@ async function save(email: string): Promise<void> {
       return;
     }
     state.error = "";
+    state.demo = state.demo || payload.retention === "demo";
     state.done = true;
     render();
   } catch {
