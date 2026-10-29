@@ -116,3 +116,9 @@ The checklist is [docs/QA_DOGFOOD.md](docs/QA_DOGFOOD.md). This is a local check
 The smoke inside `npm test` started at 2026-10-29T04:00:49.850Z and printed `smoke ok` at 2026-10-29T04:00:53.892Z.
 
 It took the Decision Record the Tier desk signed on approve, ran `gatepass verify` on that file, and got revoke status active. A one-field edit of the same file came back Invalid. Paste of the original file on the verify page said the arguments are bound and showed that record id.
+
+## 2026-10-29, evidence and deploy prep
+
+The dated claims above are indexed in [docs/EVIDENCE.md](docs/EVIDENCE.md). Every row is synthetic. None is a live firm or a public URL.
+
+`npm run build -w @gatepass/signup` and `npm run build -w @gatepass/verify` both completed on this machine by 2026-10-29T04:02:51Z. Those are the commands in `apps/signup/vercel.json` and `apps/verify/vercel.json`. No Vercel account was connected, and no project was created. [docs/DEPLOY.md](docs/DEPLOY.md) is the step list for when an account exists.

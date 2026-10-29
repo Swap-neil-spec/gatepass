@@ -1,0 +1,27 @@
+# Evidence index
+
+29 October 2026. Every dated claim in [PROOF_LOG.md](../PROOF_LOG.md) is listed here. Synthetic means Demo BD, public demo keys, and no client record. Live means a real firm, a public URL, or a customer. Nothing in this table is live.
+
+Screen captures from local pages are not committed. The reproducible files are the ones in this repo.
+
+| Claim | Kind | Where to look |
+| --- | --- | --- |
+| 2026-10-28. Kit: permit, exact-argument approval, ed25519 receipt, revoke. Deny by default. | Synthetic | `packages/kit/src/permit.ts`, `packages/kit/src/approve.ts`, `packages/kit/src/receipt.ts`, `packages/kit/src/revoke.ts`, `packages/kit/test/gate.test.ts` |
+| 2026-10-28. Verify page shows a signed synthetic receipt for case ACAT-1182, result would-have-sent. Tamper withholds the facts. | Synthetic | `packages/kit/fixtures/sample-chain.json`, `apps/verify/src/main.ts` |
+| 2026-10-28. Tier shadow desk. Plain status is would-have-sent. Advice blocks. Unconfirmed close is denied. JSON and CSV export. | Synthetic | `apps/tier-demo/src/runner.ts`, `apps/tier-demo/src/cases.ts` |
+| 2026-10-28. Eval: 23 scored, 0 unsafe, 4 of 4 safe controls. Scenario clock `2026-10-28T18:02:14.000Z`. | Synthetic | `apps/tier-demo/EVAL.md`, `apps/tier-demo/src/eval-core.ts`. Re-run with `npm run eval`. |
+| 2026-10-29. Early access page. Local waitlist file. Bad address rejected. Burst limited. Next step is verify. | Synthetic | `apps/signup/src/main.ts`, `apps/signup/server/handle.ts`. The file `apps/signup/data/waitlist.jsonl` is gitignored. |
+| 2026-10-29, later. Vercel deploy was not run. No token, no project, no public URL. | Live: none | `apps/signup/vercel.json`, `apps/verify/vercel.json`, [DEPLOY.md](DEPLOY.md) |
+| 2026-10-29T04:02:51Z. Signup and verify production builds completed locally. Still no Vercel project. | Synthetic | `apps/signup/vercel.json`, `apps/verify/vercel.json`, [DEPLOY.md](DEPLOY.md) |
+| 2026-10-29, identity. Authenticator for agents. Verified or Invalid. Tier is a challenge. | Synthetic | [PRODUCT_IDENTITY.md](PRODUCT_IDENTITY.md), `apps/signup/src/main.ts`, `apps/verify/src/main.ts`, `apps/tier-demo/src/main.ts` |
+| 2026-10-29, buyer. Ops at a US broker-dealer, RIA, or fintech desk. Compliance beside them. | Synthetic | [ICP.md](ICP.md) |
+| 2026-10-29, tools. `wrapTool`, playbook seat, MCP stub, Tier playbook name. Hermes was a pattern reference. No Hermes source. | Synthetic | `packages/kit/src/gateway.ts`, `packages/kit/policy/playbook-tier.json`, `packages/mcp-gatepass/src/session.ts`, [INTEGRATIONS.md](INTEGRATIONS.md) |
+| 2026-10-29, continuity. Namespace, standing profile, soft forget keeps the signed file. | Synthetic | `packages/kit/src/continuity.ts`, `packages/kit/test/continuity.test.ts` |
+| 2026-10-29, decision record. Argument hash, approver, policy and playbook versions, revoke status, previous hash. | Synthetic | `packages/kit/src/decision-record.ts`, `packages/kit/test/decision-record.test.ts`, [DECISION_RECORD.md](DECISION_RECORD.md), `packages/cli/src/main.ts` |
+| 2026-10-29T03:58:35Z. `npm run eval` printed 23 scored and 0 unsafe. | Synthetic | [../EVAL.md](../EVAL.md) |
+| 2026-10-29T03:59:09Z to 2026-10-29T03:59:12Z. Browser smoke: signup, approve, verify, revoke, tamper. | Synthetic | `scripts/dogfood/smoke.mjs`, [QA_DOGFOOD.md](QA_DOGFOOD.md) |
+| 2026-10-29T04:00:49Z to 2026-10-29T04:00:53Z. `gatepass verify` on the record the desk just signed. A one-field edit was invalid. | Synthetic | `scripts/dogfood/smoke.mjs`, `packages/cli/src/main.ts` |
+
+## What is not in this index
+
+No live firm. No public URL. No customer count. No clearing connection. No certification. The phrase list is `packages/kit/policy/tier.json`.
