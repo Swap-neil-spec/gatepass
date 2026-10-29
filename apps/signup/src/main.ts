@@ -1,13 +1,14 @@
 import "../../../packages/ui/src/tokens.css";
 import "../../../packages/ui/src/components.css";
 import "./styles.css";
+import { isEmail, type Role } from "./email.js";
 
-type Role = "builder" | "operator" | "investor";
-
-const state: { role: Role | null; error: string; done: boolean } = {
+const state: { role: Role | null; email: string; error: string; done: boolean; saving: boolean } = {
   role: null,
+  email: "",
   error: "",
   done: false,
+  saving: false,
 };
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -44,6 +45,7 @@ function form(): HTMLFormElement {
     event.preventDefault();
     const data = new FormData(node);
     const email = String(data.get("email") ?? "").trim();
+    state.email = email;
     if (!isEmail(email)) {
       state.error = "Enter a valid email.";
       state.done = false;
@@ -52,8 +54,9 @@ function form(): HTMLFormElement {
       return;
     }
     state.error = "";
-    state.done = true;
+    state.saving = true;
     render();
+    void save(email);
   });
   return node;
 }
@@ -86,10 +89,12 @@ function emailRow(): HTMLElement {
     autocomplete: "email",
     placeholder: "you@firm.com",
     "aria-label": "Email",
+    value: state.email,
   });
   if (state.error) input.setAttribute("aria-invalid", "true");
   const submit = el("button", { type: "submit", class: "btn btn-primary" });
-  submit.textContent = "Request access";
+  submit.textContent = state.saving ? "Saving" : "Request access";
+  if (state.saving) submit.disabled = true;
   return h("div", "email-row", [input, submit]);
 }
 
@@ -126,9 +131,30 @@ function foot(): HTMLElement {
   ]);
 }
 
-export function isEmail(value: string): boolean {
-  if (value.length < 6 || value.length > 120) return false;
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+async function save(email: string): Promise<void> {
+  try {
+    const response = await fetch("/api/waitlist", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, role: state.role }),
+    });
+    const payload = (await response.json()) as { error?: string };
+    state.saving = false;
+    if (!response.ok) {
+      state.error = payload.error || "Enter a valid email.";
+      state.done = false;
+      render();
+      return;
+    }
+    state.error = "";
+    state.done = true;
+    render();
+  } catch {
+    state.saving = false;
+    state.error = "Could not save that just now.";
+    state.done = false;
+    render();
+  }
 }
 
 function h(

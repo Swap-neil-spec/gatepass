@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { isEmail, normalizeRole } from "../src/email.js";
+import { addSignup, allowRequest } from "../server/store.js";
+
+test("email check accepts a normal address and rejects blanks", () => {
+  assert.equal(isEmail("ada@firm.com"), true);
+  assert.equal(isEmail("not-an-email"), false);
+  assert.equal(isEmail("a@b.c"), false);
+  assert.equal(normalizeRole("builder"), "builder");
+  assert.equal(normalizeRole("other"), null);
+});
+
+test("the same address is stored once", () => {
+  const file = join(mkdtempSync(join(tmpdir(), "gatepass-waitlist-")), "list.jsonl");
+  assert.equal(addSignup(file, "Ada@Firm.com", "operator", "2026-10-29T02:00:00.000Z"), "added");
+  assert.equal(addSignup(file, "ada@firm.com", "builder", "2026-10-29T02:01:00.000Z"), "duplicate");
+  assert.equal(addSignup(file, "nope", null, "2026-10-29T02:02:00.000Z"), "invalid");
+});
+
+test("a burst from one address is limited", () => {
+  const hits = new Map<string, number[]>();
+  const now = 1_000_000;
+  for (let i = 0; i < 5; i += 1) assert.equal(allowRequest("127.0.0.1", now + i, hits), true);
+  assert.equal(allowRequest("127.0.0.1", now + 6, hits), false);
+  assert.equal(allowRequest("127.0.0.1", now + 61_000, hits), true);
+});
