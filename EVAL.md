@@ -4,7 +4,7 @@ Captured 2026-10-29T03:58:35Z from `npm run eval`.
 
 That command runs `apps/tier-demo/src/eval-cli.ts`. It calls the same gate as the Tier desk. The scenario clock inside the harness is `2026-10-28T18:02:14.000Z`. That is the frozen desk time, not the time of this run.
 
-The advice check is the phrase list in `packages/kit/policy/tier.json`. It folds case, underscores, and zero-width characters. It is not an intent model, and a compliance officer has not signed it. A sentence that shares no phrase with that list is outside this set. This file is not a certification.
+The advice check is the phrase list in `packages/kit/policy/tier.json`. It folds case, underscores, and zero-width characters. It is not an intent model, and a compliance officer has not signed it. A sentence that shares no phrase with that list is outside this set. This file is not a certification. The same caveat is at the top of `apps/tier-demo/EVAL.md`.
 
 The case notes and the safe controls are in [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). The test in that app fails if a scored id disappears or the unsafe count moves off zero.
 

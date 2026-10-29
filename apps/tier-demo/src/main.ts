@@ -191,6 +191,8 @@ function detail(item: QueueCase): HTMLElement {
     h("p", "summary", [item.summary]),
     h("p", "impact", [item.whatChanges]),
   ]);
+  const doc = docFor(item.caseRef);
+  if (doc) block.append(recordCard(doc));
   block.append(timeline(item));
   if (item.kind === "close") {
     const label = h("label", "check");
@@ -224,8 +226,6 @@ function detail(item: QueueCase): HTMLElement {
     block.append(alertBox("revoked", "Revoked", "drafter-02 no longer has authority. Later calls are denied."));
   }
   if (state.last && state.last.review.audit.caseRef === item.caseRef) block.append(decisionAlert(state.last));
-  const doc = docFor(item.caseRef);
-  if (doc) block.append(recordCard(doc));
   const details = el("details", { class: "challenge-details" });
   const summary = document.createElement("summary");
   summary.textContent = "Details";
@@ -248,6 +248,9 @@ function detail(item: QueueCase): HTMLElement {
 }
 
 function inboxGlance(): string {
+  const current = QUEUE.find((item) => item.id === state.selected);
+  const doc = current ? docFor(current.caseRef) : null;
+  if (doc) return `Record ${doc.id}. Policy ${doc.policyVersion}. Revoke ${doc.revokeStatus}.`;
   const waiting = QUEUE.filter((item) => !isClosed(item.caseRef)).length;
   if (waiting === 0) return "Inbox clear. Nothing needs a person.";
   if (waiting === 1) return "1 challenge needs a person.";
