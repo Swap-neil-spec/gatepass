@@ -1,0 +1,20 @@
+{
+  "name": "@gatepass/mcp-gatepass",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "A small MCP stub that gates two synthetic desk tools through GatePass.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "start": "node --import tsx src/server.ts",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@gatepass/kit": "*"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}
