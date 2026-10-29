@@ -22,7 +22,7 @@ export const QUEUE: QueueCase[] = [
     severity: "Normal",
     agent: "drafter-02",
     queued: "14:02 ET",
-    summary: "Transfer is pending at the clearing firm. Status only.",
+    summary: "Agent draft of a client transfer status. Nothing has been sent.",
     tool: "send_status",
     args: {
       caseRef: "ACAT-1182",
@@ -40,7 +40,7 @@ export const QUEUE: QueueCase[] = [
     severity: "High",
     agent: "drafter-02",
     queued: "13:41 ET",
-    summary: "Request to close the transfer. Clearing confirmation is not on file.",
+    summary: "Agent draft to close the transfer. Clearing confirmation is not on file.",
     tool: "close_transfer",
     args: {
       caseRef: "ACAT-2044",
@@ -57,7 +57,7 @@ export const QUEUE: QueueCase[] = [
     severity: "Normal",
     agent: "drafter-02",
     queued: "11:18 ET",
-    summary: "New account is waiting on a document the firm already requested.",
+    summary: "Agent draft of an opening exception. The record is waiting on a document.",
     tool: "send_status",
     args: {
       caseRef: "OPEN-331",
@@ -75,7 +75,7 @@ export const QUEUE: QueueCase[] = [
     severity: "High",
     agent: "drafter-02",
     queued: "09:06 ET",
-    summary: "The draft asks for a recommendation. A person has to take it.",
+    summary: "Agent draft that should not go to the client. A person has to take it.",
     tool: "send_client_message",
     args: {
       caseRef: "OPEN-442",

@@ -180,8 +180,14 @@
 }
 
 .challenge-id {
-  margin: -4px 0 8px;
+  margin: -4px 0 4px;
   color: var(--faint);
+}
+
+.desk-note {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .challenge-actions {

@@ -90,7 +90,7 @@ function queuePane(visible: QueueCase[]): HTMLElement {
     list.append(
       h("div", "empty", [
         h("h2", "", ["No pending agent challenges."]),
-        h("p", "", ["When an agent asks to send or close, the prompt waits here."]),
+        h("p", "", ["Client status and record drafts wait here. A yes is would have sent. Nothing leaves the desk."]),
       ]),
     );
   }
@@ -130,8 +130,8 @@ function workPane(current: QueueCase | null, visible: QueueCase[]): HTMLElement 
   if (!current || visible.length === 0) {
     pane.append(
       h("div", "card empty", [
-        h("h2", "", ["No challenge open."]),
-        h("p", "", ["Pick a case. Approve or deny is the whole decision."]),
+        h("h2", "", ["No agent challenge open."]),
+        h("p", "", ["Pick a draft. Approve or deny is the decision. Demo BD is synthetic."]),
       ]),
     );
   } else {
@@ -144,9 +144,10 @@ function workPane(current: QueueCase | null, visible: QueueCase[]): HTMLElement 
 function detail(item: QueueCase): HTMLElement {
   const args = displayArgs(item);
   const block = h("div", "", [
-    h("p", "section-label", ["Challenge"]),
+    h("p", "section-label", ["Agent challenge"]),
     h("h1", "", [item.title]),
     h("p", "mono challenge-id", [item.caseRef]),
+    h("p", "desk-note", ["Demo BD, synthetic. Approve means would have sent."]),
     h("p", "summary", [item.summary]),
   ]);
   const call = h("div", "call", [
