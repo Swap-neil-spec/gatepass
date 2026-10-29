@@ -139,7 +139,7 @@ export async function callDemoTool(
       decision,
       execute: () => ({ drafted: true }),
     });
-    return render(result);
+    return withDecision(gateway, result, render(result));
   }
 
   if (name === "close_case") {
@@ -164,7 +164,7 @@ export async function callDemoTool(
       decision,
       execute: () => ({ closed: false, shadow: true }),
     });
-    return render(result);
+    return withDecision(gateway, result, render(result));
   }
 
   return { isError: true, text: "Unknown tool." };
@@ -222,6 +222,16 @@ function forgetText(gateway: Gateway, raw: Record<string, unknown>): { isError: 
   } catch {
     return { isError: true, text: "Denied (decision_missing)." };
   }
+}
+
+function withDecision(
+  gateway: Gateway,
+  result: InvokeResult,
+  rendered: { isError: boolean; text: string },
+): { isError: boolean; text: string } {
+  const doc = result.receipt ? gateway.decisionDocs().find((row) => row.receiptId === result.receipt?.id) : undefined;
+  if (!doc) return rendered;
+  return { ...rendered, text: `${rendered.text}\n${JSON.stringify(doc)}` };
 }
 
 function render(result: InvokeResult): { isError: boolean; text: string } {

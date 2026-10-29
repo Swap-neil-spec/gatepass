@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { verifyDecisionRecord } from "@gatepass/kit";
 import { dispatch, frame, takeFrame } from "../src/server.js";
 import { callDemoTool, createDemoSession, toolList } from "../src/session.js";
 
@@ -26,6 +27,8 @@ test("a draft is recorded and a close waits for a person", async () => {
   assert.equal(draft.isError, false);
   assert.match(draft.text, /recorded/);
   assert.match(draft.text, /rc_gw_/);
+  const doc = JSON.parse(draft.text.slice(draft.text.indexOf("{"))) as unknown;
+  assert.equal(verifyDecisionRecord(doc).ok, true);
 
   const waiting = await callDemoTool(gateway, "close_case", {
     caseRef: "ACAT-1182",

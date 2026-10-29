@@ -1,6 +1,6 @@
-# GatePass MCP stub
+# GatePass MCP proxy
 
-A small stdio server. Two synthetic tools go through the same permit, approval, receipt, and revoke path as the kit. Four more tools carry the desk profile and the decision log. It does not speak to a counterparty, and it does not load another agent runtime.
+A small stdio proxy. A `tools/call` is denied unless the desk playbook allows it. A high-risk call returns a challenge and does not run. The same arguments with `gatepassDecision` set to `approve` bind those arguments, run the local callback, and append a signed Decision Record. Four more tools carry the desk profile and the decision log. The process does not speak to a counterparty, and it does not load another agent runtime.
 
 The desk firm stays the regulated entity. GatePass is the control plane and the evidence layer. This stub is not a broker-dealer and it is not legal advice. The keys are the public demo keys. Do not use them for a live firm.
 
@@ -17,6 +17,8 @@ npm run mcp
 The process reads MCP frames on stdin and writes frames on stdout. Notes go to stderr. The clock is frozen at the synthetic desk time so a receipt matches the demo window.
 
 On startup the stub assigns `drafter-02` to the playbook `Demo BD ops` inside namespace `ns_demo_bd`. `assign_playbook` seats another synthetic agent on that same standing profile. The namespace comes from the process, not from a tool argument.
+
+Point Claude, Cursor, or any other MCP client at this process. The client config below is the whole integration. There is no vendor login inside the proxy.
 
 ## Point a client at it
 
