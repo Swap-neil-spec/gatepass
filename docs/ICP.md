@@ -10,7 +10,7 @@ Compliance, or the CISO, co-owns the decision when an agent can send or write a 
 
 The job: an agent drafts a client update, a status, or a record change. A person needs an authenticator-style approve or deny, and a signed receipt, before anything goes out.
 
-The tool embeds through the kit or the MCP stub. The person keeps the authenticator. A playbook can move to a second agent without rewriting the policy. See [INTEGRATIONS.md](INTEGRATIONS.md).
+The tool embeds through the kit or the MCP stub. The person keeps the authenticator. A playbook and its standing profile can move to a second agent without rewriting the policy. Each desk is a namespace: one desk does not read another's log. See [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ## Not for
 

@@ -72,3 +72,15 @@ A tool call can now go through the same four steps.
 - Eval is unchanged: 23 scored, 0 unsafe.
 
 Hermes Agent was the pattern reference for a tool list, a person on a high-impact call, and a log that follows the next agent. No Hermes source is in this repo. The firm stays the regulated entity. Demo keys stay fixtures.
+
+## 2026-10-29, continuity
+
+A desk is now a namespace with a standing profile.
+
+- Agent drafter-02 drafts under `ns_demo_bd` and profile `gp_ns_demo_bd`. `assignPlaybook` seats drafter-03 on that same profile and the same playbook. The log keeps both decisions. A send from the second agent still waits for a person.
+- A second namespace, opened beside the first, has an empty log. A tool argument that names the other namespace is denied, and nothing is written into the other desk.
+- `forgetDecision` removes the row from active recall. `decisions({ recall: "audit" })` and the JSON export still contain it. A second forget does not erase the row.
+- The MCP stub adds `assign_playbook`, `get_governance_profile`, `search_decision_log`, and `forget_decision` next to the two gated tools.
+- Eval is unchanged: 23 scored, 0 unsafe.
+
+This is continuity for action governance. It is not a memory product. No Supermemory code, key, or partnership is in the repo. The kit still runs without a network call. That is not a compliance certification.

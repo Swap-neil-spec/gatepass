@@ -43,7 +43,7 @@ Tier is http://127.0.0.1:4174 .
 3. Try to close the unconfirmed ACAT. The gate denies it.
 4. Export the audit. Revoke the drafter, then try the status again.
 
-`npm run mcp` speaks two synthetic tools on stdin. The wiring is in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+`npm run mcp` speaks two synthetic tools, plus the desk profile and the decision log, on stdin. The wiring is in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
 `make install`, `make test`, and `make build` call the same three root commands.
 
