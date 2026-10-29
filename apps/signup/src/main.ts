@@ -3,6 +3,9 @@ import "../../../packages/ui/src/components.css";
 import "./styles.css";
 import { isEmail, type Role } from "./email.js";
 
+const VERIFY_URL = "http://127.0.0.1:4173";
+const TIER_URL = "http://127.0.0.1:4174";
+
 const state: { role: Role | null; email: string; error: string; done: boolean; saving: boolean } = {
   role: null,
   email: "",
@@ -22,7 +25,7 @@ function render(): void {
       h("div", "brand", [h("span", "mark", ["GP"]), h("span", "brand-name", ["GatePass"])]),
       h("a", "btn btn-ghost", ["Request access"], { href: "#access" }),
     ]),
-    h("main", "page", [hero(), proof(), foot()]),
+    h("main", "page", [hero(), proof(), paths(), kit(), foot()]),
   );
 }
 
@@ -40,7 +43,12 @@ function form(): HTMLFormElement {
   const node = document.createElement("form");
   node.className = "access";
   node.id = "access";
-  node.append(roles(), emailRow(), h("p", "field-error", [state.error], { role: "alert" }));
+  node.append(
+    roles(),
+    emailRow(),
+    h("p", "field-error", [state.error], { role: "alert" }),
+    h("p", "skip", [h("a", "", ["Look at a receipt first"], { href: VERIFY_URL })]),
+  );
   node.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(node);
@@ -106,6 +114,10 @@ function success(): HTMLElement {
       h("p", "kicker", ["Early access"]),
       h("h2", "", ["You're on the list."]),
       h("p", "", ["This address is kept for early access only. No newsletter."]),
+      h("div", "actions", [
+        h("a", "btn btn-primary", ["Check a signed receipt"], { href: VERIFY_URL }),
+      ]),
+      h("p", "next", ["Then choose Tampered. A broken signature hides the facts."]),
     ],
     { id: "access", role: "status" },
   );
@@ -117,6 +129,37 @@ function proof(): HTMLElement {
     fact("ed25519 receipts", "A counterparty can check a signature without an account."),
     fact("Shadow desk", "Approved status is logged as would-have-sent. Nothing is delivered."),
   ]);
+}
+
+function paths(): HTMLElement {
+  return h("section", "paths", [
+    pathCard("Verify a receipt", "Signed, then tampered. That is the first thing to see.", VERIFY_URL, "Open verify"),
+    pathCard("Run the kit", "Permit, approve, and a signed receipt in the library.", "#kit", "See the commands"),
+    pathCard("Open the Tier desk", "A shadow queue for ACAT status and opening exceptions.", TIER_URL, "Open Tier"),
+  ]);
+}
+
+function pathCard(title: string, body: string, href: string, label: string): HTMLElement {
+  return h("article", "card path", [
+    h("h2", "", [title]),
+    h("p", "", [body]),
+    h("a", "btn btn-secondary", [label], { href }),
+  ]);
+}
+
+function kit(): HTMLElement {
+  return h(
+    "section",
+    "kit",
+    [
+      h("p", "kicker", ["Builders"]),
+      h("h2", "", ["Run the kit"]),
+      h("p", "", ["From this repo. No key, no hosted account."]),
+      h("pre", "commands", ["npm install\nnpm test -w @gatepass/kit"]),
+      h("p", "", ["The longer note is packages/kit/README.md."]),
+    ],
+    { id: "kit" },
+  );
 }
 
 function fact(title: string, body: string): HTMLElement {
