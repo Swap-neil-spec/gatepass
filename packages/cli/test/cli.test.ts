@@ -3,7 +3,12 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { createRequire } from "node:module";
+import { buildSamePartyDecision } from "@gatepass/kit";
 import { run } from "../src/main.js";
+
+const require = createRequire(import.meta.url);
+const policy = require("@gatepass/kit/policy/tier.json") as unknown;
 
 test("sample writes a record the verify command accepts", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gatepass-"));
@@ -20,4 +25,21 @@ test("sample writes a record the verify command accepts", async () => {
   const tampered = join(dir, "tampered.json");
   writeFileSync(tampered, JSON.stringify(broken));
   assert.equal(await run(["verify", tampered]), 1);
+  const sameParty = join(dir, "same-party.json");
+  writeFileSync(sameParty, JSON.stringify(buildSamePartyDecision(policy)));
+  const lines: string[] = [];
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    lines.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    assert.equal(await run(["verify", sameParty]), 1);
+  } finally {
+    process.stdout.write = write;
+  }
+  const text = lines.join("");
+  assert.match(text, /Rejected/);
+  assert.match(text, /same_party/);
+  assert.match(text, /same party/);
 });

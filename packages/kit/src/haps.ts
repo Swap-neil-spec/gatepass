@@ -68,7 +68,7 @@ export function writeHapsFixture(record: DecisionRecordDoc, args: Record<string,
 export function readHapsFixture(
   value: unknown,
   options: { args?: Record<string, unknown> } = {},
-): { ok: boolean; experimental: true; gatepass: boolean; verdict: "valid" | "tampered" | "revoked" | "haps_only"; errors: string[]; record: DecisionRecordDoc | null } {
+): { ok: boolean; experimental: true; gatepass: boolean; verdict: "valid" | "tampered" | "revoked" | "rejected" | "haps_only"; errors: string[]; record: DecisionRecordDoc | null } {
   const claims = claimsOf(value);
   const embedded = embeddedRecord(value);
   if (!claims) {
@@ -85,6 +85,9 @@ export function readHapsFixture(
     };
   }
   const check: DecisionCheck = verifyDecisionRecord(embedded, { requireActive: false });
+  if (check.errors.includes("same_party")) {
+    return { ok: false, experimental: true, gatepass: true, verdict: "rejected", errors: check.errors, record: check.record };
+  }
   if (!check.record || !check.ok) {
     return { ok: false, experimental: true, gatepass: true, verdict: "tampered", errors: check.errors, record: check.record };
   }

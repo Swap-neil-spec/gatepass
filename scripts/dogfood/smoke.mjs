@@ -92,11 +92,36 @@ try {
   if (rejected.status === 0 || !rejected.stdout.includes("Invalid")) fail("a changed record still verified");
 
   await page.goto("http://127.0.0.1:4173", { waitUntil: "networkidle" });
+  const description = await page.locator('meta[name="description"]').getAttribute("content");
+  const og = await page.locator('meta[property="og:description"]').getAttribute("content");
+  if (!description?.includes("Rejected") || !description.includes("Not a certification")) {
+    fail(`verify description is missing the honest check: ${description}`);
+  }
+  if (!og?.includes("Not a certification")) fail(`og description is missing the limit: ${og}`);
+  if (`${description} ${og}`.toLowerCase().includes("compliant")) fail("verify meta claims compliance");
+  if ((await page.locator('meta[name="robots"]').count()) !== 0) fail("verify page still sets robots");
   await page.getByRole("tab", { name: "Paste" }).click();
   await page.locator("#payload").fill(raw);
   await page.getByRole("button", { name: "Check receipt" }).click();
   await page.locator("#glance-status", { hasText: "Verified. Arguments bound. Not revoked." }).waitFor({ timeout: 8000 });
   await text(page, recordId);
+
+  await page.getByRole("tab", { name: "Rejected" }).click();
+  await page.locator("#glance-status", { hasText: "Rejected. The requester and the approver are the same party." }).waitFor({ timeout: 8000 });
+  await text(page, "drafter-02");
+  await page.getByRole("button", { name: "Copy link" }).click();
+  const shared = await page.locator("#copy-link").getAttribute("data-share-url");
+  if (!shared?.includes("#gp=") || !shared.startsWith("http://127.0.0.1:4173/")) {
+    fail(`share link is not this origin with a record: ${shared}`);
+  }
+  await page.goto(shared, { waitUntil: "networkidle" });
+  await page.locator("#glance-status", { hasText: "Rejected. The requester and the approver are the same party." }).waitFor({ timeout: 8000 });
+  await page.locator(".glance-word", { hasText: "Rejected" }).waitFor();
+
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+  await page.getByRole("tab", { name: "Paste" }).click();
+  await page.locator("#payload-file").setInputFiles(file);
+  await page.locator("#glance-status", { hasText: "Verified. Arguments bound. Not revoked." }).waitFor({ timeout: 8000 });
 
   await page.goto("http://127.0.0.1:4174", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Revoke drafter-02" }).click();

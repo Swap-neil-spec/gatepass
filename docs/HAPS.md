@@ -21,6 +21,8 @@ npm run gatepass -- verify record.json --args args.json --haps-out /tmp/haps.jso
 npm run gatepass -- verify /tmp/haps.json --args args.json
 ```
 
+A Decision Record inside a fixture still takes the GatePass checks. If `approverId` equals `agentId`, the fixture is rejected. `modelVersion`, `promptHash`, and `outputHash` are fields on that Decision Record. They are designed to support recordkeeping. They are not HAPS claims, and this file is not conformance and not a certification.
+
 High-risk tools in the demo playbook refuse to run unless `presence` is `passkey_stub` or `webauthn_local`.
 
 `passkey_stub` is the checkbox. Software can set it. It is the default path.

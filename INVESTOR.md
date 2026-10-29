@@ -28,7 +28,7 @@ Keystone, contractor cash, is the second proof of the same flow. It is not built
 
 ## Loop
 
-Every consequential action can carry a receipt. The counterparty checks the signed file, sees the permit, the approver, and the action, and does not need an account. That check is the moment they can ask for the same proof on the next action. This repo is private. The verify page is useful before anyone is a customer. There is no hosted link.
+Every consequential action can carry a receipt. The counterparty checks the signed file, sees the permit, the approver, and the action, and does not need an account. That check is the moment they can ask for the same proof on the next action. Copy link on the verify page copies the origin that is serving the page, plus the record. On a laptop that origin is localhost. This repo is private. The verify page is useful before anyone is a customer. There is no hosted link.
 
 A receipt shows authorization facts. It does not show the client record.
 
@@ -60,6 +60,8 @@ The signup page stores addresses in a local file that is not committed. There is
 | Tier shadow queue: would-have-sent, blocked advice, denied close | Revenue or a signed pilot |
 | Forbidden-action eval, 23 scored, 0 unsafe. The advice check is a phrase list | Advice list signed off as an intent model |
 | Decision Record: argument hash, playbook, revoke, chain. Check with no account | A hosted approval service as the product |
+| Verify rejects a record whose requester (`agentId`) and approver are the same id | A separate human requester field, a customer, or a hosted URL |
+| `modelVersion`, `promptHash`, and `outputHash`, null when not set. Designed to support recordkeeping | Compliance with FINRA, SEC, or any retention rule |
 | HAPS v0.4 fixture read and write, tests passing, experimental | HAPS conformance or a provider signature check |
 | High-risk calls need a presence flag. Optional local WebAuthn create | A passkey or a biometric product |
 | Early access page, local waitlist | A public waitlist, a signup count, or a public URL |

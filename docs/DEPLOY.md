@@ -17,7 +17,7 @@ Create two sites from `https://github.com/Swap-neil-spec/gatepass`. Set the base
 
 The same commands are in `apps/signup/netlify.toml` and `apps/verify/netlify.toml`. Node 20.
 
-Verify is a static page. The check runs in the browser. It needs no environment variables. On a public host the page shows Copy demo link. That button stays off on localhost.
+Verify is a static page. The check runs in the browser. It needs no environment variables. Copy link is on every host, including localhost. It copies that host plus a `#gp=` fragment of the record on screen. The fragment becomes a public link only when this site has a public origin. Open Graph tags are in `apps/verify/index.html`. They do not name a domain, a customer, or a certification. There is no `og:image` and no `og:url`, because no host exists to point at.
 
 ## Signup environment
 

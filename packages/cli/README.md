@@ -12,3 +12,7 @@ From the repo root the same commands are `npm run gatepass -- sample --out /tmp/
 `verify --args args.json` checks that those arguments hash to the record. A mismatch prints Invalid and withholds the rest.
 
 A revoked record still has a valid signature. The line says `Revoke status revoked`.
+
+A record whose `approverId` equals `agentId` prints `Rejected` and `same_party`, and the command exits 1. The requester is the agent id. A matching signature does not make that approval valid.
+
+`modelVersion`, `promptHash`, and `outputHash` may be null. They are designed to support recordkeeping. They are not a certification.

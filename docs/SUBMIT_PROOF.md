@@ -2,7 +2,7 @@
 
 29 October 2026. Private repo walkthrough only. This is a checklist, not traction. There is no customer, no certification, no HAPS conformance, and no public URL.
 
-The freeze note is [SUBMIT_READY.md](SUBMIT_READY.md). Product surface stops there for the 2 November local proof.
+The note is [SUBMIT_READY.md](SUBMIT_READY.md). The 2 November local proof is still the paste. The verify page also rejects a same-party record. Nothing here is a public URL.
 
 HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. Sources: [HAPS](https://github.com/iProov/HAPS), [withHuman](https://withhuman.ai/blog/introducing-withhuman). The fixture in this repo is experimental. That sentence is not conformance.
 
@@ -12,8 +12,8 @@ The words to paste are in [INVESTOR.md](../INVESTOR.md). The same paragraph is i
 
 | What | Where | Limit |
 | --- | --- | --- |
-| Decision Record: argument hash, playbook, revoke, chain. Check with no account. | `packages/kit/src/decision-record.ts`, `packages/cli`, [DECISION_RECORD.md](DECISION_RECORD.md) | Synthetic demo key. Not a books-and-records program. |
-| Verify words Valid, Tampered, Revoked | `apps/verify`, stills in `docs/assets/`, [DEMO_60S.md](DEMO_60S.md) | Local pages. The built-in Tampered tab is an older receipt and says Invalid. |
+| Decision Record: argument hash, playbook, revoke, chain. Same-party reject. Optional model version and prompt/output hashes. Check with no account. | `packages/kit/src/decision-record.ts`, `packages/cli`, [DECISION_RECORD.md](DECISION_RECORD.md) | Synthetic demo key. Designed to support recordkeeping. Not a books-and-records program and not a certification. |
+| Verify words Valid, Tampered, Revoked, Rejected. Paste, drop, and Copy link. | `apps/verify`, stills in `docs/assets/`, [DEMO_60S.md](DEMO_60S.md) | Local pages. The stills and the 17-second clip do not show Rejected. The built-in Tampered tab is an older receipt and says Invalid. Copy link uses the current origin. No public URL. |
 | 17-second recording, started 2026-10-29T05:18:14.117Z | `docs/assets/demo-60s.mp4` | Checkbox path only. The localhost ceremony is not in the clip. |
 | MCP proxy for the synthetic tools | `packages/mcp-gatepass` | Not a hosted gateway. Namespace comes from the process. |
 | Eval: 23 scored, 0 unsafe | [EVAL.md](../EVAL.md), captured 2026-10-29T03:58:35Z | Phrase list in `packages/kit/policy/tier.json`. Not an intent model. |

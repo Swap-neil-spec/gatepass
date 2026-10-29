@@ -176,3 +176,13 @@ The local proof for 2 November is [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md). 
 ## 2026-10-29, positioning only
 
 The paste line is now: HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. The HAPS README says the protocol does not confer standing authority or scope. Sources are [HAPS](https://github.com/iProov/HAPS) and [withHuman](https://withhuman.ai/blog/introducing-withhuman). No product code changed. The fixture remains experimental. No site was created. No test was re-run for this note, because only the docs moved.
+
+## 2026-10-29, verify loop
+
+Neil asked for the public verify loop on this branch. Design-partner outreach stayed parked. No site was created.
+
+`gatepass verify` rejects a Decision Record whose `approverId` equals `agentId`. The requester is the agent id. The command prints `Rejected` and `same_party` and exits 1. A signature can still match. `modelVersion`, `promptHash`, and `outputHash` are on the record and null unless set. The wording is designed to support recordkeeping. It is not a certification. HAPS stays an experimental fixture. `passkey_stub` stays a checkbox.
+
+The verify page words are Valid, Tampered, Revoked, and Rejected. Paste and a JSON file drop need no account. Copy link uses the current origin plus `#gp=`. On this run that origin was localhost. Open Graph tags do not name a domain or a customer.
+
+The smoke inside `npm test` started at 2026-10-29T19:35:19.426Z and printed `smoke ok` at 2026-10-29T19:35:28.790Z. It checked Valid, Rejected, the copied localhost link, a JSON file, Tampered, and Revoked. The 17-second clip in `docs/assets/demo-60s.mp4` does not show Rejected. No site was created.

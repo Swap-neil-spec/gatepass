@@ -4,6 +4,7 @@ import "./styles.css";
 import tierPolicy from "../../../packages/kit/policy/tier.json";
 import {
   buildSampleChain,
+  buildSamePartyDecision,
   demoPrivateKey,
   issueDecisionRecord,
   readHapsFixture,
@@ -15,6 +16,7 @@ import {
   type Receipt,
   type VerificationView,
 } from "@gatepass/kit";
+import { payloadFromHash, shareUrl } from "./share.js";
 
 const sample = buildSampleChain(tierPolicy);
 const tampered = tamperChain();
@@ -30,8 +32,9 @@ const sampleDecision = issueDecisionRecord({
   prevHash: null,
   auditorPrivateKey: demoPrivateKey("auditor"),
 });
+const sameParty = buildSamePartyDecision(tierPolicy);
 
-type Mode = "sample" | "tampered" | "decision" | "paste";
+type Mode = "sample" | "tampered" | "decision" | "rejected" | "paste";
 
 const state: {
   mode: Mode;
@@ -56,14 +59,18 @@ const state: {
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app root");
 
+loadShared();
 const shell = document.createElement("div");
 shell.append(topbar(), stage());
 app.replaceChildren(shell);
 renderPanel();
+watchDrops();
 
 function topbar(): HTMLElement {
   const right = h("div", "top-actions", [h("span", "pill pill-pending", ["Synthetic"])]);
-  if (isHosted()) right.append(copyDemoLink());
+  right.append(copyLinkButton());
+  const share = shareButton();
+  if (share) right.append(share);
   return h("header", "topbar", [
     h("div", "brand", [
       h("span", "mark", ["GP"]),
@@ -76,25 +83,67 @@ function topbar(): HTMLElement {
   ]);
 }
 
-function isHosted(): boolean {
-  return location.hostname !== "localhost" && location.hostname !== "127.0.0.1" && location.hostname !== "";
-}
-
-function copyDemoLink(): HTMLButtonElement {
-  const button = el("button", { type: "button", class: "btn btn-ghost btn-sm" });
-  button.textContent = "Copy demo link";
+function copyLinkButton(): HTMLButtonElement {
+  const button = el("button", { type: "button", class: "btn btn-ghost btn-sm", id: "copy-link" });
+  button.textContent = "Copy link";
   button.addEventListener("click", () => {
-    void navigator.clipboard?.writeText(location.href);
-    toast("Link copied");
+    const url = shareUrl(location.origin, location.pathname, currentPayload());
+    button.dataset.shareUrl = url;
+    const attached = url.includes("#gp=");
+    const previous = button.textContent ?? "Copy link";
+    const show = (label: string) => {
+      button.textContent = label;
+      toast(label);
+      window.setTimeout(() => {
+        if (button.textContent === label) button.textContent = previous;
+      }, 2400);
+    };
+    const clipboard = navigator.clipboard;
+    if (!clipboard || typeof clipboard.writeText !== "function") {
+      show(attached ? "Link ready" : "Page link ready");
+      return;
+    }
+    show(attached ? "Link ready" : "Page link ready");
+    void clipboard.writeText(url).then(
+      () => show(attached ? "Copied" : "Page link copied"),
+      () => show(attached ? "Link ready" : "Page link ready"),
+    );
   });
   return button;
+}
+
+function shareButton(): HTMLButtonElement | null {
+  if (typeof navigator.share !== "function") return null;
+  const button = el("button", { type: "button", class: "btn btn-ghost btn-sm", id: "share-link" });
+  button.textContent = "Share";
+  button.addEventListener("click", () => {
+    const url = shareUrl(location.origin, location.pathname, currentPayload());
+    button.dataset.shareUrl = url;
+    void navigator.share({
+      title: "GatePass",
+      text: "Check this Decision Record. No account.",
+      url,
+    }).catch(() => {
+      /* The person dismissed the share sheet. */
+    });
+  });
+  return button;
+}
+
+function currentPayload(): string | null {
+  if (state.mode === "sample") return JSON.stringify({ chain: sample.chain, focusId: sample.focusId });
+  if (state.mode === "decision") return JSON.stringify(sampleDecision);
+  if (state.mode === "rejected") return JSON.stringify(sameParty);
+  if (state.mode === "tampered") return JSON.stringify(tampered);
+  if (state.mode === "paste" && state.submitted && state.paste.trim()) return state.paste.trim();
+  return null;
 }
 
 function stage(): HTMLElement {
   const node = h("main", "stage", [
     h("section", "hero", [
       h("h1", "", ["Check a receipt."]),
-      h("p", "lede", ["A signed yes you can open anywhere. No account."]),
+      h("p", "lede", ["A signed record you can open anywhere. No account. Not a certification."]),
       h("p", "status-glance", [verdictLine()], { id: "glance-status" }),
     ]),
   ]);
@@ -103,6 +152,7 @@ function stage(): HTMLElement {
     modeButton("Sample", "sample"),
     modeButton("Decision record", "decision"),
     modeButton("Tampered", "tampered"),
+    modeButton("Rejected", "rejected"),
     modeButton("Paste", "paste"),
   );
   node.append(modes, h("div", "", [], { id: "panel" }));
@@ -147,6 +197,14 @@ function selectMode(mode: Mode): void {
     renderPanel();
     return;
   }
+  if (mode === "rejected") {
+    state.view = null;
+    state.decision = verifyDecisionRecord(sameParty);
+    state.focusId = sameParty.id;
+    state.motion = "is-bad";
+    renderPanel();
+    return;
+  }
   if (state.submitted) inspect(state.paste.trim());
   else {
     state.view = null;
@@ -159,6 +217,9 @@ function selectMode(mode: Mode): void {
 function renderPanel(): void {
   const status = document.querySelector("#glance-status");
   if (status) status.textContent = verdictLine();
+  if (state.decision) document.title = `${verdictWord(state.decision)} · GatePass`;
+  else if (state.view?.tone === "rejected") document.title = "Invalid · GatePass";
+  else document.title = "GatePass · Check a Decision Record";
   const panel = document.querySelector("#panel");
   if (!panel) return;
   document.querySelectorAll<HTMLButtonElement>(".modes button").forEach((button) => {
@@ -189,13 +250,21 @@ function pasteForm(): HTMLElement {
   const label = h("label", "", ["Receipt or decision record"]);
   label.setAttribute("for", "payload");
   const area = el("textarea", { id: "payload", spellcheck: "false" });
+  area.placeholder = "Paste JSON, or drop a .json file. No account.";
   area.value = state.paste;
   area.addEventListener("input", () => {
     state.paste = area.value;
   });
+  const fileLabel = h("label", "file-pick", ["Choose a JSON file"]);
+  fileLabel.setAttribute("for", "payload-file");
+  const file = el("input", { id: "payload-file", type: "file", accept: "application/json,.json" });
+  file.addEventListener("change", () => {
+    const chosen = file.files?.[0];
+    if (chosen) takeFile(chosen);
+  });
   const submit = el("button", { type: "submit", class: "btn btn-primary" });
   submit.textContent = "Check receipt";
-  form.append(label, area, h("div", "paste-actions", [submit]));
+  form.append(label, area, h("div", "paste-actions", [fileLabel, file, submit]));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     state.submitted = true;
@@ -216,7 +285,7 @@ function pasteForm(): HTMLElement {
 function emptyPaste(): HTMLElement {
   return h("section", "card empty", [
     h("h2", "", ["Paste a receipt or a decision record."]),
-    h("p", "", ["The page reads authorization facts only. A message body does not belong in a receipt."]),
+    h("p", "", ["Or drop a JSON file. No account. The page reads authorization facts only. A message body does not belong in a receipt."]),
   ]);
 }
 
@@ -275,34 +344,31 @@ function decisionCard(check: DecisionCheck): HTMLElement {
   card.setAttribute("aria-live", "polite");
   const word = verdictWord(check);
   const bad = word !== "Valid";
-  if (!check.ok || !check.record) {
-    card.append(
-      h("div", `glance ${bad ? "glance-bad" : "glance-ok"}`, [
-        h("div", "glance-mark", [bad ? "×" : "✓"], { "aria-hidden": "true" }),
-        h("p", "glance-word", [word]),
-        h("p", "glance-note", [decisionWhy(check)]),
-      ]),
-    );
-    return card;
-  }
   const record = check.record;
+  const showFacts = Boolean(record) && (check.ok || check.errors.includes("same_party"));
   card.append(
-    h("div", `glance ${word === "Revoked" ? "glance-bad" : "glance-ok"}`, [
-      h("div", "glance-mark", [word === "Valid" ? "✓" : "×"], { "aria-hidden": "true" }),
+    h("div", `glance ${bad ? "glance-bad" : "glance-ok"}`, [
+      h("div", "glance-mark", [bad ? "×" : "✓"], { "aria-hidden": "true" }),
       h("p", "glance-word", [word]),
       h("p", "glance-note", [decisionWhy(check)]),
-      h("p", "receipt-id", [record.id]),
+      ...(showFacts && record ? [h("p", "receipt-id", [record.id])] : []),
     ]),
   );
+  if (!showFacts || !record) return card;
+  const approver = record.approverId
+    ? `${record.approverLabel ?? record.approverId} · ${record.approverId}`
+    : "Standing policy";
   const rows: Array<[string, string]> = [
     ["Case", record.caseRef],
     ["Action", record.tool],
     ["Result", record.result],
-    ["Approver", record.approverLabel ?? "Standing policy"],
+    ["Requester", record.agentId],
+    ["Approver", approver],
     ["Policy", `${record.policyId} ${record.policyVersion}`],
     ["Playbook", `${record.playbookId} ${record.playbookVersion}`],
     ["Revoke", record.revokeStatus],
     ["Chain", record.prevHash ? "Linked" : "First"],
+    ...recordkeepingRows(record),
   ];
   const list = h("dl", "fields");
   for (const [label, value] of rows) {
@@ -422,8 +488,9 @@ function verdictLine(): string {
   return "Checking the signature.";
 }
 
-function verdictWord(check: DecisionCheck): "Valid" | "Tampered" | "Revoked" | "HAPS only" {
+function verdictWord(check: DecisionCheck): "Valid" | "Tampered" | "Revoked" | "Rejected" | "HAPS only" {
   if (check.errors.includes("haps_only")) return "HAPS only";
+  if (check.errors.includes("same_party")) return "Rejected";
   if (check.record && (check.record.revokeStatus === "revoked" || check.record.result === "revoked") && check.ok) return "Revoked";
   if (!check.ok || !check.record) return "Tampered";
   return "Valid";
@@ -432,6 +499,10 @@ function verdictWord(check: DecisionCheck): "Valid" | "Tampered" | "Revoked" | "
 function decisionWhy(check: DecisionCheck): string {
   if (check.errors.includes("haps_only")) {
     return "HAPS shape recognized. No GatePass decision record. Permission, playbook, and revoke are not in this file.";
+  }
+  if (check.errors.includes("same_party")) {
+    const extra = check.errors.includes("args_mismatch") ? " The supplied arguments do not match the signed record." : "";
+    return `Rejected. The requester and the approver are the same party. A matching signature does not make that approval valid.${extra}`;
   }
   if (!check.ok || !check.record) {
     if (check.errors.includes("args_mismatch")) return "Tampered. The arguments do not match the signed record. Facts withheld.";
@@ -505,6 +576,62 @@ function formatEt(iso: string): string {
   }).format(new Date(iso));
 }
 
+function recordkeepingRows(record: DecisionRecordDoc): Array<[string, string]> {
+  const rows: Array<[string, string]> = [];
+  if (record.modelVersion) rows.push(["Model", record.modelVersion]);
+  if (record.promptHash) rows.push(["Prompt hash", shortHash(record.promptHash)]);
+  if (record.outputHash) rows.push(["Output hash", shortHash(record.outputHash)]);
+  if (rows.length === 0) {
+    rows.push(["Recordkeeping", "Model version and prompt/output hashes were not on this record."]);
+  }
+  return rows;
+}
+
+function loadShared(): void {
+  if (!location.hash.startsWith("#gp=")) return;
+  const text = payloadFromHash(location.hash);
+  state.mode = "paste";
+  state.paste = text ?? "";
+  state.submitted = true;
+  inspect((text ?? " ").trim() || " ");
+  state.focusId = undefined;
+  state.motion = state.decision ? (state.decision.ok ? "is-in" : "is-bad") : state.view?.tone === "rejected" ? "is-bad" : "is-in";
+}
+
+function watchDrops(): void {
+  document.addEventListener("dragover", (event) => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    document.querySelector(".paste")?.classList.add("is-drop");
+  });
+  document.addEventListener("dragleave", () => {
+    document.querySelector(".paste")?.classList.remove("is-drop");
+  });
+  document.addEventListener("drop", (event) => {
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
+    event.preventDefault();
+    document.querySelector(".paste")?.classList.remove("is-drop");
+    takeFile(file);
+  });
+}
+
+function takeFile(file: File): void {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = typeof reader.result === "string" ? reader.result : "";
+    state.mode = "paste";
+    state.paste = text;
+    state.submitted = true;
+    state.loading = false;
+    inspect(text.trim() || " ");
+    state.focusId = undefined;
+    state.motion = state.decision ? (state.decision.ok ? "is-in" : "is-bad") : state.view?.tone === "rejected" ? "is-bad" : "is-in";
+    renderPanel();
+  };
+  reader.readAsText(file);
+}
+
 function tamperChain(): unknown {
   const second = sample.chain[1];
   if (!second) return sample;
@@ -515,7 +642,7 @@ function toast(message: string): void {
   document.querySelector(".toast")?.remove();
   const node = h("div", "toast", [message], { role: "status" });
   document.body.append(node);
-  window.setTimeout(() => node.remove(), 1600);
+  window.setTimeout(() => node.remove(), 2400);
 }
 
 function h(tag: string, className: string, children: Array<Node | string> = [], attrs: Record<string, string> = {}): HTMLElement {

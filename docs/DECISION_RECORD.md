@@ -10,6 +10,7 @@ GatePass is still permit, approve, signed receipt, revoke. The Decision Record s
 | --- | --- |
 | `argsHash` | SHA-256 of the canonical arguments. A different argument does not match. |
 | `actionHash` | SHA-256 of firm, agent, permit, tool, and those arguments. |
+| `agentId` | The requester. This is the agent that asked for the call. There is no second requester field. |
 | `approverId`, `approverLabel` | The person who approved. Null when the call stood on policy. |
 | `policyId`, `policyVersion` | The policy file that was in force. Version is the date in that file. |
 | `playbookId`, `playbookVersion` | The playbook seated on the agent. |
@@ -19,12 +20,18 @@ GatePass is still permit, approve, signed receipt, revoke. The Decision Record s
 | `receiptId`, `receiptHash` | The signed receipt this record is about. |
 | `result` | `recorded`, `would_have_sent`, `would_have_closed`, `denied`, `escalated`, or `revoked`. |
 | `synthetic` | True when the demo auditor key signed it. A demo key is not a live firm key. |
+| `modelVersion` | The model version the firm recorded, or null. Designed to support recordkeeping. Not a certification. |
+| `promptHash`, `outputHash` | SHA-256 of a prompt or an output the firm chose to hash, or null. The words are not stored. Not a retention program. |
 
 `kind` is `gatepass.decision`. Extra fields fail the check. A changed byte fails the signature, and the verifier withholds the facts.
 
 ## Kit
 
-`issueDecisionRecord` signs one record from a receipt that already verifies. `verifyDecisionRecord` checks the signature. Pass `args` and a different object returns `args_mismatch`. Pass `namespaceId` and the wrong desk returns `namespace_mismatch`. Pass `requireActive` and a revoked record returns `revoked`.
+`issueDecisionRecord` signs one record from a receipt that already verifies. `verifyDecisionRecord` checks the signature, then the parties. Pass `args` and a different object returns `args_mismatch`. Pass `namespaceId` and the wrong desk returns `namespace_mismatch`. Pass `requireActive` and a revoked record returns `revoked`.
+
+If `approverId` is present and equal to `agentId`, the requester and the approver are the same party. The signature can still match. `verifyDecisionRecord` returns `same_party`, `ok: false`, and `callable: false`. `gatepass verify` prints `Rejected` and exits 1. A later edit that only changes the approver id breaks the signature, so that file is `Invalid`, not a repaired approval. Standing policy keeps `approverId` null and is not same-party.
+
+`modelVersion`, `promptHash`, and `outputHash` are null unless the issuer set them. They are designed to support recordkeeping. GatePass does not claim those rules are met, and a null field means the value was not on the record. A record that omits the keys fails the schema, the same way any other missing field does.
 
 `verifyDecisionChain` checks that each `prevHash` is the previous payload hash. `revokeDecisionRecord` appends a link with `revokeStatus: "revoked"` and does not delete the prior record.
 
@@ -39,7 +46,8 @@ These rows say which field a reviewer would look at. They are not a certificatio
 | Reviewer question | Field | Limit |
 | --- | --- | --- |
 | What exactly was approved? | `argsHash`, `actionHash` | The words of the draft are not stored. The hash is. |
-| Who supervised it? | `approverId`, `approverLabel` | Present only when a person decided. Standing policy has no person. |
+| Who supervised it? | `approverId`, `approverLabel` | Present only when a person decided. Standing policy has no person. The requester is `agentId`. The same id in both fields does not verify. |
+| Which model, and which prompt? | `modelVersion`, `promptHash`, `outputHash` | Designed to support recordkeeping. Null means not recorded. This is not a 17a-4 program. |
 | Which procedure was in force? | `policyVersion`, `playbookVersion` | The date in the JSON file. Not a filing. |
 | Can the file be silently replaced? | `prevHash`, signature | The chain breaks if a middle record changes. This repo does not provide WORM storage. |
 | Was authority withdrawn? | `revokeStatus` | A later link says revoked. The earlier signature remains. |

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { buildSamePartyDecision } from "../src/demo.js";
 import {
+  issueDecisionRecord,
   readApprovalRequest,
   revokeDecisionRecord,
   verifyDecisionChain,
@@ -9,6 +11,7 @@ import {
 } from "../src/decision-record.js";
 import { createGateway } from "../src/gateway.js";
 import { demoPrivateKey } from "../src/keys.js";
+import { readHapsFixture } from "../src/haps.js";
 import { NOW, loadPolicy } from "./helpers.js";
 
 const playbookJson = JSON.parse(readFileSync(new URL("../policy/playbook-tier.json", import.meta.url), "utf8")) as {
@@ -118,6 +121,107 @@ test("a decision record stays in its namespace, and soft forget keeps it", async
   assert.equal(gateway.decisions().some((entry) => entry.id === row.id), false);
   assert.equal(gateway.decisionDocs().some((entry) => entry.id === doc.id), true);
   assert.match(gateway.exportJson(), new RegExp(doc.id));
+});
+
+test("a decision record where the requester and the approver are the same party is rejected", () => {
+  const doc = buildSamePartyDecision(loadPolicy());
+  assert.equal(doc.agentId, "drafter-02");
+  assert.equal(doc.approverId, doc.agentId);
+  assert.equal(doc.synthetic, true);
+  const check = verifyDecisionRecord(doc);
+  assert.equal(check.ok, false);
+  assert.equal(check.callable, false);
+  assert.ok(check.record);
+  assert.ok(check.errors.includes("same_party"));
+  assert.equal(check.record?.payloadHash, doc.payloadHash);
+  const chain = verifyDecisionChain([doc]);
+  assert.equal(chain.ok, false);
+  assert.ok(chain.errors.includes("same_party"));
+  const distinct = verifyDecisionRecord({ ...doc, approverId: "ops_j_rivera" });
+  assert.equal(distinct.ok, false);
+  assert.equal(distinct.errors.includes("same_party"), false);
+  assert.ok(distinct.errors.includes("payload_hash_mismatch") || distinct.errors.includes("signature_mismatch"));
+});
+
+test("model version and prompt or output hashes are signed when present", async () => {
+  const gateway = desk();
+  const done = await gateway.invoke({
+    agentId: "drafter-02",
+    agentRole: "drafter",
+    tool: "draft_status",
+    args: draftArgs,
+    now: NOW,
+    execute: () => ({ drafted: true }),
+  });
+  const doc = gateway.decisionDocs().find((row) => row.receiptId === done.receipt?.id);
+  assert.ok(doc);
+  assert.ok(done.receipt);
+  assert.equal(doc.modelVersion, null);
+  assert.equal(doc.promptHash, null);
+  assert.equal(doc.outputHash, null);
+  assert.equal(verifyDecisionRecord(doc).ok, true);
+  const stripped = { ...doc } as Partial<typeof doc>;
+  delete stripped.modelVersion;
+  const missing = verifyDecisionRecord(stripped);
+  assert.equal(missing.ok, false);
+  assert.ok(missing.errors.includes("schema_invalid"));
+  const richer = issueDecisionRecord({
+    id: "dr_model_fields",
+    receipt: done.receipt,
+    namespaceId: doc.namespaceId,
+    profileId: doc.profileId,
+    playbookId: doc.playbookId,
+    playbookVersion: doc.playbookVersion,
+    policyId: doc.policyId,
+    policyVersion: doc.policyVersion,
+    prevHash: null,
+    auditorPrivateKey: demoPrivateKey("auditor"),
+    modelVersion: "vendor-model-2026.10",
+    promptHash: doc.argsHash,
+    outputHash: doc.actionHash,
+  });
+  const check = verifyDecisionRecord(richer);
+  assert.equal(check.ok, true);
+  assert.equal(richer.modelVersion, "vendor-model-2026.10");
+  assert.equal(richer.promptHash, doc.argsHash);
+  assert.equal(richer.outputHash, doc.actionHash);
+  const flipped = verifyDecisionRecord({ ...richer, modelVersion: "other-model-2026.11" });
+  assert.equal(flipped.ok, false);
+  assert.throws(
+    () =>
+      issueDecisionRecord({
+        id: "dr_model_bad",
+        receipt: done.receipt!,
+        namespaceId: doc.namespaceId,
+        profileId: doc.profileId,
+        playbookId: doc.playbookId,
+        playbookVersion: doc.playbookVersion,
+        policyId: doc.policyId,
+        policyVersion: doc.policyVersion,
+        prevHash: null,
+        auditorPrivateKey: demoPrivateKey("auditor"),
+        modelVersion: "not a model",
+      }),
+    /schema_invalid/,
+  );
+});
+
+test("a HAPS fixture that embeds a same-party record is rejected", () => {
+  const doc = buildSamePartyDecision(loadPolicy());
+  const read = readHapsFixture({
+    claims: {
+      intent_hash: "sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      presentation_hash: "sha256:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      aud: "did:web:firm_demo_bd",
+      jti: doc.id,
+      assurance: { method: "software.approver" },
+    },
+    decisionRecord: doc,
+  });
+  assert.equal(read.experimental, true);
+  assert.equal(read.ok, false);
+  assert.equal(read.verdict, "rejected");
+  assert.ok(read.errors.includes("same_party"));
 });
 
 test("an approval request is read as a challenge shape and nothing else", () => {

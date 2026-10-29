@@ -81,6 +81,12 @@ function verify(argv: string[]): number {
       process.stdout.write("HAPS shape recognized. No GatePass decision record. Permission, playbook, and revoke are not in this file.\n");
       return 0;
     }
+    if (read.errors.includes("same_party") || read.verdict === "rejected") {
+      process.stdout.write(
+        `Rejected. ${read.record?.id ?? "record"}. same_party. The requester and the approver are the same party. This record is not valid.\n`,
+      );
+      return 1;
+    }
     if (read.verdict === "revoked") {
       process.stdout.write(`Revoked. ${read.record?.id ?? "record"}. The HAPS claims are experimental. GatePass says this authority no longer stands.\n`);
       return requireActive ? 1 : 0;
@@ -109,6 +115,12 @@ function verify(argv: string[]): number {
 }
 
 function reportDoc(ok: boolean, errors: string[], record: DecisionRecordDoc | null): number {
+  if (errors.includes("same_party")) {
+    process.stdout.write(
+      `Rejected. ${record?.id ?? "record"}. same_party. The requester and the approver are the same party. This record is not valid.\n`,
+    );
+    return 1;
+  }
   if (!ok || !record) {
     process.stdout.write(`Invalid. ${errors.join(", ") || "rejected"}. Facts withheld.\n`);
     return 1;

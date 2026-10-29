@@ -27,6 +27,7 @@
 
 .modes {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin: var(--s-4) 0 var(--s-2);
   padding: 4px;
@@ -203,10 +204,42 @@
   resize: vertical;
 }
 
+.paste.is-drop textarea {
+  border-color: var(--ink);
+  background: #f7f4ee;
+}
+
 .paste-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-top: 12px;
+}
+
+.file-pick {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#payload-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .footnote {

@@ -28,8 +28,10 @@ Tier is http://127.0.0.1:4174 . Verify is http://127.0.0.1:4173 .
 2. Copy the JSON in that banner (`#decision-record-json`). On verify, choose Paste, paste it, and press Check receipt. The word is **Valid**. The line is `Verified. Arguments bound. Not revoked.`
 3. Change one field in that JSON, for example `result`, and check it again. The word is **Tampered**. The facts are withheld.
 4. Back on Tier, revoke drafter-02 and confirm. Paste the new record (`#latest-decision-record-json`). The word is **Revoked**.
+5. Choose **Rejected**. The word is **Rejected**. The requester and the approver are both `drafter-02`. The signature matches and the approval is still not valid.
+6. Press **Copy link**. The URL is this page's origin plus `#gp=` and the record. On localhost it stays localhost. There is no public URL.
 
-The built-in Tampered tab is an older receipt sample. It says Invalid. That file is not the Decision Record you just signed.
+The built-in Tampered tab is an older receipt sample. It says Invalid. That file is not the Decision Record you just signed. Paste and drop still need no account. Drop a `.json` file, or use **Choose a JSON file**.
 
 ## Optional CLI
 
@@ -51,9 +53,11 @@ npm run gatepass -- verify revoke.json --require-active
 
 That exits 1 and prints `revoked`. The signature can still be intact. The authority does not stand.
 
+A record where `approverId` equals `agentId` exits 1 and prints `Rejected` and `same_party`. The Rejected tab is that case. The signature can still match.
+
 ## Recording
 
-[demo-60s.mp4](assets/demo-60s.mp4) is the same local path, 17 seconds, captured from the browser at 2026-10-29T05:18:14.117Z. It shows the checkbox approve and record `dr_tier_0`, then Valid, then Tampered, then the desk revoke, then Revoked. Synthetic Demo BD. No hosted URL. The localhost ceremony is not in this clip. That shot is still the still below.
+[demo-60s.mp4](assets/demo-60s.mp4) is the same local path, 17 seconds, captured from the browser at 2026-10-29T05:18:14.117Z. It shows the checkbox approve and record `dr_tier_0`, then Valid, then Tampered, then the desk revoke, then Revoked. Synthetic Demo BD. No hosted URL. The localhost ceremony is not in this clip. That shot is still the still below. The clip does not show Rejected or Copy link. Those are on the page after the 29 October verify-loop slice. The stills below are the earlier minute.
 
 ## What the pages showed
 

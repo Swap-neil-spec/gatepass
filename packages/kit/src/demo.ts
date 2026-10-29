@@ -1,4 +1,5 @@
 import { issueApproval } from "./approve.js";
+import { issueDecisionRecord, type DecisionRecordDoc } from "./decision-record.js";
 import { issuePermit } from "./permit.js";
 import { issueReceipt } from "./receipt.js";
 import { parsePolicy } from "./policy.js";
@@ -7,6 +8,7 @@ import {
   DEMO_APPROVER_LABEL,
   demoApproverKeys,
   demoPrivateKey,
+  demoPublicKey,
 } from "./keys.js";
 import type { ActionCall, Permit, Policy, Receipt } from "./types.js";
 
@@ -96,6 +98,62 @@ export function buildSampleChain(policyInput: unknown): SampleChain {
   });
 
   return { label: "synthetic", focusId: SAMPLE_FOCUS_ID, chain: [readReceipt, sendReceipt] };
+}
+
+export function buildSamePartyDecision(policyInput: unknown): DecisionRecordDoc {
+  const policy = parsePolicy(policyInput);
+  const agentId = "drafter-02";
+  const permit = openPermit(policy, {
+    id: "pm_self_party",
+    agentId,
+    taskClass: "acat_status",
+    tools: ["send_status"],
+  });
+  const sendAction = action({
+    agentId,
+    agentRole: "drafter",
+    permitId: permit.id,
+    tool: "send_status",
+    args: { caseRef: SAMPLE_CASE, template: "pending_at_clearing" },
+  });
+  const approval = issueApproval({
+    id: "ap_self_party",
+    action: sendAction,
+    permit,
+    approverId: agentId,
+    approverLabel: "Drafter 02",
+    decision: "approve",
+    decidedAt: DECIDED_AT,
+    approvalWindowSeconds: policy.approvalWindowSeconds,
+    privateKey: demoPrivateKey("approver"),
+  });
+  const receipt = issueReceipt({
+    id: "gp_rc_selfparty",
+    policy,
+    action: sendAction,
+    permit,
+    approval,
+    approverKeys: { [agentId]: demoPublicKey("approver") },
+    now: SAMPLE_NOW,
+    result: "would_have_sent",
+    prevHash: null,
+    synthetic: true,
+    caseRef: SAMPLE_CASE,
+    auditorPrivateKey: demoPrivateKey("auditor"),
+  });
+  return issueDecisionRecord({
+    id: "dr_self_party",
+    receipt,
+    namespaceId: "ns_demo_bd",
+    profileId: "gp_ns_demo_bd",
+    playbookId: "pb_demo_bd_ops",
+    playbookVersion: "2026-10-29",
+    policyId: policy.id,
+    policyVersion: policy.version,
+    prevHash: null,
+    presence: "software",
+    auditorPrivateKey: demoPrivateKey("auditor"),
+  });
 }
 
 function openPermit(

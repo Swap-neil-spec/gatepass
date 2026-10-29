@@ -9,6 +9,7 @@ import {
   ISO_UTC,
   LABEL,
   LOWER_ID,
+  MODEL_REF,
   OPAQUE_ID,
   PUBLIC_KEY,
   SIGNATURE,
@@ -54,6 +55,9 @@ const KEYS = [
   "prevHash",
   "at",
   "synthetic",
+  "modelVersion",
+  "promptHash",
+  "outputHash",
   "alg",
   "publicKey",
   "payloadHash",
@@ -87,6 +91,9 @@ export interface DecisionRecordDoc {
   prevHash: string | null;
   at: string;
   synthetic: boolean;
+  modelVersion: string | null;
+  promptHash: string | null;
+  outputHash: string | null;
   alg: "ed25519";
   publicKey: string;
   payloadHash: string;
@@ -112,6 +119,9 @@ export function issueDecisionRecord(input: {
   prevHash: string | null;
   revokeStatus?: "active" | "revoked";
   presence?: DecisionRecordDoc["presence"];
+  modelVersion?: string | null;
+  promptHash?: string | null;
+  outputHash?: string | null;
   auditorPrivateKey: Uint8Array;
 }): DecisionRecordDoc {
   const view = verifyPayload(input.receipt);
@@ -142,6 +152,9 @@ export function issueDecisionRecord(input: {
     prevHash: input.prevHash,
     at: input.receipt.executedAt,
     synthetic: input.receipt.synthetic,
+    modelVersion: input.modelVersion ?? null,
+    promptHash: input.promptHash ?? null,
+    outputHash: input.outputHash ?? null,
     privateKey: input.auditorPrivateKey,
   });
 }
@@ -179,6 +192,9 @@ export function revokeDecisionRecord(input: {
     prevHash: prior.record.payloadHash,
     at: input.at,
     synthetic: prior.record.synthetic,
+    modelVersion: prior.record.modelVersion,
+    promptHash: prior.record.promptHash,
+    outputHash: prior.record.outputHash,
     privateKey: input.auditorPrivateKey,
   });
 }
@@ -208,6 +224,7 @@ export function verifyDecisionRecord(
     }
     if (argsHash !== record.argsHash || action !== record.actionHash) errors.push("args_mismatch");
   }
+  if (record.approverId !== null && record.approverId === record.agentId) errors.push("same_party");
   if (options.requireActive && record.revokeStatus !== "active") errors.push("revoked");
   const ok = errors.length === 0;
   return { ok, record: ok ? record : record, errors, callable: ok && record.revokeStatus === "active" && record.result !== "revoked" };
@@ -278,6 +295,9 @@ function signDoc(input: {
   prevHash: string | null;
   at: string;
   synthetic: boolean;
+  modelVersion: string | null;
+  promptHash: string | null;
+  outputHash: string | null;
   privateKey: Uint8Array;
 }): DecisionRecordDoc {
   const publicKey = publicKeyHex(input.privateKey);
@@ -309,6 +329,9 @@ function signDoc(input: {
     prevHash: input.prevHash,
     at: input.at,
     synthetic: input.synthetic,
+    modelVersion: input.modelVersion,
+    promptHash: input.promptHash,
+    outputHash: input.outputHash,
     alg: "ed25519" as const,
     publicKey,
   };
@@ -359,6 +382,10 @@ function parseDoc(value: unknown): { record: DecisionRecordDoc | null; errors: s
   }
   if (typeof value.at !== "string" || !ISO_UTC.test(value.at)) return { record: null, errors: ["schema_invalid"] };
   if (typeof value.synthetic !== "boolean") return { record: null, errors: ["schema_invalid"] };
+  if (!nullableModel(value.modelVersion)) return { record: null, errors: ["schema_invalid"] };
+  if (!nullableDigest(value.promptHash) || !nullableDigest(value.outputHash)) {
+    return { record: null, errors: ["schema_invalid"] };
+  }
   if (typeof value.publicKey !== "string" || !PUBLIC_KEY.test(value.publicKey)) return { record: null, errors: ["schema_invalid"] };
   if (typeof value.payloadHash !== "string" || !DIGEST.test(value.payloadHash)) return { record: null, errors: ["schema_invalid"] };
   if (typeof value.signature !== "string" || !SIGNATURE.test(value.signature)) return { record: null, errors: ["schema_invalid"] };
@@ -388,4 +415,12 @@ function nullableId(value: unknown): boolean {
 
 function nullableLabel(value: unknown): boolean {
   return value === null || (typeof value === "string" && LABEL.test(value));
+}
+
+function nullableModel(value: unknown): boolean {
+  return value === null || (typeof value === "string" && MODEL_REF.test(value));
+}
+
+function nullableDigest(value: unknown): boolean {
+  return value === null || (typeof value === "string" && DIGEST.test(value));
 }
