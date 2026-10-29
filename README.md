@@ -43,7 +43,14 @@ Tier is http://127.0.0.1:4174 .
 3. Try to close the unconfirmed ACAT. The gate denies it.
 4. Export the audit. Revoke the drafter, then try the status again.
 
-`npm run mcp` speaks two synthetic tools, plus the desk profile and the decision log, on stdin. The wiring is in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+`npm run mcp` is the tool proxy. A completed call appends a Decision Record. Check one with no account:
+
+```bash
+npm run gatepass -- sample --out /tmp/gatepass-decision.json
+npm run gatepass -- verify /tmp/gatepass-decision.json
+```
+
+The format is in [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md). The proxy wiring is in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
 `make install`, `make test`, and `make build` call the same three root commands.
 
@@ -59,7 +66,8 @@ Until that exists, the pages to show are still local: signup on port 4175, verif
 | --- | --- |
 | [apps/signup](apps/signup) | Early access page, port 4175 |
 | [packages/kit](packages/kit/README.md) | Permit, approve, receipt, revoke, tool gateway |
-| [packages/mcp-gatepass](packages/mcp-gatepass/README.md) | Stdio stub for two synthetic tools |
+| [packages/mcp-gatepass](packages/mcp-gatepass/README.md) | MCP proxy for two synthetic tools |
+| [packages/cli](packages/cli/README.md) | `gatepass verify` with no account |
 | [apps/verify](apps/verify) | Check a receipt, no account, port 4173 |
 | [apps/tier-demo](apps/tier-demo) | Synthetic approval queue, port 4174 |
 
@@ -78,6 +86,7 @@ The name GatePass is also used by visitor products. I have not claimed a tradema
 - [docs/PRODUCT_IDENTITY.md](docs/PRODUCT_IDENTITY.md)
 - [docs/ICP.md](docs/ICP.md)
 - [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
+- [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md)
 - [INVESTOR.md](INVESTOR.md)
 - [PROOF_LOG.md](PROOF_LOG.md)
 - [INVESTOR_LOOP.md](INVESTOR_LOOP.md)

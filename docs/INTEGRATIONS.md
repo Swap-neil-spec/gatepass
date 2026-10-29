@@ -68,3 +68,7 @@ What we take, in GatePass words:
 What we do not take: a memory graph, dreaming, retrieval over chat, or a filesystem of memories. Later, a firm could point a separate memory service at agent chat while GatePass keeps action governance. That memory service would be optional, and it would not approve a tool call.
 
 The patterns are the ones used by continuity systems such as namespaces, profiles, and an audited forget. The regulated entity remains the customer firm.
+
+## Decision Record
+
+A gated call now also emits a signed Decision Record: argument hash, approver, policy version, playbook version, revoke status, and the previous record's hash. The spec is [DECISION_RECORD.md](DECISION_RECORD.md). `gatepass verify` checks the file with no account. The MCP proxy appends that JSON to a completed `tools/call`. Paste accepts the same file on the verify page.

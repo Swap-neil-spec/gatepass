@@ -84,3 +84,14 @@ A desk is now a namespace with a standing profile.
 - Eval is unchanged: 23 scored, 0 unsafe.
 
 This is continuity for action governance. It is not a memory product. No Supermemory code, key, or partnership is in the repo. The kit still runs without a network call. That is not a compliance certification.
+
+## 2026-10-29, decision record
+
+A gated call now leaves a portable signed file.
+
+- `issueDecisionRecord` signs the argument hash, the approver, the policy and playbook versions, the revoke status, and the previous record's hash. A different argument fails verify. A revoke link stays on the chain and blocks `requireActive`. Soft forget keeps the signed file in the export.
+- `npm run mcp` appends that JSON to a completed tool call. The process is the proxy: deny by default, challenge, then the same arguments with an approval.
+- `npm run gatepass -- verify <file>` checks a record or an older receipt with no account. The verify page has a Decision record tab. Tier shows the record after Approve and exports the id.
+- Eval is unchanged: 23 scored, 0 unsafe.
+
+Permit, withHuman, and Celigo are the names people reach for when they want an approval step. The portable signed record is the file a counterparty can check without an account on the vendor. I have not audited their products, and this is not a partnership. The field map for 17a-4-style retention and 3110-style supervision is in [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md). It is a map, not a certification.
