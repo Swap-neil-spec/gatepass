@@ -1,0 +1,290 @@
+@import "@fontsource/inter/700.css";
+
+/* Record of Trust. Swap this file only if a later schema replaces these values. */
+:root {
+  --bg: #fafaf7;
+  --surface: #ffffff;
+  --surface-2: #f2f3ef;
+  --border: #e3e5df;
+  --border-strong: #c9cdc4;
+  --text: #0b1220;
+  --text-muted: #5a6478;
+  --text-subtle: #8a93a3;
+  --primary: #0e6e77;
+  --primary-hover: #0a5960;
+  --primary-soft: #e3f2f3;
+  --on-primary: #ffffff;
+  --mars: #5b4bc4;
+  --mars-soft: #eeebfb;
+  --ink: #0b1220;
+  --muted: var(--text-muted);
+  --faint: var(--text-subtle);
+  --line: var(--border);
+  --line-strong: var(--border-strong);
+  --primary-ink: var(--on-primary);
+  --secondary-hover: var(--surface-2);
+  --ghost-hover: var(--surface-2);
+  --danger-border: color-mix(in srgb, var(--tampered) 35%, transparent);
+  --valid: #00704f;
+  --valid-bg: #e2f4ec;
+  --tampered: #a94400;
+  --tampered-bg: #fbe9df;
+  --revoked: #9b3f78;
+  --revoked-bg: #f6e6f0;
+  --rejected: #475467;
+  --rejected-bg: #eceef1;
+  --pending: #8a5a00;
+  --pending-bg: #fbf0d9;
+  --verified: var(--valid);
+  --verified-bg: var(--valid-bg);
+  --blocked: var(--tampered);
+  --blocked-bg: var(--tampered-bg);
+  --danger: var(--tampered);
+  --danger-bg: var(--tampered-bg);
+  --shadowed: #1e4d8c;
+  --shadowed-bg: #e7eef8;
+  --focus: 0 0 0 3px rgba(14, 110, 119, 0.35);
+  --font-sans: "Inter", "Geist", system-ui, sans-serif;
+  --font-display: "Inter Display", "Inter", "Geist", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Geist Mono", ui-monospace, monospace;
+  --sans: var(--font-sans);
+  --mono: var(--font-mono);
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-base: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fs-3xl: 36px;
+  --fs-4xl: 48px;
+  --fs-5xl: 64px;
+  --lh-tight: 1.1;
+  --lh-snug: 1.3;
+  --lh-body: 1.6;
+  --tracking-display: -0.02em;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+  --sp-9: 96px;
+  --sp-10: 128px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-pill: 999px;
+  --radius: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --shadow-1: 0 1px 2px rgba(11, 18, 32, 0.06);
+  --shadow-2: 0 1px 2px rgba(11, 18, 32, 0.05), 0 8px 24px rgba(11, 18, 32, 0.06);
+  --shadow-3: 0 2px 4px rgba(11, 18, 32, 0.06), 0 24px 48px rgba(11, 18, 32, 0.1);
+  --shadow: var(--shadow-2);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --container: 1200px;
+  --measure: 68ch;
+}
+
+html[data-theme="dark"] {
+  --bg: #0a0e17;
+  --surface: #111724;
+  --surface-2: #161e2e;
+  --border: #232c3d;
+  --border-strong: #334056;
+  --text: #e8eaf0;
+  --text-muted: #9aa3b5;
+  --text-subtle: #6b7489;
+  --primary: #2ec4cf;
+  --primary-hover: #5ad6de;
+  --primary-soft: #0f2a2e;
+  --on-primary: #06222a;
+  --mars: #a99bff;
+  --mars-soft: #1e1a3a;
+  --ink: #e8eaf0;
+  --valid: #3dd68c;
+  --valid-bg: #0e2a1f;
+  --tampered: #ff8a4c;
+  --tampered-bg: #2e1a10;
+  --revoked: #e59bcb;
+  --revoked-bg: #2a1626;
+  --rejected: #98a2b3;
+  --rejected-bg: #1a2030;
+  --pending: #f5b83d;
+  --pending-bg: #2b2210;
+  --focus: 0 0 0 3px rgba(46, 196, 207, 0.45);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.28);
+  --shadow-3: 0 2px 4px rgba(0, 0, 0, 0.4), 0 24px 48px rgba(0, 0, 0, 0.45);
+  --shadow: var(--shadow-2);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+}
+
+.mark {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  color: var(--primary);
+  border-radius: 0;
+}
+
+.mark svg {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+
+a {
+  color: var(--primary);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.theme-toggle {
+  min-width: 4.5rem;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.status-chip svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.status-valid,
+.glance[data-status="valid"] .glance-word,
+.glance[data-status="verified"] .glance-word {
+  color: var(--valid);
+}
+
+.status-valid,
+.glance[data-status="valid"] .glance-mark,
+.glance[data-status="verified"] .glance-mark {
+  background: var(--valid-bg);
+}
+
+.status-tampered,
+.status-invalid,
+.glance[data-status="tampered"] .glance-word,
+.glance[data-status="invalid"] .glance-word {
+  color: var(--tampered);
+}
+
+.status-tampered,
+.status-invalid,
+.glance[data-status="tampered"] .glance-mark,
+.glance[data-status="invalid"] .glance-mark {
+  background: var(--tampered-bg);
+}
+
+.status-revoked,
+.glance[data-status="revoked"] .glance-word {
+  color: var(--revoked);
+}
+
+.status-revoked,
+.glance[data-status="revoked"] .glance-mark {
+  background: var(--revoked-bg);
+}
+
+.status-rejected,
+.glance[data-status="rejected"] .glance-word {
+  color: var(--rejected);
+}
+
+.status-rejected,
+.glance[data-status="rejected"] .glance-mark {
+  background: var(--rejected-bg);
+}
+
+.status-pending,
+.status-unknown,
+.glance[data-status="pending"] .glance-word,
+.glance[data-status="unknown"] .glance-word,
+.glance[data-status="haps only"] .glance-word {
+  color: var(--pending);
+}
+
+.status-pending,
+.status-unknown,
+.glance[data-status="pending"] .glance-mark,
+.glance[data-status="unknown"] .glance-mark,
+.glance[data-status="haps only"] .glance-mark {
+  background: var(--pending-bg);
+}
+
+.glance-mark {
+  color: inherit;
+}
+
+.glance-mark svg {
+  width: 28px;
+  height: 28px;
+}
+
+.glance-ok .glance-mark {
+  animation: none;
+}
+
+.ink-panel {
+  background: #0a0e17;
+  color: #e8eaf0;
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-3);
+  --text: #e8eaf0;
+  --text-muted: #9aa3b5;
+  --primary: #2ec4cf;
+  --valid: #3dd68c;
+  --valid-bg: #0e2a1f;
+  --tampered: #ff8a4c;
+  --tampered-bg: #2e1a10;
+  --revoked: #e59bcb;
+  --revoked-bg: #2a1626;
+  --rejected: #98a2b3;
+  --rejected-bg: #1a2030;
+  --pending: #f5b83d;
+  --pending-bg: #2b2210;
+  --mars: #a99bff;
+}
+
+.handoff-line {
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: linear-gradient(90deg, var(--primary), var(--mars));
+}

@@ -1,58 +1,69 @@
-# Deploy later, on Netlify
+# Deploy usegatepass.com
 
-Nothing is deployed. There is no public URL. Do not paste a localhost address into an application as if it were hosted.
+Apex `https://usegatepass.com` is the landing host. Verify already answers at `https://verify.usegatepass.com`. This file does not call Netlify and does not hold a token. CoS deploys with `NETLIFY_AUTH_TOKEN`.
 
-The host, when Neil connects an account, is Netlify. Two sites. This file does not create them.
+One production landing on the apex site. Verify stays the existing site. Signup stays the existing site and links at the verify host.
 
-`apps/signup/vercel.json` and `apps/verify/vercel.json` are leftover project files. They are not the path.
+## Site ids
 
-## Sites
-
-Create two sites from `https://github.com/Swap-neil-spec/gatepass`. Set the base directory so the build can see the kit at the repo root.
-
-| Site | Base directory | Build command | Publish directory |
+| Role | Site id | Base directory | Public host |
 | --- | --- | --- | --- |
-| Signup | `apps/signup` | `cd ../.. && npm install && npm run build -w @gatepass/signup` | `dist` |
-| Verify | `apps/verify` | `cd ../.. && npm install && npm run build -w @gatepass/verify` | `dist` |
+| Apex landing | `fb244c21` | `apps/www` | `https://usegatepass.com` |
+| Verify | `47c64d0e-eed5-4548-9ace-2c0f86e66b61` | `apps/verify` | `https://verify.usegatepass.com` |
+| Signup | `92d62687-f55c-41ed-a86f-370dd6493ed0` | `apps/signup` | `https://signup.usegatepass.com` |
 
-The same commands are in `apps/signup/netlify.toml` and `apps/verify/netlify.toml`. Node 20.
+`fb244c21` is the id as given. The verify and signup ids are the full ids.
 
-Verify is a static page. The check runs in the browser. It needs no environment variables. Copy link is on every host, including localhost. It copies that host plus a `#gp=` fragment of the record on screen. The fragment becomes a public link only when this site has a public origin. Open Graph tags are in `apps/verify/index.html`. They do not name a domain, a customer, or a certification. There is no `og:image` and no `og:url`, because no host exists to point at.
+## Apex, site fb244c21
 
-The unlock steps, the publish directory, and the `#gp=` rewrite are in [HTTPS_DEMO.md](HTTPS_DEMO.md). That note does not connect Netlify and does not buy a name. `apps/verify/public/_redirects` is copied into `apps/verify/dist` by the Vite build.
+Settings match [apps/www/netlify.toml](../apps/www/netlify.toml).
 
-## Signup environment
+| Setting | Value |
+| --- | --- |
+| Base directory | `apps/www` |
+| Build command | `cd ../.. && npm install && npm run build -w @gatepass/www` |
+| Publish directory | `dist` |
+| Node | 20 |
+| Functions | `apps/signup/netlify/functions` (path in the toml) |
 
-Set these on the signup site after the verify site has a URL. Names match [.env.example](../.env.example). Do not commit the values.
+Environment on that site:
 
-| Name | Value | When |
-| --- | --- | --- |
-| `GATEPASS_VERIFY_URL` | the verify site's HTTPS URL | After that site exists |
-| `GATEPASS_TIER_URL` | leave unset | The page tells people to run `npm run tier` |
-| `GATEPASS_WAITLIST_BANNER` | `demo` | Until a database is connected |
-| `WAITLIST_STORE` | unset, or `neon` | `neon` only together with `DATABASE_URL` |
-| `DATABASE_URL` | a pooled connection string | Not in git |
+| Name | Value |
+| --- | --- |
+| `GATEPASS_WAITLIST_BANNER` | `demo` |
+| `WAITLIST_STORE` | leave unset until a database exists |
+| `DATABASE_URL` | do not set in git |
 
-The function that answers `POST /api/waitlist` is `apps/signup/netlify/functions/waitlist.ts`. `apps/signup/netlify.toml` redirects that path to the function. A site created without that file, or with the redirect removed, will not save the form. Attach the function by using this toml when the account is connected. This pass does not create the site and does not call Netlify.
+Routes after this build: `/` landing, `/mars/`, `/signup/`, `/trust/`, `/verify/` (same check, also linked out to the verify host). `POST /api/waitlist` hits the signup function. Demo mode until `WAITLIST_STORE` is `neon` or `blob`.
 
-How the function keeps an address:
+Custom domain `usegatepass.com` is already on this site. Publish this build to replace the placeholder. Do not attach a Mars hostname yet.
 
-| `WAITLIST_STORE` | Also set | What happens |
-| --- | --- | --- |
-| `file` | `WAITLIST_FILE` to a writable path | Appends one JSON line per new address. A repeat is not stored twice. |
-| `neon` | `DATABASE_URL` | Writes the `gatepass_waitlist` table. |
-| `blob` | nothing else, on Netlify | Writes the site blob store `gatepass-waitlist`. Off Netlify this returns an error and does not claim the address was kept. |
-| unset | nothing | On Netlify the address stays in memory for that process and the response says demo. On a laptop, `npm run signup` still appends `apps/signup/data/waitlist.jsonl`, which git ignores. |
+## Signup, site 92d62687-f55c-41ed-a86f-370dd6493ed0
 
-Tier stays `npm run tier` on a laptop.
+Settings match [apps/signup/netlify.toml](../apps/signup/netlify.toml).
 
-## What to run until then
+| Name | Value |
+| --- | --- |
+| `GATEPASS_VERIFY_URL` | `https://verify.usegatepass.com` |
+| `GATEPASS_WAITLIST_BANNER` | `demo` |
+| `GATEPASS_TIER_URL` | leave unset |
 
-```bash
-npm install
-npm test
-npm run signup
-npm run verify
-```
+The toml sets the first two for the next build. Trigger a deploy of this site after the merge so the form points at verify.
 
-Signup is http://127.0.0.1:4175. Verify is http://127.0.0.1:4173.
+## Verify, site 47c64d0e-eed5-4548-9ace-2c0f86e66b61
+
+No change required for the landing. Base directory `apps/verify`. The page is static. It needs no environment variables. `#gp=` links use whatever origin is serving the page.
+
+## Demo clip swap
+
+The home page plays `apps/www/public/demo/gatepass-mars-demo.mp4` (the existing 17-second local recording). To replace it without a layout change, add `apps/www/public/demo/demo.mp4` and redeploy. The page prefers `demo.mp4` when that file is present.
+
+Mars photographs, if added later, go in `apps/www/public/mars/` as `brief-ciso.png`, `console-to-brief.png`, `demo-blocked.png`, and `demo-valid-hold.png`. Until those files are in the build, the page shows the same synthetic copy as text.
+
+## Smoke after the apex publish
+
+1. `https://usegatepass.com` shows the receipt hero. Tamper it, then read Tampered.
+2. The video control plays. The caption names `passkey_stub` and synthetic Demo BD.
+3. `/mars/` shows the heal gate: no record, Tampered, and Revoked do not heal; Valid says no wire was sent.
+4. `/signup/` accepts an email and says the address is not kept after restart.
+5. A verify link opens `https://verify.usegatepass.com`.

@@ -1,6 +1,10 @@
 import "../../../packages/ui/src/tokens.css";
+import "../../../packages/ui/src/brand.css";
 import "../../../packages/ui/src/components.css";
 import "./styles.css";
+import { sealMark } from "../../../packages/ui/src/mark.js";
+import { statusIcon } from "../../../packages/ui/src/status.js";
+import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 import tierPolicy from "../../../packages/kit/policy/tier.json";
 import {
   buildSampleChain,
@@ -56,6 +60,8 @@ const state: {
   motion: "is-in",
 };
 
+initTheme();
+
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app root");
 
@@ -67,20 +73,33 @@ renderPanel();
 watchDrops();
 
 function topbar(): HTMLElement {
-  const right = h("div", "top-actions", [h("span", "pill pill-pending", ["Synthetic"])]);
+  const right = h("div", "top-actions", [h("span", "pill pill-pending", ["Synthetic"]), themeToggle()]);
   right.append(copyLinkButton());
   const share = shareButton();
   if (share) right.append(share);
-  return h("header", "topbar", [
-    h("div", "brand", [
-      h("span", "mark", ["GP"]),
-      h("span", "brand-lockup", [
-        h("span", "brand-name", ["GatePass"]),
-        h("span", "brand-line", ["Authenticator for agents"]),
-      ]),
+  const brand = h("div", "brand", [
+    h("span", "mark", [sealMark()]),
+    h("span", "brand-lockup", [
+      h("span", "brand-name", ["GatePass"]),
+      h("span", "brand-line", ["Decision Record"]),
     ]),
-    right,
   ]);
+  if (onApex()) {
+    const home = document.createElement("a");
+    home.href = "/";
+    home.className = "brand";
+    home.append(h("span", "mark", [sealMark()]), h("span", "brand-name", ["GatePass"]));
+    const nav = h("nav", "apex-nav", [
+      h("a", "", ["Mars"], { href: "https://usegatepass.com/mars/" }),
+      h("a", "", ["Access"], { href: "https://signup.usegatepass.com" }),
+    ]);
+    return h("header", "topbar", [home, nav, right]);
+  }
+  return h("header", "topbar", [brand, right]);
+}
+
+function onApex(): boolean {
+  return document.querySelector('meta[name="gatepass-site"]')?.getAttribute("content") === "apex";
 }
 
 function copyLinkButton(): HTMLButtonElement {
@@ -366,12 +385,17 @@ function decisionCard(check: DecisionCheck): HTMLElement {
   const record = check.record;
   const showFacts = Boolean(record) && (check.ok || check.errors.includes("same_party"));
   card.append(
-    h("div", `glance ${bad ? "glance-bad" : "glance-ok"}`, [
-      h("div", "glance-mark", [bad ? "×" : "✓"], { "aria-hidden": "true" }),
-      h("p", "glance-word", [word]),
-      h("p", "glance-note", [decisionWhy(check)]),
-      ...(showFacts && record ? [h("p", "receipt-id", [record.id])] : []),
-    ]),
+    h(
+      "div",
+      `glance ${bad ? "glance-bad" : "glance-ok"}`,
+      [
+        h("div", "glance-mark", [statusIcon(word)], { "aria-hidden": "true" }),
+        h("p", "glance-word", [word]),
+        h("p", "glance-note", [decisionWhy(check)]),
+        ...(showFacts && record ? [h("p", "receipt-id", [record.id])] : []),
+      ],
+      { "data-status": word.toLowerCase() },
+    ),
   );
   if (!showFacts || !record) return card;
   const approver = record.approverId
@@ -418,13 +442,17 @@ function receiptCard(view: VerificationView): HTMLElement {
 function glance(view: VerificationView, id: string): HTMLElement {
   const tone = view.tone === "verified" ? "glance-ok" : view.tone === "unknown_issuer" ? "glance-wait" : "glance-bad";
   const word = view.tone === "verified" ? "Verified" : view.tone === "unknown_issuer" ? "Unknown" : "Invalid";
-  const mark = view.tone === "verified" ? "✓" : view.tone === "unknown_issuer" ? "?" : "×";
-  return h("div", `glance ${tone}`, [
-    h("div", "glance-mark", [mark], { "aria-hidden": "true" }),
-    h("p", "glance-word", [word]),
-    h("p", "glance-note", [plainReason(view)]),
-    h("p", "receipt-id", [id || "No receipt shown"]),
-  ]);
+  return h(
+    "div",
+    `glance ${tone}`,
+    [
+      h("div", "glance-mark", [statusIcon(word)], { "aria-hidden": "true" }),
+      h("p", "glance-word", [word]),
+      h("p", "glance-note", [plainReason(view)]),
+      h("p", "receipt-id", [id || "No receipt shown"]),
+    ],
+    { "data-status": word.toLowerCase() },
+  );
 }
 
 function fields(receipt: Receipt): HTMLElement {

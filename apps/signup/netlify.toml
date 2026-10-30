@@ -4,6 +4,8 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  GATEPASS_VERIFY_URL = "https://verify.usegatepass.com"
+  GATEPASS_WAITLIST_BANNER = "demo"
 
 [functions]
   directory = "netlify/functions"

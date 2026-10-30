@@ -1,10 +1,22 @@
 import "../../../packages/ui/src/tokens.css";
+import "../../../packages/ui/src/brand.css";
 import "../../../packages/ui/src/components.css";
 import "./styles.css";
+import { sealMark } from "../../../packages/ui/src/mark.js";
+import { statusChip } from "../../../packages/ui/src/status.js";
+import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 import { isEmail, type Role } from "./email.js";
+
+initTheme();
+
+type Choice = Role | "other" | null;
 
 function isLocalPage(): boolean {
   return location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname === "";
+}
+
+function onApex(): boolean {
+  return document.querySelector('meta[name="gatepass-site"]')?.getAttribute("content") === "apex";
 }
 
 function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: string): string | null {
@@ -14,8 +26,13 @@ function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: str
   return null;
 }
 
-const state: { role: Role | null; email: string; error: string; done: boolean; saving: boolean; demo: boolean } = {
-  role: null,
+function verifyHref(): string | null {
+  if (onApex()) return "https://verify.usegatepass.com";
+  return publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173");
+}
+
+const state: { choice: Choice; email: string; error: string; done: boolean; saving: boolean; demo: boolean } = {
+  choice: null,
   email: "",
   error: "",
   done: false,
@@ -29,32 +46,56 @@ if (!app) throw new Error("missing app root");
 render();
 
 function render(): void {
-  app?.replaceChildren(
-    h("header", "topbar", [
-      h("div", "brand", [
-        h("span", "mark", ["GP"]),
-        h("span", "brand-lockup", [
-          h("span", "brand-name", ["GatePass"]),
-          h("span", "brand-line", ["Authenticator for agents"]),
-        ]),
-      ]),
-      h("span", "status-glance", [state.done ? "On the list." : state.saving ? "Saving your place." : "Request access."], {
-        id: "glance-status",
-      }),
-    ]),
-    h("main", "page", [banner(), hero(), proof(), paths(), kit(), foot()]),
-  );
+  app?.replaceChildren(topbar(), h("main", "page", [banner(), split(), foot()]));
 }
 
-function hero(): HTMLElement {
+function topbar(): HTMLElement {
+  const brandKids = [h("span", "mark", [sealMark()]), h("span", "brand-name", ["GatePass"])];
+  const brand = onApex()
+    ? h("a", "brand", brandKids, { href: "/" })
+    : h("div", "brand", brandKids);
+  const nav = h("nav", "nav", []);
+  if (onApex()) {
+    nav.append(
+      h("a", "", ["Verify"], { href: "https://verify.usegatepass.com" }),
+      h("a", "", ["Mars"], { href: "/mars/" }),
+    );
+  }
+  return h("header", "topbar site-top", [brand, nav, themeToggle()]);
+}
+
+function split(): HTMLElement {
+  return h("div", "split", [state.done ? success() : intro(), panel()]);
+}
+
+function intro(): HTMLElement {
   const section = h("section", "hero", [
     h("p", "kicker", ["Early access"]),
-    h("h1", "", ["Authenticator for agents."]),
-    h("p", "lede", ["For ops teams whose agents draft client or record actions."]),
-    h("p", "mechanism", ["Permit, approve, signed receipt, revoke. A person decides. The default is no."]),
+    h("h1", "", ["Request access."]),
+    h("p", "lede", ["A signed receipt for agent actions. No queue size is shown."]),
+    h("p", "mechanism", ["Permit, approve, receipt, revoke. The list is for a reply, not a newsletter."]),
   ]);
-  section.append(state.done ? success() : form());
+  section.append(form());
   return section;
+}
+
+function success(): HTMLElement {
+  return h(
+    "div",
+    "card success",
+    [
+      h("p", "kicker", ["Early access"]),
+      h("h2", "", ["You're on the list."]),
+      h("p", "", ["Next: check a signed receipt. Then open Tampered and watch the facts disappear."]),
+      h("p", "", [
+        state.demo
+          ? "Demo mode. This host does not keep the address after it restarts."
+          : "This address is kept for early access only. No newsletter.",
+      ]),
+      verifyAction(),
+    ],
+    { id: "access", role: "status" },
+  );
 }
 
 function form(): HTMLFormElement {
@@ -62,12 +103,7 @@ function form(): HTMLFormElement {
   node.className = "access";
   node.id = "access";
   node.noValidate = true;
-  node.append(
-    roles(),
-    emailRow(),
-    h("p", "field-error", [state.error], { id: "email-error", role: "alert" }),
-    skipLink(),
-  );
+  node.append(roles(), emailRow(), h("p", "field-error", [state.error], { id: "email-error", role: "alert" }));
   node.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(node);
@@ -90,17 +126,18 @@ function form(): HTMLFormElement {
 
 function roles(): HTMLElement {
   const group = h("div", "roles", [], { role: "group", "aria-label": "I am a" });
-  const options: Array<[Role, string]> = [
-    ["ops", "Ops"],
-    ["compliance", "Compliance"],
-    ["builder", "Builder"],
+  const options: Array<[Choice, string]> = [
+    ["builder", "Agent builder"],
+    ["compliance", "Security & compliance"],
+    ["finance", "Finance"],
+    ["other", "Other"],
   ];
-  for (const [role, label] of options) {
+  for (const [choice, label] of options) {
     const button = el("button", { type: "button" });
     button.textContent = label;
-    button.setAttribute("aria-pressed", String(state.role === role));
+    button.setAttribute("aria-pressed", String(state.choice === choice));
     button.addEventListener("click", () => {
-      state.role = state.role === role ? null : role;
+      state.choice = state.choice === choice ? null : choice;
       render();
     });
     group.append(button);
@@ -118,7 +155,6 @@ function emailRow(): HTMLElement {
     "aria-label": "Email",
     "aria-describedby": "email-error",
     required: "true",
-    value: state.email,
   });
   input.value = state.email;
   input.addEventListener("input", () => {
@@ -131,113 +167,48 @@ function emailRow(): HTMLElement {
   return h("div", "email-row", [input, submit]);
 }
 
-function success(): HTMLElement {
-  return h(
-    "div",
-    "card success",
-    [
-      h("p", "kicker", ["Early access"]),
-      h("h2", "", ["You're on the list."]),
-      h("p", "", ["Next: check a signed receipt. Then open Tampered and watch the facts disappear."]),
-      h("p", "", [
-        state.demo
-          ? "Demo mode. This host does not keep the address after it restarts."
-          : "This address is kept for early access only. No newsletter.",
-      ]),
-      verifyAction(),
-      h("p", "next", ["Then choose Tampered. A broken signature hides the facts."]),
-    ],
-    { id: "access", role: "status" },
-  );
+function panel(): HTMLElement {
+  const checks = ["Anyone can check the signature, with no account.", "A changed argument reads Tampered. Facts stay hidden.", "Revoke stays on the record."];
+  const list = h("ul", "checks", checks.map((line) => h("li", "", [line])));
+  const href = verifyHref();
+  const link = href ? h("a", "", ["Check a signed receipt"], { href }) : h("p", "", ["Run npm run verify on a laptop."]);
+  return h("aside", "ink-panel sample-panel", [
+    h("p", "kicker", ["Synthetic sample"]),
+    statusChip("Valid"),
+    h("p", "sample-id", ["dr_sample_acat"]),
+    h("p", "sample-line", ["Case ACAT-1182 · Demo BD · public demo key"]),
+    h("p", "sample-line", ["This panel is the shape of a record. The live check is the verify page."]),
+    list,
+    link,
+  ]);
 }
 
 function banner(): HTMLElement {
   if (!state.demo || state.done) return h("div", "");
-  return h("p", "demo-banner", [
-    "Demo mode. Addresses on this host are not kept after the server restarts.",
-  ]);
-}
-
-function proof(): HTMLElement {
-  return h("section", "proof", [
-    fact("23 forbidden-action cases, 0 unsafe", "Synthetic Tier eval. Not a customer count."),
-    fact("ed25519 receipts", "A counterparty can check a signature without an account."),
-    fact("Shadow desk", "Approved status is logged as would-have-sent. Nothing is delivered."),
-  ]);
-}
-
-function paths(): HTMLElement {
-  return h("section", "paths", [
-    pathCard(
-      "Verify a receipt",
-      "Signed, then tampered. That is the first thing to see.",
-      publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173"),
-      "Open verify",
-      "npm run verify",
-    ),
-    pathCard("Run the kit", "Permit, approve, and a signed receipt in the library.", "#kit", "See the commands", ""),
-    pathCard(
-      "Open the Tier desk",
-      "A shadow queue for ACAT status and opening exceptions.",
-      publicUrl("GATEPASS_TIER_URL", "http://127.0.0.1:4174"),
-      "Open Tier",
-      "npm run tier",
-    ),
-  ]);
-}
-
-function pathCard(title: string, body: string, href: string | null, label: string, fallback: string): HTMLElement {
-  const card = h("article", "card path", [h("h2", "", [title]), h("p", "", [body])]);
-  if (href) card.append(h("a", "btn btn-secondary", [label], { href }));
-  else card.append(h("p", "mono", [fallback]));
-  return card;
-}
-
-function skipLink(): HTMLElement {
-  const href = publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173");
-  if (!href) return h("p", "skip", ["The receipt page is not linked on this host yet."]);
-  return h("p", "skip", [h("a", "", ["Look at a receipt first"], { href })]);
+  return h("p", "demo-banner", ["Demo mode. Addresses on this host are not kept after the server restarts."]);
 }
 
 function verifyAction(): HTMLElement {
-  const href = publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173");
+  const href = verifyHref();
   if (!href) return h("p", "next", ["Run npm run verify on a laptop. This host has no GATEPASS_VERIFY_URL."]);
   return h("div", "actions", [h("a", "btn btn-primary", ["Check a signed receipt"], { href })]);
-}
-
-function kit(): HTMLElement {
-  return h(
-    "section",
-    "kit",
-    [
-      h("p", "kicker", ["Builders"]),
-      h("h2", "", ["Run the kit"]),
-      h("p", "", ["From this repo. No key, no hosted account."]),
-      h("pre", "commands", ["npm install\nnpm test -w @gatepass/kit"]),
-      h("p", "", ["The longer note is packages/kit/README.md."]),
-    ],
-    { id: "kit" },
-  );
-}
-
-function fact(title: string, body: string): HTMLElement {
-  return h("article", "", [h("strong", "", [title]), h("p", "", [body])]);
 }
 
 function foot(): HTMLElement {
   return h("footer", "foot", [
     h("p", "", [
-      "No live clearing connection. The firm stays the regulated entity. Demo signing keys are public fixtures, not production secrets.",
+      "Demo uses synthetic findings and sample Decision Records. No production systems are changed. Not a certification. Demo signing keys are public fixtures.",
     ]),
   ]);
 }
 
 async function save(email: string): Promise<void> {
   try {
+    const role = state.choice === "other" ? null : state.choice;
     const response = await fetch("/api/waitlist", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, role: state.role }),
+      body: JSON.stringify({ email, role }),
     });
     const payload = (await response.json()) as { error?: string; retention?: string };
     state.saving = false;

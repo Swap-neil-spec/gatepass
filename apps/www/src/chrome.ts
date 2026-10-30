@@ -1,0 +1,49 @@
+import "../../../packages/ui/src/tokens.css";
+import "../../../packages/ui/src/brand.css";
+import "../../../packages/ui/src/components.css";
+import "./site.css";
+import { sealMark } from "../../../packages/ui/src/mark.js";
+import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
+import { h } from "./dom.js";
+
+initTheme();
+
+export function siteHeader(current: "home" | "verify" | "mars" | "trust" | "signup"): HTMLElement {
+  const links: Array<[string, string, typeof current]> = [
+    ["https://verify.usegatepass.com", "Verify", "verify"],
+    ["/mars/", "Mars", "mars"],
+    ["/trust/", "Trust", "trust"],
+  ];
+  const nav = h("nav", "site-nav", [], { "aria-label": "Primary" });
+  for (const [href, label, id] of links) {
+    const anchor = h("a", id === "mars" ? "mars-link" : "", [label], { href });
+    if (id === current) anchor.setAttribute("aria-current", "page");
+    nav.append(anchor);
+  }
+  const access = h("a", "btn btn-primary btn-sm", ["Request access"], { href: "https://signup.usegatepass.com" });
+  if (current === "signup") access.setAttribute("aria-current", "page");
+  return h("header", "topbar site-header", [
+    h("a", "brand", [h("span", "mark", [sealMark()]), h("span", "brand-name", ["GatePass"])], { href: "/" }),
+    nav,
+    h("div", "header-actions", [themeToggle(), access]),
+  ]);
+}
+
+export function siteFooter(): HTMLElement {
+  return h("footer", "site-foot", [
+    h("p", "", ["usegatepass.com"]),
+    h("p", "", [
+      "Demo uses synthetic findings and sample Decision Records. Mars consumes GatePass records; it does not issue them. No production systems are changed in the demo.",
+    ]),
+    h("p", "", [
+      "Not a certification. No user count and no waitlist count. Demo signing keys are public fixtures. webauthn_local is a localhost presence check, not a passkey product.",
+    ]),
+    h("p", "foot-links", [
+      h("a", "", ["Verify"], { href: "https://verify.usegatepass.com" }),
+      h("a", "", ["Mars"], { href: "/mars/" }),
+      h("a", "", ["Trust"], { href: "/trust/" }),
+      h("a", "", ["Spec v0.1, experimental"], { href: "/SPEC.md" }),
+      h("a", "", ["Request access"], { href: "https://signup.usegatepass.com" }),
+    ]),
+  ]);
+}

@@ -1,3 +1,7 @@
+# HTTPS demo
+
+The live check is `https://verify.usegatepass.com`. The landing host is `https://usegatepass.com` (apex site `fb244c21`). Steps and the signup verify URL are in [DEPLOY.md](DEPLOY.md). The rest of this note is the earlier publish path for the verify site.
+
 # HTTPS demo, not connected
 
 29 October 2026. Nothing in this file creates a site, buys a name, or changes DNS. There is no public URL. Do not paste a host into an application until that host answers.

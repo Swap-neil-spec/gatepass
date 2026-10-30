@@ -1,0 +1,4 @@
+WEBVTT
+
+00:00.000 --> 00:16.933
+Synthetic Demo BD. Checkbox approve, passkey_stub, not webauthn_local. Then Valid, Tampered, revoke, Revoked. No wire was sent.
