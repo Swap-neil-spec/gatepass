@@ -2,8 +2,10 @@ import { fileURLToPath } from "node:url";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { defineConfig, type ViteDevServer } from "vite";
 import { handleWaitlist } from "./server/handle.js";
+import { recordEvent } from "./server/events.js";
 
 const file = fileURLToPath(new URL("./data/waitlist.jsonl", import.meta.url));
+const eventsFile = fileURLToPath(new URL("./data/events.jsonl", import.meta.url));
 
 export default defineConfig({
   envPrefix: ["VITE_", "GATEPASS_"],
@@ -18,18 +20,18 @@ export default defineConfig({
       configureServer(server: ViteDevServer) {
         server.middlewares.use((req, res, next) => {
           const url = req.url ?? "";
-          if (!url.startsWith("/api/waitlist")) {
+          if (!url.startsWith("/api/waitlist") && !url.startsWith("/api/events")) {
             next();
             return;
           }
-          void handle(req, res);
+          void handle(req, res, url.startsWith("/api/events"));
         });
       },
     },
   ],
 });
 
-async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+async function handle(req: IncomingMessage, res: ServerResponse, events = false): Promise<void> {
   let body: unknown = {};
   if (req.method === "POST") {
     try {
@@ -38,6 +40,13 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     } catch {
       body = {};
     }
+  }
+  if (events) {
+    const result = await recordEvent({ method: req.method, body, env: process.env, file: eventsFile });
+    res.statusCode = result.status;
+    res.setHeader("content-type", "application/json");
+    res.end(result.status === 204 ? "" : JSON.stringify({ ok: false }));
+    return;
   }
   const result = await handleWaitlist({
     method: req.method,

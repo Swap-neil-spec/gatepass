@@ -12,8 +12,8 @@ app.append(
       h("h1", "display", ["What this site is, and is not."]),
       h("div", "grid-2", [
         fact(
-          "Synthetic demo",
-          "Sample Decision Records use a public demo key. The desk in the sample is not a customer. Nothing on this site sends a wire or changes a production tool.",
+          "Synthetic sample",
+          "Sample Decision Records use a public signing key. The desk in the sample is not a customer. Nothing on this site sends a wire or changes a production tool.",
         ),
         fact(
           "The check",
@@ -25,11 +25,11 @@ app.append(
         ),
         fact(
           "The access list",
-          "The form keeps an address when this host is configured to. No count is published. If the host is in demo mode, the page says the address is not kept.",
+          "The form keeps an address when this host is configured to. No count is published. If this host does not keep addresses, the page says so.",
         ),
         fact(
           "Mars",
-          "Mars consumes a Decision Record in the demo. It does not issue one. A heal runs in the demo only when the record is Valid. The Mars product is not linked from this site.",
+          "Mars consumes a Decision Record. It does not issue one. A heal runs only when the record is Valid. The Mars product is not linked from this site.",
         ),
         fact(
           "No logos yet",

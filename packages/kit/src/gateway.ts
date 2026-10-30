@@ -130,7 +130,7 @@ export function createGateway(input: {
   const namespace = parseNamespace(input.namespace ?? "ns_demo_bd");
   const profile = input.profile ? loadProfile(input.profile, namespace, playbook) : standingProfile(namespace, playbook);
   const firmId = input.firmId ?? "firm_demo_bd";
-  const firmLabel = input.firmLabel ?? "Demo BD (synthetic)";
+  const firmLabel = input.firmLabel ?? "Sample BD (synthetic)";
   const allowPresenceStub = input.allowPresenceStub === true;
   const assigned = new Map<string, string>();
   const permits = new Map<string, Permit>();

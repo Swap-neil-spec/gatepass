@@ -12,7 +12,7 @@ export const MARS_STILLS: Still[] = [
   {
     src: "/mars/brief-ciso.png",
     alt: "Sample CISO role brief with three lines: detect, risk, next action",
-    caption: "Mars opens a role brief — three lines, no account.",
+    caption: "Mars opens a role brief: three lines, no account.",
     title: "A voice like the CFO told the treasury agent to wire $180,000",
     body: [
       "Detect. A voice that sounds like the CFO told the treasury agent to wire $180,000 to a new account. No wire has gone out.",
@@ -23,7 +23,7 @@ export const MARS_STILLS: Still[] = [
   {
     src: "/mars/console-to-brief.png",
     alt: "Synthetic Mars console card linking to the matching role brief",
-    caption: "The console is a synthetic inbox — suggestions, not live sensors.",
+    caption: "The console is a synthetic inbox: suggestions, not live sensors.",
     title: "A voice is standing in for a payment authority.",
     body: [
       "Suggested heal: hold wires.create. This stays a suggestion until a Valid Decision Record is attached.",
@@ -31,19 +31,19 @@ export const MARS_STILLS: Still[] = [
     ],
   },
   {
-    src: "/mars/demo-blocked.png",
-    alt: "Wire demo blocked when no Decision Record is present",
+    src: "/mars/hold-blocked.png",
+    alt: "Hold blocked when no Decision Record is present",
     caption: "Without a GatePass Decision Record, the heal does not run.",
     title: "No record",
     body: ["This heal does not run without a GatePass Decision Record."],
   },
   {
-    src: "/mars/demo-valid-hold.png",
-    alt: "Wire demo hold after a Valid GatePass Decision Record; no wire sent",
-    caption: "With Valid, the demo holds the wire. Nothing is sent.",
+    src: "/mars/hold-valid.png",
+    alt: "Hold after a Valid GatePass Decision Record. No wire sent.",
+    caption: "With Valid, the product holds the wire. Nothing is sent.",
     title: "Valid record",
     body: [
-      "Hold recorded in the demo because the Decision Record verified Valid. No wire was sent.",
+      "Hold recorded because the Decision Record verified Valid. No wire was sent.",
       "Mars consumed the sample record. It did not issue it. GatePass did not sign the brief hash.",
     ],
   },

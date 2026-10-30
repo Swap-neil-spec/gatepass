@@ -8,6 +8,7 @@ import { VERIFY_PROD, resolvePublicUrl } from "./links.js";
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusChip } from "../../../packages/ui/src/status.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
+import { track } from "./track.js";
 
 initTheme();
 
@@ -21,6 +22,8 @@ function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: str
 }
 
 const fromVerify = new URLSearchParams(location.search).get("from") === "verify";
+const intentParam = new URLSearchParams(location.search).get("intent");
+const intent = intentParam === "issue" || intentParam === "revoke" || intentParam === "approve" ? intentParam : "";
 
 const state: {
   role: Role | null;
@@ -30,7 +33,7 @@ const state: {
   error: string;
   done: boolean;
   saving: boolean;
-  demo: boolean;
+  ephemeral: boolean;
 } = {
   role: null,
   email: "",
@@ -39,7 +42,7 @@ const state: {
   error: "",
   done: false,
   saving: false,
-  demo: import.meta.env.GATEPASS_WAITLIST_BANNER === "demo",
+  ephemeral: import.meta.env.GATEPASS_WAITLIST_BANNER === "demo",
 };
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -67,12 +70,19 @@ function split(): HTMLElement {
   return h("div", "split", [h("section", "hero", [intro(), state.done ? success() : form()]), receiptPanel()]);
 }
 
+function intentLine(kind: "issue" | "revoke" | "approve"): string {
+  if (kind === "issue") return "You asked about hosted issuing.";
+  if (kind === "revoke") return "You asked about revoke and retention.";
+  return "You asked about approvals.";
+}
+
 function intro(): HTMLElement {
   return h("div", "", [
     h("p", "kicker", [fromVerify ? "You checked a record" : "Record of Trust"]),
     h("h1", "", [fromVerify ? "Request access to issue your own." : "Request access."]),
     h("p", "lede", ["Receipt everything. Interrupt rarely."]),
     h("p", "mechanism", ["Permit, approve, signed receipt, revoke. A person decides when the call is irreversible."]),
+    intent ? h("p", "mechanism", [intentLine(intent)]) : "",
   ]);
 }
 
@@ -97,6 +107,7 @@ function form(): HTMLFormElement {
     state.email = String(data.get("email") ?? "").trim();
     state.company = String(data.get("company") ?? "").trim();
     state.useCase = String(data.get("useCase") ?? "").trim();
+    if (!state.useCase && intent) state.useCase = intentLine(intent);
     if (!isEmail(state.email)) {
       state.error = "Enter a valid email. Nothing was saved.";
       state.done = false;
@@ -207,8 +218,8 @@ function success(): HTMLElement {
         h("li", "", ["Choose Revoked. The signature holds. The authority does not."]),
       ]),
       h("p", "", [
-        state.demo
-          ? "Demo mode. This host does not keep the address after it restarts."
+        state.ephemeral
+          ? "This host does not keep the address after it restarts."
           : "This address is kept for access only. No newsletter. No count is published.",
       ]),
       h("div", "actions", [h("a", "btn btn-primary", ["Check the Valid sample"], { href: sampleHref() })]),
@@ -230,7 +241,7 @@ function receiptPanel(): HTMLElement {
     h("p", "mono", ["dr_sample_acat"]),
     h("p", "", ["ACAT-1182 · send_status"]),
     h("p", "", ["Approver J. Rivera, Ops"]),
-    h("p", "aside-note", ["Synthetic sample. Public demo key. Nothing here was sent."]),
+    h("p", "aside-note", ["Synthetic sample. Public signing key. Nothing here was sent."]),
     h("ul", "ticks", [
       h("li", "", ["Anyone can verify the signature."]),
       h("li", "", ["A changed argument fails the check."]),
@@ -240,8 +251,8 @@ function receiptPanel(): HTMLElement {
 }
 
 function banner(): HTMLElement {
-  if (!state.demo || state.done) return h("div", "");
-  return h("p", "demo-banner", ["Demo mode. Addresses on this host are not kept after the server restarts."]);
+  if (!state.ephemeral || state.done) return h("div", "");
+  return h("p", "host-note", ["This host does not keep addresses after it restarts."]);
 }
 
 function paths(): HTMLElement {
@@ -276,7 +287,7 @@ function kit(): HTMLElement {
 
 function foot(): HTMLElement {
   return h("footer", "foot", [
-    h("p", "", ["No live clearing connection. The firm stays responsible. Demo signing keys are public fixtures. Not a certification."]),
+    h("p", "", ["No live clearing connection. The firm stays responsible. Signing keys on the sample are public fixtures. Not a certification."]),
   ]);
 }
 
@@ -302,8 +313,9 @@ async function save(email: string): Promise<void> {
       return;
     }
     state.error = "";
-    state.demo = state.demo || payload.retention === "demo";
+    state.ephemeral = state.ephemeral || payload.retention === "demo";
     state.done = true;
+    track("signup_submit");
     render();
   } catch {
     state.saving = false;
