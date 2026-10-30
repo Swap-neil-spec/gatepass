@@ -21,6 +21,7 @@ function specFile(): Plugin {
 }
 
 export default defineConfig({
+  envPrefix: ["VITE_", "GATEPASS_"],
   plugins: [specFile()],
   resolve: {
     alias: {

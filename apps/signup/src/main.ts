@@ -2,16 +2,15 @@ import "../../../packages/ui/src/tokens.css";
 import "../../../packages/ui/src/components.css";
 import "./styles.css";
 import { isEmail, type Role } from "./email.js";
+import { VERIFY_PROD, resolvePublicUrl } from "./links.js";
 
-function isLocalPage(): boolean {
-  return location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.hostname === "";
-}
-
-function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: string): string | null {
-  const fromEnv = import.meta.env[name];
-  if (typeof fromEnv === "string" && fromEnv.trim()) return fromEnv.trim();
-  if (isLocalPage()) return local;
-  return null;
+function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: string, prodDefault?: string): string | null {
+  return resolvePublicUrl({
+    configured: import.meta.env[name],
+    hostname: location.hostname,
+    local,
+    prodDefault,
+  });
 }
 
 const state: { role: Role | null; email: string; error: string; done: boolean; saving: boolean; demo: boolean } = {
@@ -171,7 +170,7 @@ function paths(): HTMLElement {
     pathCard(
       "Verify a receipt",
       "Signed, then tampered. That is the first thing to see.",
-      publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173"),
+      publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173", VERIFY_PROD),
       "Open verify",
       "npm run verify",
     ),
@@ -194,13 +193,13 @@ function pathCard(title: string, body: string, href: string | null, label: strin
 }
 
 function skipLink(): HTMLElement {
-  const href = publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173");
+  const href = publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173", VERIFY_PROD);
   if (!href) return h("p", "skip", ["The receipt page is not linked on this host yet."]);
   return h("p", "skip", [h("a", "", ["Look at a receipt first"], { href })]);
 }
 
 function verifyAction(): HTMLElement {
-  const href = publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173");
+  const href = publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173", VERIFY_PROD);
   if (!href) return h("p", "next", ["Run npm run verify on a laptop. This host has no GATEPASS_VERIFY_URL."]);
   return h("div", "actions", [h("a", "btn btn-primary", ["Check a signed receipt"], { href })]);
 }

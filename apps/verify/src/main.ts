@@ -3,10 +3,7 @@ import "../../../packages/ui/src/components.css";
 import "./styles.css";
 import tierPolicy from "../../../packages/kit/policy/tier.json";
 import {
-  buildSampleChain,
   buildSamePartyDecision,
-  demoPrivateKey,
-  issueDecisionRecord,
   readHapsFixture,
   tamperReceipt,
   verifyDecisionRecord,
@@ -16,22 +13,13 @@ import {
   type Receipt,
   type VerificationView,
 } from "@gatepass/kit";
+import { sampleDecisionJson, sharedSampleChain, sharedSampleDecision } from "./sample.js";
 import { payloadFromHash, shareUrl } from "./share.js";
+import { signupHref } from "./signup-url.js";
 
-const sample = buildSampleChain(tierPolicy);
+const sample = sharedSampleChain();
 const tampered = tamperChain();
-const sampleDecision = issueDecisionRecord({
-  id: "dr_sample_acat",
-  receipt: sample.chain.find((receipt) => receipt.id === sample.focusId) ?? sample.chain[0]!,
-  namespaceId: "ns_demo_bd",
-  profileId: "gp_ns_demo_bd",
-  playbookId: "pb_demo_bd_ops",
-  playbookVersion: "2026-10-29",
-  policyId: tierPolicy.id,
-  policyVersion: tierPolicy.version,
-  prevHash: null,
-  auditorPrivateKey: demoPrivateKey("auditor"),
-});
+const sampleDecision = sharedSampleDecision();
 const sameParty = buildSamePartyDecision(tierPolicy);
 
 type Mode = "sample" | "tampered" | "decision" | "rejected" | "paste";
@@ -132,7 +120,7 @@ function shareButton(): HTMLButtonElement | null {
 
 function currentPayload(): string | null {
   if (state.mode === "sample") return JSON.stringify({ chain: sample.chain, focusId: sample.focusId });
-  if (state.mode === "decision") return JSON.stringify(sampleDecision);
+  if (state.mode === "decision") return sampleDecisionJson();
   if (state.mode === "rejected") return JSON.stringify(sameParty);
   if (state.mode === "tampered") return JSON.stringify(tampered);
   if (state.mode === "paste" && state.submitted && state.paste.trim()) return state.paste.trim();
@@ -295,7 +283,7 @@ function issueCta(): HTMLElement {
   // TODO: when a real analytics sink exists, emit share, opened, verified, and issued.
   // No events are sent today. Do not invent a counter.
   const row = h("p", "cta");
-  const link = el("a", { href: "/SPEC.md", id: "issue-own" });
+  const link = el("a", { href: signupHref(import.meta.env.GATEPASS_SIGNUP_URL), id: "issue-own" });
   link.textContent = "Issue your own Decision Record in 60s →";
   row.append(link);
   return row;

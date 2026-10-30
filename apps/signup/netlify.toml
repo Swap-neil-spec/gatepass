@@ -4,6 +4,12 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  # Vite inlines this at build time. Also set it in the Netlify UI.
+  GATEPASS_VERIFY_URL = "https://verify.usegatepass.com"
+  # Functions do not read this block at runtime. Set WAITLIST_STORE=blob
+  # in the Netlify UI as well. NETLIFY is not set inside Functions;
+  # waitlist.ts sets it when SITE_ID or AWS_LAMBDA_FUNCTION_NAME is present.
+  WAITLIST_STORE = "blob"
 
 [functions]
   directory = "netlify/functions"
