@@ -51,6 +51,9 @@ test("the mint page does not say demo and points at a public test key", () => {
   assert.equal(blob.includes("\u2014"), false);
   assert.equal(blob.toLowerCase().includes("compliant"), false);
   assert.match(page, /public test key/);
+  assert.match(page, /prefers-reduced-motion/);
+  assert.match(readFileSync(new URL("../src/mint.css", import.meta.url), "utf8"), /prefers-reduced-motion/);
+  assert.match(readFileSync(new URL("../src/styles.css", import.meta.url), "utf8"), /prefers-reduced-motion/);
   assert.match(page, /does not host production signing keys/);
   assert.match(page, /#gp=/);
 });

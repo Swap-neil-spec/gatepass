@@ -5,6 +5,7 @@ import "./styles.css";
 import { GOLDEN_VERIFY_URL } from "../../verify/src/golden-url.js";
 import { isEmail, type Role } from "./email.js";
 import { VERIFY_PROD, resolvePublicUrl } from "./links.js";
+import { choiceGroup } from "./choices.js";
 import { DESIGN_PARTNER_PLACEHOLDER_URL } from "./partners.js";
 import { EARLY_ACCESS } from "./pricing.js";
 import { type ActionsPerDay } from "./qualify.js";
@@ -109,7 +110,8 @@ function form(): HTMLFormElement {
     field("Agent stack", agentStackInput(), true),
     actionsPerDay(),
     field("What should the receipt cover?", useCaseInput(), false),
-    h("p", "field-error", [state.error], { id: "email-error", role: "alert" }),
+    h("p", "field-error", [state.error], state.error ? { id: "email-error", role: "alert" } : { id: "email-error" }),
+    state.saving ? h("p", "status-line", ["Saving your place."], { role: "status" }) : h("span", ""),
     submitRow(),
     skipLink(),
   );
@@ -162,7 +164,7 @@ function emailInput(): HTMLInputElement {
     "aria-describedby": "email-error",
   });
   input.value = state.email;
-  if (state.error) input.setAttribute("aria-invalid", "true");
+  if (state.error && !isEmail(state.email)) input.setAttribute("aria-invalid", "true");
   input.addEventListener("input", () => {
     state.email = input.value;
   });
@@ -194,8 +196,10 @@ function agentStackInput(): HTMLInputElement {
     maxlength: "80",
     placeholder: "What the agent runs on",
     required: "true",
+    "aria-describedby": "email-error",
   });
   input.value = state.agentStack;
+  if (state.error && isEmail(state.email) && state.role && !state.agentStack.trim()) input.setAttribute("aria-invalid", "true");
   input.addEventListener("input", () => {
     state.agentStack = input.value;
   });
@@ -217,53 +221,43 @@ function useCaseInput(): HTMLTextAreaElement {
 }
 
 function roles(): HTMLElement {
-  const group = h("div", "roles", [], { role: "group", "aria-label": "Role" });
-  const legend = h("p", "field-label", ["Role"]);
-  const options: Array<[Role, string]> = [
-    ["builder", "Agent builder"],
-    ["compliance", "Security & compliance"],
-    ["finance", "Finance"],
-    ["other", "Other"],
-  ];
-  const row = h("div", "role-row");
-  for (const [role, label] of options) {
-    const button = el("button", { type: "button", id: `role-${role}` });
-    button.textContent = label;
-    button.setAttribute("aria-pressed", String(state.role === role));
-    button.addEventListener("click", () => {
-      state.role = state.role === role ? null : role;
+  return choiceGroup({
+    label: "Role",
+    idPrefix: "role",
+    options: [
+      ["builder", "Agent builder"],
+      ["compliance", "Security & compliance"],
+      ["finance", "Finance"],
+      ["other", "Other"],
+    ],
+    value: state.role,
+    invalid: Boolean(state.error && isEmail(state.email) && !state.role),
+    onChange: (role) => {
+      state.role = role as Role;
       render();
       document.getElementById(`role-${role}`)?.focus();
-    });
-    row.append(button);
-  }
-  group.append(legend, row);
-  return group;
+    },
+  });
 }
 
 function actionsPerDay(): HTMLElement {
-  const group = h("div", "roles", [], { role: "group", "aria-label": "Actions per day" });
-  const legend = h("p", "field-label", ["Actions per day"]);
-  const options: Array<[ActionsPerDay, string]> = [
-    ["under_10", "Under 10"],
-    ["10_100", "10 to 100"],
-    ["100_1000", "100 to 1,000"],
-    ["over_1000", "More than 1,000"],
-  ];
-  const row = h("div", "role-row");
-  for (const [pace, label] of options) {
-    const button = el("button", { type: "button", id: `pace-${pace}` });
-    button.textContent = label;
-    button.setAttribute("aria-pressed", String(state.actionsPerDay === pace));
-    button.addEventListener("click", () => {
-      state.actionsPerDay = state.actionsPerDay === pace ? null : pace;
+  return choiceGroup({
+    label: "Actions per day",
+    idPrefix: "pace",
+    options: [
+      ["under_10", "Under 10"],
+      ["10_100", "10 to 100"],
+      ["100_1000", "100 to 1,000"],
+      ["over_1000", "More than 1,000"],
+    ],
+    value: state.actionsPerDay,
+    invalid: Boolean(state.error && isEmail(state.email) && state.role && state.agentStack.trim() && !state.actionsPerDay),
+    onChange: (pace) => {
+      state.actionsPerDay = pace as ActionsPerDay;
       render();
       document.getElementById(`pace-${pace}`)?.focus();
-    });
-    row.append(button);
-  }
-  group.append(legend, row);
-  return group;
+    },
+  });
 }
 
 function submitRow(): HTMLElement {
@@ -289,7 +283,7 @@ function success(): HTMLElement {
       ]),
       h("p", "", [
         state.demo
-          ? "Demo mode. This host does not keep the address after it restarts."
+          ? "This host does not keep the address after it restarts."
           : "This address is kept for access only. No newsletter. No count is published.",
       ]),
       h("div", "actions", [
@@ -350,7 +344,7 @@ function receiptPanel(): HTMLElement {
     h("p", "mono", ["dr_sample_acat"]),
     h("p", "", ["ACAT-1182 · send_status"]),
     h("p", "", ["Approver J. Rivera, Ops"]),
-    h("p", "aside-note", ["Synthetic sample. Public demo key. Nothing here was sent."]),
+    h("p", "aside-note", ["Synthetic sample. Public test key. Nothing here was sent."]),
     h("ul", "ticks", [
       h("li", "", ["Anyone can verify the signature."]),
       h("li", "", ["A changed argument fails the check."]),
@@ -361,7 +355,7 @@ function receiptPanel(): HTMLElement {
 
 function banner(): HTMLElement {
   if (!state.demo || state.done) return h("div", "");
-  return h("p", "demo-banner", ["Demo mode. Addresses on this host are not kept after the server restarts."]);
+  return h("p", "host-banner", ["This host does not keep addresses after the server restarts."]);
 }
 
 function paths(): HTMLElement {
@@ -397,7 +391,7 @@ function kit(): HTMLElement {
 
 function foot(): HTMLElement {
   return h("footer", "foot", [
-    h("p", "", ["No live clearing connection. The firm stays responsible. Demo signing keys are public fixtures. Not a certification."]),
+    h("p", "", ["No live clearing connection. The firm stays responsible. Sample signing keys are public fixtures. Not a certification."]),
   ]);
 }
 

@@ -23,6 +23,17 @@ function specFile(): Plugin {
 export default defineConfig({
   envPrefix: ["VITE_", "GATEPASS_"],
   plugins: [specFile()],
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, "index.html"),
+        valid: path.resolve(__dirname, "s/valid/index.html"),
+        tampered: path.resolve(__dirname, "s/tampered/index.html"),
+        revoked: path.resolve(__dirname, "s/revoked/index.html"),
+        rejected: path.resolve(__dirname, "s/rejected/index.html"),
+      },
+    },
+  },
   resolve: {
     alias: {
       "@gatepass/kit": path.resolve(__dirname, "../../packages/kit/src/index.ts"),

@@ -38,6 +38,13 @@
   font-weight: 600;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .mint-page,
+  .access {
+    scroll-behavior: auto;
+  }
+}
+
 @media (max-width: 860px) {
   .mint-page {
     width: min(100% - 32px, 720px);

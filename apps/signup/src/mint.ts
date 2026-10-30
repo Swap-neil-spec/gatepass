@@ -6,6 +6,7 @@ import "./mint.css";
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusChip } from "../../../packages/ui/src/status.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
+import { choiceGroup } from "./choices.js";
 import { VERIFY_PROD, resolvePublicUrl } from "./links.js";
 import { browserShareUrl, mintBrowserRecord, type BrowserTool, type MintResult } from "./mint-record.js";
 
@@ -55,6 +56,7 @@ function form(): HTMLElement {
   const node = document.createElement("form");
   node.className = "access";
   node.noValidate = true;
+  node.setAttribute("aria-busy", String(state.minting));
   node.append(
     h("p", "kicker", [fromVerify ? "You checked a record" : "Record of Trust"]),
     h("h1", "", ["Issue a record in this browser."]),
@@ -70,7 +72,8 @@ function form(): HTMLElement {
     field("Case reference", caseInput()),
     tools(),
     field("Note, optional", noteInput()),
-    h("p", "field-error", [state.error], { id: "mint-error", role: "alert" }),
+    h("p", "field-error", [state.error], state.error ? { id: "mint-error", role: "alert" } : { id: "mint-error" }),
+    state.minting ? h("p", "status-line", ["Creating the key and the record."], { role: "status" }) : h("span", ""),
     submit(),
     h("p", "skip", [h("a", "", ["Request access instead"], { href: "/" })]),
   );
@@ -82,6 +85,7 @@ function form(): HTMLElement {
     state.error = "";
     state.minting = true;
     render();
+    const wait = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 40;
     window.setTimeout(() => {
       try {
         const result = mintBrowserRecord({ caseRef: state.caseRef, tool: state.tool, note: state.note });
@@ -96,7 +100,7 @@ function form(): HTMLElement {
       render();
       document.querySelector<HTMLElement>("#mint-result h2")?.focus();
       if (!state.result) document.querySelector<HTMLElement>("#case-ref")?.focus();
-    }, 30);
+    }, wait);
   });
   return node;
 }
@@ -158,26 +162,20 @@ function noteInput(): HTMLInputElement {
 }
 
 function tools(): HTMLElement {
-  const group = h("div", "roles", [], { role: "group", "aria-label": "Action" });
-  group.append(h("p", "field-label", ["Action"]));
-  const row = h("div", "role-row");
-  const options: Array<[BrowserTool, string]> = [
-    ["read_case", "Read a case"],
-    ["draft_status", "Draft a note"],
-  ];
-  for (const [tool, label] of options) {
-    const button = el("button", { type: "button", id: `tool-${tool}` });
-    button.textContent = label;
-    button.setAttribute("aria-pressed", String(state.tool === tool));
-    button.addEventListener("click", () => {
-      state.tool = tool;
+  return choiceGroup({
+    label: "Action",
+    idPrefix: "tool",
+    options: [
+      ["read_case", "Read a case"],
+      ["draft_status", "Draft a note"],
+    ],
+    value: state.tool,
+    onChange: (tool) => {
+      state.tool = tool as BrowserTool;
       render();
       document.getElementById(`tool-${tool}`)?.focus();
-    });
-    row.append(button);
-  }
-  group.append(row);
-  return group;
+    },
+  });
 }
 
 function submit(): HTMLElement {

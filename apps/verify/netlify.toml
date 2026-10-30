@@ -8,8 +8,28 @@
 [build.environment]
   NODE_VERSION = "20"
 
-# A shared receipt link is origin + / + #gp=... The hash is not a path.
-# This rewrite serves the page when a path is not a real file.
+# A shared receipt link keeps the record in #gp=. The path /s/<verdict>/ is what
+# Slack and X fetch, because they do not send the hash. Those paths are real files.
+[[redirects]]
+  from = "/s/valid"
+  to = "/s/valid/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/s/tampered"
+  to = "/s/tampered/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/s/revoked"
+  to = "/s/revoked/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/s/rejected"
+  to = "/s/rejected/index.html"
+  status = 200
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

@@ -25,6 +25,7 @@
   padding: var(--sp-7) 0 var(--sp-8);
 }
 
+.host-banner,
 .demo-banner {
   margin: 0 0 var(--sp-4);
   padding: 12px 14px;
@@ -345,6 +346,14 @@ a.btn {
 .foot p {
   margin: 0;
   max-width: var(--measure);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .early,
+  .host-banner {
+    scroll-behavior: auto;
+  }
 }
 
 @media (max-width: 860px) {
