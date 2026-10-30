@@ -350,7 +350,7 @@ function specFooter(): HTMLElement {
 
 function issueCta(): HTMLElement {
   const row = h("div", "cta");
-  const link = el("a", { href: signupHref(import.meta.env.GATEPASS_SIGNUP_URL, "verify"), id: "issue-own", class: "btn btn-primary" });
+  const link = el("a", { href: signupHref(import.meta.env.GATEPASS_SIGNUP_URL, "verify", "mint"), id: "issue-own", class: "btn btn-primary" });
   link.textContent = "Issue your own Decision Record";
   row.append(link);
   return row;

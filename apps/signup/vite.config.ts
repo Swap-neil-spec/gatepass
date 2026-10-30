@@ -1,12 +1,28 @@
-import { fileURLToPath } from "node:url";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type ViteDevServer } from "vite";
 import { handleWaitlist } from "./server/handle.js";
+
+const root = path.dirname(fileURLToPath(import.meta.url));
 
 const file = fileURLToPath(new URL("./data/waitlist.jsonl", import.meta.url));
 
 export default defineConfig({
   envPrefix: ["VITE_", "GATEPASS_"],
+  resolve: {
+    alias: {
+      "@gatepass/kit": path.resolve(root, "../../packages/kit/src/index.ts"),
+    },
+  },
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(root, "index.html"),
+        mint: path.resolve(root, "mint/index.html"),
+      },
+    },
+  },
   server: {
     host: "127.0.0.1",
     port: 4175,

@@ -53,9 +53,10 @@ test("the issue control opens signup from the check", () => {
   const end = source.indexOf("function emptyPaste");
   assert.ok(start >= 0 && end > start);
   const cta = source.slice(start, end);
-  assert.match(cta, /signupHref\(import\.meta\.env\.GATEPASS_SIGNUP_URL, "verify"\)/);
+  assert.match(cta, /signupHref\(import\.meta\.env\.GATEPASS_SIGNUP_URL, "verify", "mint"\)/);
   assert.match(cta, /id: "issue-own"/);
   assert.match(cta, /Issue your own Decision Record/);
   assert.equal(cta.includes("/SPEC.md"), false);
   assert.equal(signupHref(undefined, "verify"), `${SIGNUP_PROD}/?from=verify`);
+  assert.equal(signupHref(undefined, "verify", "mint"), `${SIGNUP_PROD}/mint/?from=verify`);
 });
