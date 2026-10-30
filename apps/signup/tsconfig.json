@@ -9,7 +9,8 @@
     "isolatedModules": true,
     "useDefineForClassFields": true,
     "lib": ["ES2022", "DOM"],
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true
   },
   "include": ["src"]
 }
