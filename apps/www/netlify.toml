@@ -38,3 +38,8 @@
   from = "/trust"
   to = "/trust/"
   status = 301
+
+[[redirects]]
+  from = "/early-access"
+  to = "/early-access/"
+  status = 301

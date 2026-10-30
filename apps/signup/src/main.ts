@@ -5,6 +5,9 @@ import "./styles.css";
 import { GOLDEN_VERIFY_URL } from "../../verify/src/golden-url.js";
 import { isEmail, type Role } from "./email.js";
 import { VERIFY_PROD, resolvePublicUrl } from "./links.js";
+import { DESIGN_PARTNER_PLACEHOLDER_URL } from "./partners.js";
+import { EARLY_ACCESS } from "./pricing.js";
+import { type ActionsPerDay } from "./qualify.js";
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusChip } from "../../../packages/ui/src/status.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
@@ -27,6 +30,8 @@ const state: {
   email: string;
   company: string;
   useCase: string;
+  agentStack: string;
+  actionsPerDay: ActionsPerDay | null;
   error: string;
   done: boolean;
   saving: boolean;
@@ -36,6 +41,8 @@ const state: {
   email: "",
   company: "",
   useCase: "",
+  agentStack: "",
+  actionsPerDay: null,
   error: "",
   done: false,
   saving: false,
@@ -46,21 +53,34 @@ const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app root");
 
 render();
+window.addEventListener("hashchange", () => render());
 
 function render(): void {
   const home = location.hostname.endsWith("usegatepass.com") ? "https://usegatepass.com" : "/";
   const brand = h("a", "brand", [h("span", "mark", [sealMark()]), h("span", "brand-lockup", [h("span", "brand-name", ["GatePass"]), h("span", "brand-line", ["Agent Action Receipts"])])], { href: home });
+  const glance = onEarlyAccess()
+    ? "Early access hypotheses."
+    : state.done
+      ? "On the list."
+      : state.saving
+        ? "Saving your place."
+        : "Request access.";
   app?.replaceChildren(
     h("header", "topbar", [
       brand,
       h("div", "top-actions", [
         themeToggle(),
-        h("span", "status-glance", [state.done ? "On the list." : state.saving ? "Saving your place." : "Request access."], { id: "glance-status" }),
+        h("span", "status-glance", [glance], { id: "glance-status" }),
       ]),
     ]),
-    h("main", "page", [banner(), split(), paths(), kit(), foot()]),
+    h("main", "page", onEarlyAccess() ? [earlyAccess()] : [banner(), split(), paths(), kit(), foot()]),
   );
-  if (state.done) document.querySelector<HTMLElement>("#access h2")?.focus();
+  if (onEarlyAccess()) document.querySelector<HTMLElement>("#early-access h1")?.focus();
+  else if (state.done) document.querySelector<HTMLElement>("#access h2")?.focus();
+}
+
+function onEarlyAccess(): boolean {
+  return location.hash === "#early-access";
 }
 
 function split(): HTMLElement {
@@ -86,6 +106,8 @@ function form(): HTMLFormElement {
     field("Email", emailInput(), true),
     field("Company", companyInput(), false),
     roles(),
+    field("Agent stack", agentStackInput(), true),
+    actionsPerDay(),
     field("What should the receipt cover?", useCaseInput(), false),
     h("p", "field-error", [state.error], { id: "email-error", role: "alert" }),
     submitRow(),
@@ -97,11 +119,20 @@ function form(): HTMLFormElement {
     state.email = String(data.get("email") ?? "").trim();
     state.company = String(data.get("company") ?? "").trim();
     state.useCase = String(data.get("useCase") ?? "").trim();
-    if (!isEmail(state.email)) {
-      state.error = "Enter a valid email. Nothing was saved.";
+    state.agentStack = String(data.get("agentStack") ?? "").trim();
+    const problem = formProblem();
+    if (problem) {
+      state.error = problem;
       state.done = false;
       render();
-      document.querySelector<HTMLInputElement>("#email")?.focus();
+      const focus = !isEmail(state.email)
+        ? "#email"
+        : !state.role
+          ? "#role-builder"
+          : !state.agentStack.trim()
+            ? "#agent-stack"
+            : "#pace-under_10";
+      document.querySelector<HTMLElement>(focus)?.focus();
       return;
     }
     state.error = "";
@@ -138,11 +169,35 @@ function emailInput(): HTMLInputElement {
   return input;
 }
 
+function formProblem(): string {
+  if (!isEmail(state.email)) return "Enter a valid email. Nothing was saved.";
+  if (!state.role) return "Choose a role. Nothing was saved.";
+  if (!state.agentStack.trim()) return "Name the agent stack. Nothing was saved.";
+  if (!state.actionsPerDay) return "Choose actions per day. Nothing was saved.";
+  return "";
+}
+
 function companyInput(): HTMLInputElement {
   const input = el("input", { id: "company", name: "company", type: "text", autocomplete: "organization", maxlength: "80" });
   input.value = state.company;
   input.addEventListener("input", () => {
     state.company = input.value;
+  });
+  return input;
+}
+
+function agentStackInput(): HTMLInputElement {
+  const input = el("input", {
+    id: "agent-stack",
+    name: "agentStack",
+    type: "text",
+    maxlength: "80",
+    placeholder: "What the agent runs on",
+    required: "true",
+  });
+  input.value = state.agentStack;
+  input.addEventListener("input", () => {
+    state.agentStack = input.value;
   });
   return input;
 }
@@ -162,8 +217,8 @@ function useCaseInput(): HTMLTextAreaElement {
 }
 
 function roles(): HTMLElement {
-  const group = h("div", "roles", [], { role: "group", "aria-label": "I work on" });
-  const legend = h("p", "field-label", ["I work on"]);
+  const group = h("div", "roles", [], { role: "group", "aria-label": "Role" });
+  const legend = h("p", "field-label", ["Role"]);
   const options: Array<[Role, string]> = [
     ["builder", "Agent builder"],
     ["compliance", "Security & compliance"],
@@ -186,6 +241,31 @@ function roles(): HTMLElement {
   return group;
 }
 
+function actionsPerDay(): HTMLElement {
+  const group = h("div", "roles", [], { role: "group", "aria-label": "Actions per day" });
+  const legend = h("p", "field-label", ["Actions per day"]);
+  const options: Array<[ActionsPerDay, string]> = [
+    ["under_10", "Under 10"],
+    ["10_100", "10 to 100"],
+    ["100_1000", "100 to 1,000"],
+    ["over_1000", "More than 1,000"],
+  ];
+  const row = h("div", "role-row");
+  for (const [pace, label] of options) {
+    const button = el("button", { type: "button", id: `pace-${pace}` });
+    button.textContent = label;
+    button.setAttribute("aria-pressed", String(state.actionsPerDay === pace));
+    button.addEventListener("click", () => {
+      state.actionsPerDay = state.actionsPerDay === pace ? null : pace;
+      render();
+      document.getElementById(`pace-${pace}`)?.focus();
+    });
+    row.append(button);
+  }
+  group.append(legend, row);
+  return group;
+}
+
 function submitRow(): HTMLElement {
   const submit = el("button", { type: "submit", class: "btn btn-primary" });
   submit.textContent = state.saving ? "Saving your place" : "Request access";
@@ -199,7 +279,8 @@ function success(): HTMLElement {
     "card success",
     [
       h("p", "kicker", ["You're on the list"]),
-      h("h2", "", ["Check a record next."], { tabindex: "-1" }),
+      h("h2", "", ["This page is your confirmation."], { tabindex: "-1" }),
+      h("p", "", ["A confirmation email is not sent from this host. No mail provider is configured."]),
       h("p", "", ["The sample is a Valid Decision Record. Open it, then try Tampered and Revoked."]),
       h("ol", "next-steps", [
         h("li", "", ["Open the Valid sample. The link is the whole check."]),
@@ -211,10 +292,49 @@ function success(): HTMLElement {
           ? "Demo mode. This host does not keep the address after it restarts."
           : "This address is kept for access only. No newsletter. No count is published.",
       ]),
-      h("div", "actions", [h("a", "btn btn-primary", ["Check the Valid sample"], { href: sampleHref() })]),
+      h("div", "actions", [
+        h("a", "btn btn-primary", ["Check the Valid sample"], { href: sampleHref() }),
+        h("a", "btn btn-secondary", ["Early access hypotheses"], { href: "#early-access" }),
+        designPartnerLink(),
+      ]),
+      h("p", "skip", [EARLY_ACCESS.placeholder]),
     ],
     { id: "access", role: "status" },
   );
+}
+
+function designPartnerLink(): HTMLElement {
+  return h("a", "btn btn-secondary", ["Book a design partner slot"], {
+    href: DESIGN_PARTNER_PLACEHOLDER_URL,
+    rel: "nofollow noopener noreferrer",
+  });
+}
+
+function earlyAccess(): HTMLElement {
+  const back = `${location.pathname}${location.search}`;
+  return h("section", "early", [
+    h("p", "kicker", [EARLY_ACCESS.kicker]),
+    h("h1", "", [EARLY_ACCESS.title], { tabindex: "-1" }),
+    h("p", "lede", [EARLY_ACCESS.lede]),
+    h("div", "tiers", EARLY_ACCESS.tiers.map((tier) => tierCard(tier.name, tier.price, tier.detail))),
+    h("p", "", [EARLY_ACCESS.partner]),
+    h("p", "", [EARLY_ACCESS.recordkeeping]),
+    h("div", "actions", [
+      h("a", "btn btn-primary", ["Request access"], { href: "#access" }),
+      designPartnerLink(),
+      h("a", "btn btn-secondary", ["Back"], { href: back }),
+    ]),
+    h("p", "skip", [EARLY_ACCESS.placeholder]),
+  ], { id: "early-access" });
+}
+
+function tierCard(name: string, price: string, detail: string): HTMLElement {
+  return h("article", "card tier", [
+    h("p", "kicker", ["Hypothesis"]),
+    h("h2", "", [name]),
+    h("p", "figure", [price]),
+    h("p", "", [detail]),
+  ]);
 }
 
 function sampleHref(): string {
@@ -249,6 +369,7 @@ function paths(): HTMLElement {
     pathCard("Check a record first", "Valid, then Tampered, then Revoked. No account.", sampleHref(), "Open the sample"),
     pathCard("Run the kit", "Permit, approve, and a signed receipt from the source you already have.", "#kit", "See the commands"),
     pathCard("The rule", "Reads and drafts leave a receipt. Money, delete, and an external send stop for a person.", "#access", "Back to the form"),
+    pathCard("Early access", "Free, Team, and Business are hypotheses. Nothing is for sale here.", "#early-access", "See the hypotheses"),
   ]);
 }
 
@@ -290,6 +411,9 @@ async function save(email: string): Promise<void> {
         role: state.role,
         company: state.company,
         useCase: state.useCase,
+        product: "gatepass",
+        agentStack: state.agentStack,
+        actionsPerDay: state.actionsPerDay,
       }),
     });
     const payload = (await response.json()) as { error?: string; retention?: string };

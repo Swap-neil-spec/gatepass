@@ -9,6 +9,8 @@ import {
 import { statusChip } from "../../../packages/ui/src/status.js";
 import { GOLDEN_VERIFY_URL } from "../../verify/src/golden-url.js";
 import { shareUrl } from "../../verify/src/share.js";
+import { DESIGN_PARTNER_PLACEHOLDER_URL } from "../../signup/src/partners.js";
+import { EARLY_ACCESS } from "../../signup/src/pricing.js";
 import { siteFooter, siteHeader } from "./chrome.js";
 import { el, h } from "./dom.js";
 import { MARS_STILLS, stillFigure } from "./stills.js";
@@ -395,13 +397,30 @@ function openKit(): HTMLElement {
 
 function pricing(): HTMLElement {
   return h("div", "", [
-    h("p", "kicker", ["Pricing"]),
-    h("h2", "", ["No price is published."]),
-    h("div", "grid-3", [
-      h("article", "card price", [h("strong", "", ["Kit"]), h("p", "", ["In the source checkout. Not a public download yet."])]),
-      h("article", "card price", [h("strong", "", ["Team"]), h("p", "", ["Request access. No price and no seat count."])]),
-      h("article", "card price", [h("strong", "", ["Enterprise"]), h("p", "", ["Request access. No price is published."])]),
+    h("p", "kicker", [EARLY_ACCESS.kicker]),
+    h("h2", "", [EARLY_ACCESS.title]),
+    h("p", "plain", [EARLY_ACCESS.lede]),
+    h("div", "grid-3", EARLY_ACCESS.tiers.map((tier) => priceCard(tier.name, tier.price, tier.detail))),
+    h("p", "plain", [EARLY_ACCESS.recordkeeping]),
+    h("p", "plain", [EARLY_ACCESS.partner]),
+    h("div", "cta-row", [
+      h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com" }),
+      h("a", "btn btn-secondary", ["Book a design partner slot"], {
+        href: DESIGN_PARTNER_PLACEHOLDER_URL,
+        rel: "nofollow noopener noreferrer",
+      }),
+      h("a", "text-link", ["Read the hypotheses"], { href: "/early-access/" }),
     ]),
+    h("p", "note", [EARLY_ACCESS.placeholder]),
+  ]);
+}
+
+function priceCard(name: string, price: string, detail: string): HTMLElement {
+  return h("article", "card price", [
+    h("p", "kicker", ["Hypothesis"]),
+    h("strong", "", [name]),
+    h("p", "figure", [price]),
+    h("p", "", [detail]),
   ]);
 }
 

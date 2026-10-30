@@ -1,3 +1,5 @@
+import { queueWaitlistConfirm } from "./confirm.js";
+import { normalizeProduct } from "../src/qualify.js";
 import { allowRequest, remember } from "./store.js";
 
 const hits = new Map<string, number[]>();
@@ -18,14 +20,26 @@ export async function handleWaitlist(input: {
   }
   const record =
     input.body && typeof input.body === "object"
-      ? (input.body as { email?: unknown; role?: unknown; company?: unknown; useCase?: unknown })
+      ? (input.body as {
+          email?: unknown;
+          role?: unknown;
+          company?: unknown;
+          useCase?: unknown;
+          product?: unknown;
+          agentStack?: unknown;
+          actionsPerDay?: unknown;
+        })
       : {};
   const email = typeof record.email === "string" ? record.email : "";
+  const product = normalizeProduct(record.product);
   const saved = await remember({
     email,
     role: record.role,
     company: record.company,
     useCase: record.useCase,
+    product,
+    agentStack: record.agentStack,
+    actionsPerDay: record.actionsPerDay,
     at: new Date().toISOString(),
     file: input.file,
     env: input.env,
@@ -38,5 +52,9 @@ export async function handleWaitlist(input: {
         : "The list is set to Neon, but DATABASE_URL is not set.";
     return { status: 503, body: { error } };
   }
-  return { status: 200, body: { ok: true, retention: saved.retention } };
+  const confirm = queueWaitlistConfirm({ email: email.trim().toLowerCase(), product });
+  return {
+    status: 200,
+    body: { ok: true, retention: saved.retention, product, confirm: confirm.channel },
+  };
 }
