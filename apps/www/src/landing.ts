@@ -313,9 +313,9 @@ function videoBlock(): HTMLElement {
   video.playsInline = true;
   video.muted = true;
   video.preload = "metadata";
-  video.poster = "/demo/poster.jpg";
+  video.poster = "/walkthrough/poster.jpg";
   video.setAttribute("aria-label", "Seventeen second GatePass product walkthrough");
-  const track = el("track", { kind: "captions", srclang: "en", label: "English", src: "/demo/captions.vtt" });
+  const track = el("track", { kind: "captions", srclang: "en", label: "English", src: "/walkthrough/captions.vtt" });
   track.default = true;
   video.append(track);
   void pickClip(video);
@@ -330,12 +330,12 @@ function videoBlock(): HTMLElement {
 }
 
 async function pickClip(video: HTMLVideoElement): Promise<void> {
-  let src = "/demo/gatepass-mars-demo.mp4";
+  let src = "/walkthrough/gatepass-mars-walkthrough.mp4";
   try {
-    const response = await fetch("/demo/demo.mp4", { method: "HEAD" });
-    if (response.ok) src = "/demo/demo.mp4";
+    const response = await fetch("/walkthrough/walkthrough.mp4", { method: "HEAD" });
+    if (response.ok) src = "/walkthrough/walkthrough.mp4";
   } catch {
-    src = "/demo/gatepass-mars-demo.mp4";
+    src = "/walkthrough/gatepass-mars-walkthrough.mp4";
   }
   const source = document.createElement("source");
   source.src = src;

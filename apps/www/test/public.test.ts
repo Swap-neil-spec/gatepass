@@ -10,7 +10,7 @@ function read(path: string): string {
   return readFileSync(new URL(path, root), "utf8");
 }
 
-test("the apex site publishes dist, the waitlist function, and the demo clip", () => {
+test("the apex site publishes dist, the waitlist function, and the walkthrough clip", () => {
   const toml = read("netlify.toml");
   assert.match(toml, /publish = "dist"/);
   assert.match(toml, /npm run build -w @gatepass\/www/);
@@ -24,8 +24,8 @@ test("the apex site publishes dist, the waitlist function, and the demo clip", (
   assert.match(landing, /GOLDEN_VERIFY_URL/);
   assert.match(landing, /https:\/\/signup\.usegatepass\.com/);
   assert.match(landing, /Tamper it/);
-  assert.match(landing, /gatepass-mars-demo\.mp4/);
-  assert.match(landing, /demo\.mp4/);
+  assert.match(landing, /gatepass-mars-walkthrough\.mp4/);
+  assert.match(landing, /\/walkthrough\/walkthrough\.mp4/);
   assert.match(landing, /prefers-reduced-motion/);
   assert.equal(landing.includes("passkey_stub"), false);
   assert.equal(GOLDEN_VERIFY_URL, goldenVerifyUrl());
@@ -41,7 +41,7 @@ test("public copy stays inside the honest claim list", () => {
     "index.html",
     "mars/index.html",
     "trust/index.html",
-    "public/demo/captions.vtt",
+    "public/walkthrough/captions.vtt",
     "../verify/src/main.ts",
     "../signup/src/main.ts",
   ]
