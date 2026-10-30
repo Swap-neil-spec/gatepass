@@ -15,7 +15,7 @@ Do not commit a real key. `.gitignore` already drops `.env`.
 
 The waitlist writes to `apps/signup/data/waitlist.jsonl`. That file is gitignored. `npm run signup` does not need a database.
 
-On a later Netlify site, without `DATABASE_URL`, the list is memory only and the page can show demo mode (`GATEPASS_WAITLIST_BANNER=demo`). To keep addresses, set `WAITLIST_STORE=neon` and `DATABASE_URL` from the Neon free tier. The steps are in [docs/DEPLOY.md](docs/DEPLOY.md). That deploy is deferred. The local server does not read `DATABASE_URL`.
+On the Netlify signup site, set `WAITLIST_STORE=blob` in the site environment. The function writes the blob store `gatepass-waitlist`. `NETLIFY=true` is not set inside Functions. `waitlist.ts` sets it when `SITE_ID` or `AWS_LAMBDA_FUNCTION_NAME` is present, and calls `connectLambda(event)` before it reads the store. Production does not keep the list in process memory. `GATEPASS_WAITLIST_BANNER=demo` is only for a host that is honest about forgetting addresses. Neon remains optional: `WAITLIST_STORE=neon` and `DATABASE_URL`. The steps are in [docs/DEPLOY.md](docs/DEPLOY.md). The local server does not read `DATABASE_URL`.
 
 The verify app builds to `apps/verify/dist`. The Tier app builds to `apps/tier-demo/dist`. Both are static files.
 

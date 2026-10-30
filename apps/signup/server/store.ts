@@ -2,8 +2,10 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { isEmail, normalizeRole, type Role } from "../src/email.js";
 
-// Local file on purpose. A later host can move the list to Neon.
-// See FREE_STACK.md. No key is required to run the page.
+// Laptop: apps/signup/data/waitlist.jsonl. Production Netlify: the site blob
+// store named gatepass-waitlist. Functions do not receive NETLIFY=true.
+// netlifyFunctionEnv sets it when SITE_ID or AWS_LAMBDA_FUNCTION_NAME is set.
+// Production addresses are not kept in process memory.
 
 export interface SignupRow {
   email: string;
@@ -32,14 +34,29 @@ const memory = new Set<string>();
 
 export type Retention = "kept" | "demo";
 
+function present(value: string | undefined): boolean {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+export function onNetlifyRuntime(env: NodeJS.ProcessEnv): boolean {
+  return env.NETLIFY === "true" || present(env.SITE_ID) || present(env.AWS_LAMBDA_FUNCTION_NAME);
+}
+
+export function netlifyFunctionEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  if (env.NETLIFY === "true" || !onNetlifyRuntime(env)) return env;
+  return { ...env, NETLIFY: "true" };
+}
+
 export function retentionMode(env: NodeJS.ProcessEnv): "file" | "neon" | "blob" | "demo" | "unconfigured" {
-  const onHost = env.VERCEL === "1" || env.NETLIFY === "true";
   if (env.WAITLIST_STORE === "neon") {
     return env.DATABASE_URL ? "neon" : "unconfigured";
   }
   if (env.WAITLIST_STORE === "file") return "file";
-  if (env.WAITLIST_STORE === "blob") return env.NETLIFY === "true" ? "blob" : "unconfigured";
-  if (onHost) return "demo";
+  if (env.WAITLIST_STORE === "demo") return "demo";
+  const netlify = onNetlifyRuntime(env);
+  if (env.WAITLIST_STORE === "blob") return netlify ? "blob" : "unconfigured";
+  if (netlify) return "blob";
+  if (env.VERCEL === "1") return "demo";
   return "file";
 }
 

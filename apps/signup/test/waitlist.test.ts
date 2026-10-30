@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { isEmail, normalizeRole } from "../src/email.js";
 import { handler } from "../netlify/functions/waitlist.js";
 import { handleWaitlist } from "../server/handle.js";
-import { addSignup, allowRequest, retentionMode } from "../server/store.js";
+import { addSignup, allowRequest, netlifyFunctionEnv, retentionMode } from "../server/store.js";
 
 test("email check accepts a normal address and rejects blanks", () => {
   assert.equal(isEmail("ada@firm.com"), true);
@@ -26,15 +26,27 @@ test("the same address is stored once", () => {
   assert.equal(addSignup(file, "nope", null, "2026-10-29T02:02:00.000Z"), "invalid");
 });
 
-test("a laptop keeps the file, a host without a database does not", async () => {
+test("a laptop keeps the file, and production Netlify uses the blob store", async () => {
   assert.equal(retentionMode({}), "file");
   assert.equal(retentionMode({ VERCEL: "1" }), "demo");
-  assert.equal(retentionMode({ NETLIFY: "true" }), "demo");
+  assert.equal(retentionMode({ NETLIFY: "true" }), "blob");
+  assert.equal(retentionMode({ NETLIFY: "true", WAITLIST_STORE: "demo" }), "demo");
   assert.equal(retentionMode({ NETLIFY: "true", WAITLIST_STORE: "file" }), "file");
   assert.equal(retentionMode({ WAITLIST_STORE: "blob" }), "unconfigured");
   assert.equal(retentionMode({ NETLIFY: "true", WAITLIST_STORE: "blob" }), "blob");
+  assert.equal(retentionMode({ SITE_ID: "site_123", WAITLIST_STORE: "blob" }), "blob");
+  assert.equal(retentionMode({ AWS_LAMBDA_FUNCTION_NAME: "waitlist", WAITLIST_STORE: "blob" }), "blob");
+  assert.equal(retentionMode({ SITE_ID: "  ", AWS_LAMBDA_FUNCTION_NAME: " ", WAITLIST_STORE: "blob" }), "unconfigured");
   assert.equal(retentionMode({ WAITLIST_STORE: "neon" }), "unconfigured");
   assert.equal(retentionMode({ WAITLIST_STORE: "neon", DATABASE_URL: "postgres://example" }), "neon");
+
+  const marked = netlifyFunctionEnv({ SITE_ID: "site_123", WAITLIST_STORE: "blob" });
+  assert.equal(marked.NETLIFY, "true");
+  assert.equal(retentionMode(marked), "blob");
+  const fromLambda = netlifyFunctionEnv({ AWS_LAMBDA_FUNCTION_NAME: "waitlist", WAITLIST_STORE: "blob" });
+  assert.equal(fromLambda.NETLIFY, "true");
+  assert.equal(netlifyFunctionEnv({ WAITLIST_STORE: "blob" }).NETLIFY, undefined);
+  assert.equal(netlifyFunctionEnv({ NETLIFY: "true" }).NETLIFY, "true");
 
   const file = join(mkdtempSync(join(tmpdir(), "gatepass-waitlist-")), "list.jsonl");
   const demo = await handleWaitlist({
@@ -61,6 +73,20 @@ test("a laptop keeps the file, a host without a database does not", async () => 
   assert.equal(missing.status, 503);
 });
 
+test("blob storage off Netlify does not claim the address was kept", async () => {
+  const missing = await handleWaitlist({
+    method: "POST",
+    ip: "10.0.0.10",
+    body: { email: "ops@firm.example" },
+    env: { WAITLIST_STORE: "blob" },
+    file: join(mkdtempSync(join(tmpdir(), "gatepass-blob-")), "list.jsonl"),
+    now: 50,
+    hits: new Map(),
+  });
+  assert.equal(missing.status, 503);
+  assert.equal(missing.body.error, "Blob storage only runs on Netlify. The address was not kept.");
+});
+
 test("the Netlify function appends a file when WAITLIST_STORE=file", async () => {
   const file = join(mkdtempSync(join(tmpdir(), "gatepass-fn-")), "list.jsonl");
   const previousStore = process.env.WAITLIST_STORE;
@@ -71,11 +97,13 @@ test("the Netlify function appends a file when WAITLIST_STORE=file", async () =>
     const first = await handler({
       httpMethod: "POST",
       headers: {},
+      blobs: "",
       body: JSON.stringify({ email: "ops@firm.example", role: "ops" }),
     });
     const second = await handler({
       httpMethod: "POST",
       headers: {},
+      blobs: "",
       body: JSON.stringify({ email: "ops@firm.example", role: "ops" }),
     });
     assert.equal(first.statusCode, 200);
@@ -88,6 +116,62 @@ test("the Netlify function appends a file when WAITLIST_STORE=file", async () =>
     if (previousFile === undefined) delete process.env.WAITLIST_FILE;
     else process.env.WAITLIST_FILE = previousFile;
   }
+});
+
+test("a blobs claim is passed to connectLambda", async () => {
+  const keys = ["WAITLIST_STORE", "NETLIFY", "SITE_ID", "AWS_LAMBDA_FUNCTION_NAME"] as const;
+  const previous = new Map(keys.map((key) => [key, process.env[key]]));
+  delete process.env.WAITLIST_STORE;
+  delete process.env.NETLIFY;
+  delete process.env.SITE_ID;
+  delete process.env.AWS_LAMBDA_FUNCTION_NAME;
+  try {
+    await assert.rejects(() =>
+      handler({
+        httpMethod: "POST",
+        headers: { "x-nf-site-id": "site_123", "x-nf-deploy-id": "deploy_123" },
+        blobs: Buffer.from("not-json", "utf8").toString("base64"),
+        body: JSON.stringify({ email: "ops@firm.example", role: "ops" }),
+      }),
+    );
+  } finally {
+    for (const key of keys) {
+      const value = previous.get(key);
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test("blob mode on a function without Netlify signals returns 503", async () => {
+  const keys = ["WAITLIST_STORE", "NETLIFY", "SITE_ID", "AWS_LAMBDA_FUNCTION_NAME", "WAITLIST_FILE"] as const;
+  const previous = new Map(keys.map((key) => [key, process.env[key]]));
+  process.env.WAITLIST_STORE = "blob";
+  delete process.env.NETLIFY;
+  delete process.env.SITE_ID;
+  delete process.env.AWS_LAMBDA_FUNCTION_NAME;
+  try {
+    const result = await handler({
+      httpMethod: "POST",
+      headers: {},
+      blobs: "",
+      body: JSON.stringify({ email: "ops@firm.example", role: "ops" }),
+    });
+    assert.equal(result.statusCode, 503);
+    assert.match(result.body, /Blob storage only runs on Netlify/);
+  } finally {
+    for (const key of keys) {
+      const value = previous.get(key);
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test("the waitlist function calls connectLambda and marks the Netlify runtime", () => {
+  const source = readFileSync(new URL("../netlify/functions/waitlist.ts", import.meta.url), "utf8");
+  assert.match(source, /connectLambda\(event\)/);
+  assert.match(source, /netlifyFunctionEnv\(process\.env\)/);
 });
 
 test("a burst from one address is limited", () => {
