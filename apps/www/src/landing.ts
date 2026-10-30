@@ -12,6 +12,7 @@ import { shareUrl } from "../../verify/src/share.js";
 import { siteFooter, siteHeader } from "./chrome.js";
 import { el, h } from "./dom.js";
 import { MARS_STILLS, stillFigure } from "./stills.js";
+import { track } from "../../signup/src/track.js";
 
 const HEADLINE = "Every agent action, with a verifiable receipt.";
 const VALID_SAMPLE_URL = GOLDEN_VERIFY_URL;
@@ -49,10 +50,10 @@ let timer = 0;
 
 const recordHost = h("div", "stage-slot");
 const heroCta = h("a", "btn btn-primary", ["Request access"], {
-  href: "https://signup.usegatepass.com",
+  href: "https://signup.usegatepass.com/",
   id: "hero-cta",
 });
-const floatCta = h("a", "float-cta", ["Request access"], { href: "https://signup.usegatepass.com" });
+const floatCta = h("a", "float-cta", ["Request access"], { href: "https://signup.usegatepass.com/" });
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app root");
@@ -80,6 +81,7 @@ app.append(
 
 paintRecord();
 watchHeroCta();
+track("opened");
 if (!reduce) timer = window.setInterval(advance, 900);
 
 function advance(): void {
@@ -173,6 +175,7 @@ function paintRecord(): void {
     paused = true;
     window.clearInterval(timer);
     if (!tampered) step = 3;
+    track("tamper_flip");
     paintRecord();
   });
   const pause = el("button", { type: "button", class: "btn btn-ghost btn-sm" });
@@ -326,6 +329,9 @@ function videoBlock(): HTMLElement {
       "Seventeen seconds. A person approves, then the page shows Valid, Tampered, and Revoked. No wire was sent. The Mars stills are a separate storyboard.",
     ]),
     h("div", "stills", MARS_STILLS.map(stillFigure)),
+    h("div", "cta-row", [
+      h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com/" }),
+    ]),
   ]);
 }
 
@@ -440,11 +446,16 @@ function openKit(): HTMLElement {
 function pricing(): HTMLElement {
   return h("div", "", [
     intro("Pricing", "No price is published."),
-    hairlines([
-      ["Kit", "In the source checkout. Not a public download yet."],
-      ["Team", "Request access. No price and no seat count."],
-      ["Enterprise", "Request access. No price is published."],
+    h("p", "plain center-note", [
+      "The check stays free. Hosted issuing, revoke and retention, and approvals are the paid layer. No price is set.",
     ]),
+    hairlines([
+      ["Check", "Verify a Decision Record in the browser. No account. Not a certification."],
+      ["Issuer", "Hosted signing keys and playbook-scoped permits. Request access."],
+      ["Revoke and retention", "A revoke list, a retention window, and an export an auditor can read. Not a certification."],
+      ["Approvals", "A person approves the exact arguments. Request access. No seat count."],
+    ]),
+    h("div", "cta-row", [h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com/" })]),
   ]);
 }
 
@@ -483,7 +494,7 @@ function faq(): HTMLElement {
 function finalCta(): HTMLElement {
   return h("div", "close-copy", [
     h("h2", "", ["Check a record, or ask for access."]),
-    h("div", "cta-row", [h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com" })]),
+    h("div", "cta-row", [h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com/" })]),
     h("p", "quiet-row", [h("a", "quiet-link", ["See a real record"], { href: VALID_SAMPLE_URL })]),
   ]);
 }

@@ -4,10 +4,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { handleWaitlist } from "../signup/server/handle.js";
+import { recordEvent } from "../signup/server/events.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const specPath = path.resolve(root, "../../docs/SPEC.md");
 const waitlistFile = fileURLToPath(new URL("../signup/data/waitlist.jsonl", import.meta.url));
+const eventsFile = fileURLToPath(new URL("../signup/data/events.jsonl", import.meta.url));
 
 function specFile(): Plugin {
   const source = () => readFileSync(specPath);
@@ -34,11 +36,11 @@ export default defineConfig({
       configureServer(server: ViteDevServer) {
         server.middlewares.use((req, res, next) => {
           const url = req.url ?? "";
-          if (!url.startsWith("/api/waitlist")) {
+          if (!url.startsWith("/api/waitlist") && !url.startsWith("/api/events")) {
             next();
             return;
           }
-          void handle(req, res);
+          void handle(req, res, url.startsWith("/api/events") ? "events" : "waitlist");
         });
       },
     },
@@ -66,7 +68,7 @@ export default defineConfig({
   },
 });
 
-async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+async function handle(req: IncomingMessage, res: ServerResponse, kind: "waitlist" | "events"): Promise<void> {
   let body: unknown = {};
   if (req.method === "POST") {
     try {
@@ -75,6 +77,18 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     } catch {
       body = {};
     }
+  }
+  if (kind === "events") {
+    const result = await recordEvent({
+      method: req.method,
+      body,
+      env: process.env,
+      file: eventsFile,
+    });
+    res.statusCode = result.status;
+    res.setHeader("content-type", "application/json");
+    res.end(result.status === 204 ? "" : JSON.stringify({ ok: false }));
+    return;
   }
   const result = await handleWaitlist({
     method: req.method,

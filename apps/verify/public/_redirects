@@ -1,2 +1,3 @@
 # Hash fragments such as #gp= stay in the browser. This rule only runs when the path is not a file.
+/api/events  /.netlify/functions/events  200!
 /*  /index.html  200

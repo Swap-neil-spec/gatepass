@@ -8,6 +8,15 @@
 [build.environment]
   NODE_VERSION = "20"
 
+[functions]
+  directory = "../signup/netlify/functions"
+
+[[redirects]]
+  from = "/api/events"
+  to = "/.netlify/functions/events"
+  status = 200
+  force = true
+
 # A shared receipt link is origin + / + #gp=... The hash is not a path.
 # This rewrite serves the page when a path is not a real file.
 [[redirects]]

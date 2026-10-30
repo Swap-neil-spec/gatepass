@@ -20,6 +20,7 @@ import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 import { sampleDecisionJson, sharedRevokedDecision, sharedSampleChain, sharedSampleDecision, sharedTamperedDecision } from "./sample.js";
 import { payloadFromHash, shareUrl } from "./share.js";
 import { signupHref } from "./signup-url.js";
+import { track } from "../../signup/src/track.js";
 
 initTheme();
 
@@ -72,6 +73,7 @@ const shell = document.createElement("div");
 shell.append(topbar(), stage());
 app.replaceChildren(shell);
 renderPanel();
+noteCheck(state.decision);
 watchDrops();
 watchKeys();
 if (state.arrivedByLink) {
@@ -95,9 +97,10 @@ function copyLinkButton(): HTMLButtonElement {
   const button = el("button", { type: "button", class: "btn btn-ghost btn-sm", id: "copy-link" });
   button.textContent = "Copy link";
   button.addEventListener("click", () => {
-    const url = shareUrl(location.origin, location.pathname, currentPayload());
+    const url = linkToShare();
     button.dataset.shareUrl = url;
     copyText(url, url.includes("#gp=") ? "Copied. Anyone with this link sees the same check." : "Copied this page.");
+    track("share_copy");
     flash(button, "Copied");
   });
   return button;
@@ -108,13 +111,39 @@ function shareButton(): HTMLButtonElement | null {
   const button = el("button", { type: "button", class: "btn btn-ghost btn-sm", id: "share-link" });
   button.textContent = "Share";
   button.addEventListener("click", () => {
-    const url = shareUrl(location.origin, location.pathname, currentPayload());
+    const url = linkToShare();
     button.dataset.shareUrl = url;
-    void navigator.share({ title: "GatePass", text: shareLine(url) }).catch(() => {
+    track("share_copy");
+    void navigator.share({ title: "GatePass", text: shareLine(url), url }).catch(() => {
       /* The person dismissed the share sheet. */
     });
   });
   return button;
+}
+
+function linkToShare(): string {
+  const url = shareUrl(location.origin, location.pathname || "/", currentPayload());
+  if (url.includes("#gp=")) return url;
+  if (location.hash.startsWith("#gp=")) return `${location.origin}${location.pathname}${location.hash}`;
+  return url;
+}
+
+function noteCheck(check: DecisionCheck | null): void {
+  if (!check) return;
+  if (check.errors.includes("same_party")) {
+    track("verified_rejected");
+    return;
+  }
+  const record = check.record;
+  if (record && (record.revokeStatus === "revoked" || record.result === "revoked")) {
+    track("verified_revoked");
+    return;
+  }
+  if (!check.ok) {
+    track("verified_tampered");
+    return;
+  }
+  track("verified_valid");
 }
 
 function currentPayload(): string | null {
@@ -234,6 +263,8 @@ function selectMode(mode: Mode): void {
     state.decision = null;
     state.motion = "";
   }
+  if (mode === "tampered") track("tamper_flip");
+  noteCheck(state.decision);
   renderPanel();
 }
 
@@ -352,6 +383,7 @@ function issueCta(): HTMLElement {
   const row = h("div", "cta");
   const link = el("a", { href: signupHref(import.meta.env.GATEPASS_SIGNUP_URL, "verify"), id: "issue-own", class: "btn btn-primary" });
   link.textContent = "Issue your own Decision Record";
+  link.addEventListener("click", () => track("issue_cta"));
   row.append(link);
   return row;
 }

@@ -1,8 +1,12 @@
 import { readFileSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { fileURLToPath } from "node:url";
+import { defineConfig, type Plugin, type ViteDevServer } from "vite";
+import { recordEvent } from "../signup/server/events.js";
 
 const specPath = path.resolve(__dirname, "../../docs/SPEC.md");
+const eventsFile = fileURLToPath(new URL("../signup/data/events.jsonl", import.meta.url));
 
 function specFile(): Plugin {
   const source = () => readFileSync(specPath);
@@ -22,7 +26,22 @@ function specFile(): Plugin {
 
 export default defineConfig({
   envPrefix: ["VITE_", "GATEPASS_"],
-  plugins: [specFile()],
+  plugins: [
+    specFile(),
+    {
+      name: "events",
+      configureServer(server: ViteDevServer) {
+        server.middlewares.use((req, res, next) => {
+          const url = req.url ?? "";
+          if (!url.startsWith("/api/events")) {
+            next();
+            return;
+          }
+          void acceptEvent(req, res);
+        });
+      },
+    },
+  ],
   resolve: {
     alias: {
       "@gatepass/kit": path.resolve(__dirname, "../../packages/kit/src/index.ts"),
@@ -34,3 +53,21 @@ export default defineConfig({
     strictPort: true,
   },
 });
+
+async function acceptEvent(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  let body: unknown = {};
+  if (req.method === "POST") {
+    try {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk as Buffer);
+      const raw = Buffer.concat(chunks).toString("utf8");
+      body = raw ? (JSON.parse(raw) as unknown) : {};
+    } catch {
+      body = {};
+    }
+  }
+  const result = await recordEvent({ method: req.method, body, env: process.env, file: eventsFile });
+  res.statusCode = result.status;
+  res.setHeader("content-type", "application/json");
+  res.end(result.status === 204 ? "" : JSON.stringify({ ok: false }));
+}

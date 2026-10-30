@@ -8,6 +8,7 @@ import { VERIFY_PROD, resolvePublicUrl } from "./links.js";
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusChip } from "../../../packages/ui/src/status.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
+import { track } from "./track.js";
 
 initTheme();
 
@@ -21,6 +22,8 @@ function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: str
 }
 
 const fromVerify = new URLSearchParams(location.search).get("from") === "verify";
+const intentParam = new URLSearchParams(location.search).get("intent");
+const intent = intentParam === "issue" || intentParam === "revoke" || intentParam === "approve" ? intentParam : "";
 
 const state: {
   role: Role | null;
@@ -67,12 +70,19 @@ function split(): HTMLElement {
   return h("div", "split", [h("section", "hero", [intro(), state.done ? success() : form()]), receiptPanel()]);
 }
 
+function intentLine(kind: "issue" | "revoke" | "approve"): string {
+  if (kind === "issue") return "You asked about hosted issuing.";
+  if (kind === "revoke") return "You asked about revoke and retention.";
+  return "You asked about approvals.";
+}
+
 function intro(): HTMLElement {
   return h("div", "", [
     h("p", "kicker", [fromVerify ? "You checked a record" : "Record of Trust"]),
     h("h1", "", [fromVerify ? "Request access to issue your own." : "Request access."]),
     h("p", "lede", ["Receipt everything. Interrupt rarely."]),
     h("p", "mechanism", ["Permit, approve, signed receipt, revoke. A person decides when the call is irreversible."]),
+    intent ? h("p", "mechanism", [intentLine(intent)]) : "",
   ]);
 }
 
@@ -97,6 +107,7 @@ function form(): HTMLFormElement {
     state.email = String(data.get("email") ?? "").trim();
     state.company = String(data.get("company") ?? "").trim();
     state.useCase = String(data.get("useCase") ?? "").trim();
+    if (!state.useCase && intent) state.useCase = intentLine(intent);
     if (!isEmail(state.email)) {
       state.error = "Enter a valid email. Nothing was saved.";
       state.done = false;
@@ -304,6 +315,7 @@ async function save(email: string): Promise<void> {
     state.error = "";
     state.ephemeral = state.ephemeral || payload.retention === "demo";
     state.done = true;
+    track("signup_submit");
     render();
   } catch {
     state.saving = false;

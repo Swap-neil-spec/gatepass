@@ -20,6 +20,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/events"
+  to = "/.netlify/functions/events"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/verify"
   to = "/verify/"
   status = 301
