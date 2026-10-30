@@ -44,6 +44,10 @@ test("public copy stays inside the honest claim list", () => {
     "public/demo/captions.vtt",
     "../verify/src/main.ts",
     "../signup/src/main.ts",
+    "../signup/src/pricing.ts",
+    "../signup/src/partners.ts",
+    "src/pages/early-access.ts",
+    "early-access/index.html",
   ]
     .map(read)
     .join("\n")
@@ -72,6 +76,26 @@ test("public copy stays inside the honest claim list", () => {
   assert.match(blob, /no wire/);
   assert.match(blob, /not a certification/);
   assert.match(read("src/mars.ts"), /no heal|does not run/i);
+});
+
+test("early access prices are labeled as hypotheses", () => {
+  const copy = [read("../signup/src/pricing.ts"), read("src/pages/early-access.ts"), read("src/landing.ts")].join("\n");
+  assert.match(copy, /Hypothesis/);
+  assert.match(copy, /\$99/);
+  assert.match(copy, /\$1,000/);
+  assert.match(copy, /designed to support recordkeeping/);
+  assert.equal(copy.toLowerCase().includes("compliant"), false);
+  assert.equal(copy.includes("\u2014"), false);
+  assert.equal(read("../signup/src/pricing.ts").toLowerCase().includes("demo"), false);
+  assert.match(read("vite.config.ts"), /early-access\/index\.html/);
+  assert.match(read("netlify.toml"), /\/early-access/);
+  const page = read("../signup/src/main.ts");
+  assert.match(page, /Role/);
+  assert.match(page, /Agent stack/);
+  assert.match(page, /Actions per day/);
+  assert.match(page, /No mail provider is configured/);
+  assert.match(page, /DESIGN_PARTNER_PLACEHOLDER_URL/);
+  assert.match(page, /product: "gatepass"/);
 });
 
 test("record of trust tokens are the ones on the page", () => {

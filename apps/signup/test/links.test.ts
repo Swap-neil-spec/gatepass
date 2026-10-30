@@ -48,5 +48,7 @@ test("the confirmation step points at the pinned Valid sample", () => {
   assert.match(source, /GOLDEN_VERIFY_URL/);
   assert.match(source, /get\("from"\) === "verify"/);
   assert.match(source, /Check the Valid sample/);
+  assert.match(source, /This page is your confirmation/);
+  assert.match(source, /Book a design partner slot/);
   assert.match(GOLDEN_VERIFY_URL, /^https:\/\/verify\.usegatepass\.com\/#gp=/);
 });

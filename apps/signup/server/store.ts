@@ -1,18 +1,35 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { clipText, isEmail, normalizeRole, type Role } from "../src/email.js";
+import {
+  normalizeActionsPerDay,
+  normalizeAgentStack,
+  normalizeProduct,
+  waitlistSlot,
+  type ActionsPerDay,
+  type Product,
+} from "../src/qualify.js";
 
 // Laptop: apps/signup/data/waitlist.jsonl. Production Netlify: the site blob
 // store named gatepass-waitlist. Functions do not receive NETLIFY=true.
 // netlifyFunctionEnv sets it when SITE_ID or AWS_LAMBDA_FUNCTION_NAME is set.
 // Production addresses are not kept in process memory.
+// Dedup is email + product so one person can join GatePass and Mars.
 
 export interface SignupRow {
   email: string;
   role: Role | null;
   at: string;
+  product: Product;
   company?: string;
   useCase?: string;
+  agentStack?: string;
+  actionsPerDay?: ActionsPerDay;
+}
+
+export interface WaitlistBlobStore {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string): Promise<unknown>;
 }
 
 export function allowRequest(
@@ -67,56 +84,85 @@ export async function remember(input: {
   role: unknown;
   company?: unknown;
   useCase?: unknown;
+  product?: unknown;
+  agentStack?: unknown;
+  actionsPerDay?: unknown;
   at: string;
   file: string;
   env: NodeJS.ProcessEnv;
   memoryStore?: Set<string>;
+  blobs?: WaitlistBlobStore;
 }): Promise<{ status: "added" | "duplicate" | "invalid" | "unconfigured"; retention: Retention }> {
   const mode = retentionMode(input.env);
   if (mode === "unconfigured") return { status: "unconfigured", retention: "demo" };
+  const fields = {
+    role: input.role,
+    company: input.company,
+    useCase: input.useCase,
+    product: input.product,
+    agentStack: input.agentStack,
+    actionsPerDay: input.actionsPerDay,
+  };
   if (mode === "neon") {
-    const status = await rememberNeon(input.env.DATABASE_URL ?? "", input.email, input.role, input.at, input.company, input.useCase);
+    const status = await rememberNeon(input.env.DATABASE_URL ?? "", input.email, input.at, fields);
     return { status, retention: "kept" };
   }
   if (mode === "blob") {
-    const status = await rememberBlob(input.email, input.role, input.at, input.company, input.useCase);
+    const status = await rememberBlob(input.email, input.at, fields, input.blobs);
     return { status, retention: "kept" };
   }
   if (mode === "demo") {
     const bucket = input.memoryStore ?? memory;
-    const status = rememberMemory(bucket, input.email, input.role);
+    const status = rememberMemory(bucket, input.email, fields);
     return { status, retention: "demo" };
   }
-  return {
-    status: addSignup(input.file, input.email, input.role, input.at, {
-      company: input.company,
-      useCase: input.useCase,
-    }),
-    retention: "kept",
-  };
+  return { status: addSignup(input.file, input.email, input.role, input.at, fields), retention: "kept" };
 }
 
-function rememberMemory(bucket: Set<string>, email: string, role: unknown): "added" | "duplicate" | "invalid" {
-  const normalized = email.trim().toLowerCase();
-  if (!isEmail(normalized)) return "invalid";
-  void role;
-  if (bucket.has(normalized)) return "duplicate";
-  bucket.add(normalized);
+function rememberMemory(
+  bucket: Set<string>,
+  email: string,
+  fields: RowFields,
+): "added" | "duplicate" | "invalid" {
+  const row = signupRow(email, fields);
+  if (!row) return "invalid";
+  const key = waitlistSlot(row.email, row.product);
+  if (bucket.has(key)) return "duplicate";
+  bucket.add(key);
   return "added";
 }
 
 async function rememberNeon(
   databaseUrl: string,
   email: string,
-  role: unknown,
   at: string,
-  company: unknown,
-  useCase: unknown,
+  fields: RowFields,
 ): Promise<"added" | "duplicate" | "invalid"> {
-  const normalized = email.trim().toLowerCase();
-  if (!isEmail(normalized)) return "invalid";
+  const row = signupRow(email, { ...fields, at });
+  if (!row) return "invalid";
   const { neon } = await import("@neondatabase/serverless");
-  const sql = neon(databaseUrl);
+  const sql = neon(databaseUrl) as SqlTag;
+  await ensureWaitlistTable(sql);
+  const rows = await sql`INSERT INTO gatepass_waitlist
+    (email, product, role, company, use_case, agent_stack, actions_per_day, created_at)
+    VALUES (
+      ${row.email},
+      ${row.product},
+      ${row.role},
+      ${row.company ?? null},
+      ${row.useCase ?? null},
+      ${row.agentStack ?? null},
+      ${row.actionsPerDay ?? null},
+      ${at}
+    )
+    ON CONFLICT (email, product) DO NOTHING
+    RETURNING email`;
+  return rows.length === 0 ? "duplicate" : "added";
+}
+
+type SqlTag = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown[]>;
+
+async function ensureWaitlistTable(sql: SqlTag): Promise<void> {
   await sql`CREATE TABLE IF NOT EXISTS gatepass_waitlist (
     email text PRIMARY KEY,
     role text,
@@ -124,30 +170,36 @@ async function rememberNeon(
   )`;
   await sql`ALTER TABLE gatepass_waitlist ADD COLUMN IF NOT EXISTS company text`;
   await sql`ALTER TABLE gatepass_waitlist ADD COLUMN IF NOT EXISTS use_case text`;
-  const row = signupRow(normalized, role, at, company, useCase);
-  const rows = await sql`INSERT INTO gatepass_waitlist (email, role, company, use_case, created_at)
-    VALUES (${row.email}, ${row.role}, ${row.company ?? null}, ${row.useCase ?? null}, ${at})
-    ON CONFLICT (email) DO NOTHING
-    RETURNING email`;
-  return rows.length === 0 ? "duplicate" : "added";
+  await sql`ALTER TABLE gatepass_waitlist ADD COLUMN IF NOT EXISTS product text`;
+  await sql`ALTER TABLE gatepass_waitlist ADD COLUMN IF NOT EXISTS agent_stack text`;
+  await sql`ALTER TABLE gatepass_waitlist ADD COLUMN IF NOT EXISTS actions_per_day text`;
+  await sql`UPDATE gatepass_waitlist SET product = 'gatepass' WHERE product IS NULL OR btrim(product) = ''`;
+  await sql`ALTER TABLE gatepass_waitlist ALTER COLUMN product SET DEFAULT 'gatepass'`;
+  await sql`ALTER TABLE gatepass_waitlist ALTER COLUMN product SET NOT NULL`;
+  await sql`ALTER TABLE gatepass_waitlist DROP CONSTRAINT IF EXISTS gatepass_waitlist_pkey`;
+  await sql`ALTER TABLE gatepass_waitlist DROP CONSTRAINT IF EXISTS gatepass_waitlist_email_product_key`;
+  await sql`ALTER TABLE gatepass_waitlist ADD CONSTRAINT gatepass_waitlist_email_product_key PRIMARY KEY (email, product)`;
 }
 
-async function rememberBlob(
+export async function rememberBlob(
   email: string,
-  role: unknown,
   at: string,
-  company: unknown,
-  useCase: unknown,
+  fields: RowFields,
+  store?: WaitlistBlobStore,
 ): Promise<"added" | "duplicate" | "invalid"> {
-  const normalized = email.trim().toLowerCase();
-  if (!isEmail(normalized)) return "invalid";
-  const { getStore } = await import("@netlify/blobs");
-  const store = getStore("gatepass-waitlist");
-  const existing = await store.get(normalized);
+  const row = signupRow(email, { ...fields, at });
+  if (!row) return "invalid";
+  const bucket = store ?? (await netlifyStore());
+  const key = waitlistSlot(row.email, row.product);
+  const existing = await bucket.get(key);
   if (existing) return "duplicate";
-  const row = signupRow(normalized, role, at, company, useCase);
-  await store.set(normalized, JSON.stringify(row));
+  await bucket.set(key, JSON.stringify(row));
   return "added";
+}
+
+async function netlifyStore(): Promise<WaitlistBlobStore> {
+  const { getStore } = await import("@netlify/blobs");
+  return getStore("gatepass-waitlist");
 }
 
 export function addSignup(
@@ -155,24 +207,46 @@ export function addSignup(
   email: string,
   role: unknown,
   at: string,
-  extra?: { company?: unknown; useCase?: unknown },
+  extra?: RowFields,
 ): "added" | "duplicate" | "invalid" {
-  const normalized = email.trim().toLowerCase();
-  if (!isEmail(normalized)) return "invalid";
+  const row = signupRow(email, { role, at, ...extra });
+  if (!row) return "invalid";
   const existing = readRows(file);
-  if (existing.some((row) => row.email === normalized)) return "duplicate";
-  const row = signupRow(normalized, role, at, extra?.company, extra?.useCase);
+  if (existing.some((saved) => saved.email === row.email && normalizeProduct(saved.product) === row.product)) {
+    return "duplicate";
+  }
   mkdirSync(dirname(file), { recursive: true });
   appendFileSync(file, `${JSON.stringify(row)}\n`, "utf8");
   return "added";
 }
 
-function signupRow(email: string, role: unknown, at: string, company: unknown, useCase: unknown): SignupRow {
-  const row: SignupRow = { email, role: normalizeRole(role), at };
-  const firm = clipText(company, 80);
-  const note = clipText(useCase, 240);
+interface RowFields {
+  role?: unknown;
+  at?: string;
+  company?: unknown;
+  useCase?: unknown;
+  product?: unknown;
+  agentStack?: unknown;
+  actionsPerDay?: unknown;
+}
+
+function signupRow(email: string, fields: RowFields): SignupRow | null {
+  const normalized = email.trim().toLowerCase();
+  if (!isEmail(normalized)) return null;
+  const row: SignupRow = {
+    email: normalized,
+    role: normalizeRole(fields.role),
+    at: fields.at ?? new Date().toISOString(),
+    product: normalizeProduct(fields.product),
+  };
+  const firm = clipText(fields.company, 80);
+  const note = clipText(fields.useCase, 240);
+  const stack = normalizeAgentStack(fields.agentStack);
+  const pace = normalizeActionsPerDay(fields.actionsPerDay);
   if (firm) row.company = firm;
   if (note) row.useCase = note;
+  if (stack) row.agentStack = stack;
+  if (pace) row.actionsPerDay = pace;
   return row;
 }
 

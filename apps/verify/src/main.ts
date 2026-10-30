@@ -18,6 +18,7 @@ import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusIcon } from "../../../packages/ui/src/status.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 import { sampleDecisionJson, sharedRevokedDecision, sharedSampleChain, sharedSampleDecision, sharedTamperedDecision } from "./sample.js";
+import { OG_CARDS, verdictSlugFromWord, type OgSlug } from "./og-copy.js";
 import { payloadFromHash, shareUrl } from "./share.js";
 import { signupHref } from "./signup-url.js";
 
@@ -71,7 +72,11 @@ loadShared();
 const shell = document.createElement("div");
 shell.append(topbar(), stage());
 app.replaceChildren(shell);
-renderPanel();
+if (!location.hash.startsWith("#gp=")) {
+  const routed = modeFromPath();
+  if (routed) selectMode(routed);
+  else renderPanel();
+} else renderPanel();
 watchDrops();
 watchKeys();
 if (state.arrivedByLink) {
@@ -95,7 +100,7 @@ function copyLinkButton(): HTMLButtonElement {
   const button = el("button", { type: "button", class: "btn btn-ghost btn-sm", id: "copy-link" });
   button.textContent = "Copy link";
   button.addEventListener("click", () => {
-    const url = shareUrl(location.origin, location.pathname, currentPayload());
+    const url = currentShareUrl();
     button.dataset.shareUrl = url;
     copyText(url, url.includes("#gp=") ? "Copied. Anyone with this link sees the same check." : "Copied this page.");
     flash(button, "Copied");
@@ -108,13 +113,37 @@ function shareButton(): HTMLButtonElement | null {
   const button = el("button", { type: "button", class: "btn btn-ghost btn-sm", id: "share-link" });
   button.textContent = "Share";
   button.addEventListener("click", () => {
-    const url = shareUrl(location.origin, location.pathname, currentPayload());
+    const url = currentShareUrl();
     button.dataset.shareUrl = url;
     void navigator.share({ title: "GatePass", text: shareLine(url) }).catch(() => {
       /* The person dismissed the share sheet. */
     });
   });
   return button;
+}
+
+function currentShareUrl(): string {
+  const slug = verdictSlug();
+  const path = slug ? `/s/${slug}/` : location.pathname;
+  return shareUrl(location.origin, path, currentPayload());
+}
+
+function verdictSlug(): OgSlug | null {
+  if (state.decision) return verdictSlugFromWord(verdictWord(state.decision));
+  if (state.view?.tone === "verified") {
+    return state.view.receipts.some((receipt) => receipt.result === "revoked") ? "revoked" : "valid";
+  }
+  if (state.view?.tone === "rejected") return "tampered";
+  return null;
+}
+
+function modeFromPath(): Mode | null {
+  const path = location.pathname.replace(/\/$/, "");
+  if (path.endsWith("/s/valid")) return "decision";
+  if (path.endsWith("/s/tampered")) return "tampered";
+  if (path.endsWith("/s/revoked")) return "revoked";
+  if (path.endsWith("/s/rejected")) return "rejected";
+  return null;
 }
 
 function currentPayload(): string | null {
@@ -244,6 +273,7 @@ function renderPanel(): void {
   else if (state.view?.tone === "rejected") document.title = "Invalid · GatePass";
   else if (state.view?.tone === "verified") document.title = "Verified · GatePass";
   else document.title = "GatePass · Check a Decision Record";
+  applyOg();
   const panel = document.querySelector("#panel");
   if (!panel) return;
   document.querySelectorAll<HTMLButtonElement>(".modes button").forEach((button) => {
@@ -274,10 +304,33 @@ function renderPanel(): void {
   panel.append(sampleFoot());
 }
 
+function applyOg(): void {
+  const slug = verdictSlug() ?? "record";
+  const card = OG_CARDS[slug];
+  setMeta("og:title", card.title);
+  setMeta("og:description", card.description);
+  setMeta("og:image", `/og/${slug}.png`);
+  setMeta("twitter:title", card.title, "name");
+  setMeta("twitter:description", card.description, "name");
+  setMeta("twitter:image", `/og/${slug}.png`, "name");
+  const cardName = document.querySelector('meta[name="twitter:card"]');
+  if (cardName) cardName.setAttribute("content", "summary_large_image");
+}
+
+function setMeta(key: string, content: string, attr: "property" | "name" = "property"): void {
+  let node = document.querySelector(`meta[${attr}="${key}"]`);
+  if (!node) {
+    node = document.createElement("meta");
+    node.setAttribute(attr, key);
+    document.head.append(node);
+  }
+  node.setAttribute("content", content);
+}
+
 function sampleFoot(): HTMLElement {
   const text = state.mode === "paste"
     ? "A match is a signature check. Not a certification."
-    : "Sample receipts use the public demo key. A match is a signature check.";
+    : "Sample receipts use a public test key. A match is a signature check.";
   return h("p", "footnote", [text]);
 }
 
@@ -287,7 +340,7 @@ function resultActions(issue: boolean): HTMLElement {
   const copy = el("button", { type: "button", class: "btn btn-secondary", id: "copy-line" });
   copy.textContent = "Copy a line";
   copy.addEventListener("click", () => {
-    const url = shareUrl(location.origin, location.pathname, currentPayload());
+    const url = currentShareUrl();
     copyText(shareLine(url), "Copied. Paste it where you already talk. The link is the check.");
     flash(copy, "Copied");
   });
@@ -350,7 +403,7 @@ function specFooter(): HTMLElement {
 
 function issueCta(): HTMLElement {
   const row = h("div", "cta");
-  const link = el("a", { href: signupHref(import.meta.env.GATEPASS_SIGNUP_URL, "verify"), id: "issue-own", class: "btn btn-primary" });
+  const link = el("a", { href: signupHref(import.meta.env.GATEPASS_SIGNUP_URL, "verify", "mint"), id: "issue-own", class: "btn btn-primary" });
   link.textContent = "Issue your own Decision Record";
   row.append(link);
   return row;

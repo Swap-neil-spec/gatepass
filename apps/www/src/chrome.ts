@@ -57,6 +57,7 @@ export function siteFooter(): HTMLElement {
       h("a", "", ["Mars"], { href: "/mars/" }),
       h("a", "", ["Trust"], { href: "/trust/" }),
       h("a", "", ["Spec v0.1, experimental"], { href: "/SPEC.md" }),
+      h("a", "", ["Early access"], { href: "/early-access/" }),
       h("a", "", ["Request access"], { href: "https://signup.usegatepass.com" }),
     ]),
   ]);

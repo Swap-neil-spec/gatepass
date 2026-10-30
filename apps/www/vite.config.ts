@@ -56,6 +56,7 @@ export default defineConfig({
         signup: path.resolve(root, "signup/index.html"),
         mars: path.resolve(root, "mars/index.html"),
         trust: path.resolve(root, "trust/index.html"),
+        earlyAccess: path.resolve(root, "early-access/index.html"),
       },
     },
   },

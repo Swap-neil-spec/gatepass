@@ -25,6 +25,7 @@
   padding: var(--sp-7) 0 var(--sp-8);
 }
 
+.host-banner,
 .demo-banner {
   margin: 0 0 var(--sp-4);
   padding: 12px 14px;
@@ -246,9 +247,46 @@ a.btn {
 
 .paths {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--sp-4);
   margin-top: var(--sp-8);
+}
+
+.tiers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 20px;
+}
+
+.tier h2 {
+  margin: 4px 0 8px;
+  font-size: 20px;
+}
+
+.tier .figure {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+.tier p:last-child {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.early h1 {
+  margin: 0 0 12px;
+  max-width: 18ch;
+  font-family: var(--font-display);
+  font-size: var(--fs-4xl);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-display);
+}
+
+.early .lede,
+.early > p {
+  max-width: 62ch;
 }
 
 .path {
@@ -310,13 +348,22 @@ a.btn {
   max-width: var(--measure);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .early,
+  .host-banner {
+    scroll-behavior: auto;
+  }
+}
+
 @media (max-width: 860px) {
   .page {
     width: min(100% - 32px, 1120px);
     padding-top: var(--sp-5);
   }
   .split,
-  .paths {
+  .paths,
+  .tiers {
     grid-template-columns: 1fr;
   }
   .hero h1 {

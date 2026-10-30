@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
@@ -73,10 +73,57 @@ try {
   }
 
   await page.goto("http://127.0.0.1:4175", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Request access" }).click();
+  await page.getByRole("alert").filter({ hasText: "Nothing was saved." }).waitFor({ timeout: 4000 });
   await page.locator("#email").fill(`ops-${Date.now()}@firm.example`);
+  await page.locator("#role-builder").focus();
+  await page.keyboard.press("ArrowRight");
+  if ((await page.locator("#role-compliance").getAttribute("aria-checked")) !== "true") {
+    fail("arrow keys did not move the role choice");
+  }
+  await page.locator("#agent-stack").fill("MCP");
+  await page.locator("#pace-10_100").click();
   await page.getByRole("button", { name: "Request access" }).click();
   await page.getByText("You're on the list", { exact: true }).waitFor({ timeout: 8000 });
-  await text(page, "Check a record next.");
+  await text(page, "This page is your confirmation.");
+  await text(page, "No mail provider is configured.");
+  const marsEmail = `mars-${Date.now()}@firm.example`;
+  const posted = await fetch("http://127.0.0.1:4175/api/waitlist", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: marsEmail, product: "mars", role: "builder", agentStack: "MCP", actionsPerDay: "under_10" }),
+  });
+  const postedBody = await posted.json();
+  if (!posted.ok || postedBody.product !== "mars" || postedBody.retention !== "kept") {
+    fail(`mars product was not kept: ${posted.status} ${JSON.stringify(postedBody)}`);
+  }
+  const stored = readFileSync(new URL("../../apps/signup/data/waitlist.jsonl", import.meta.url), "utf8");
+  const marsRow = stored
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line))
+    .find((row) => row.email === marsEmail);
+  if (!marsRow || marsRow.product !== "mars") fail(`product was not stored for ${marsEmail}`);
+
+  await page.goto("http://127.0.0.1:4175/mint/", { waitUntil: "networkidle" });
+  await page.locator("#case-ref").fill("X");
+  await page.getByRole("button", { name: "Mint a Decision Record" }).click();
+  await page.getByRole("alert").filter({ hasText: "case reference" }).waitFor({ timeout: 4000 });
+  await page.locator("#case-ref").fill("NOTE-1001");
+  await page.locator("#tool-read_case").focus();
+  await page.keyboard.press("ArrowRight");
+  if ((await page.locator("#tool-draft_status").getAttribute("aria-checked")) !== "true") {
+    fail("arrow keys did not move the mint action");
+  }
+  await page.getByRole("button", { name: "Mint a Decision Record" }).click();
+  await page.getByText("Your check link is ready.").waitFor({ timeout: 8000 });
+  await text(page, "public test key");
+  await text(page, "not a hosted production key");
+  const minted = await page.locator("#open-check").getAttribute("href");
+  if (!minted?.includes("#gp=") || !minted.startsWith("http://127.0.0.1:4173/")) fail(`mint link: ${minted}`);
+  await page.goto(minted, { waitUntil: "networkidle" });
+  await page.locator("#verdict", { hasText: "Valid" }).waitFor({ timeout: 8000 });
+  await text(page, "NOTE-1001");
 
   await page.goto("http://localhost:4174", { waitUntil: "networkidle" });
   await text(page, "need a person");
