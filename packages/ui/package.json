@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
+    "@fontsource/fraunces": "5.2.8",
     "@fontsource/inter": "5.2.8",
     "@fontsource/jetbrains-mono": "5.2.8"
   }

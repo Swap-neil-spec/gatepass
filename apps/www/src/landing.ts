@@ -13,6 +13,8 @@ import { DESIGN_PARTNER_PLACEHOLDER_URL } from "../../signup/src/partners.js";
 import { EARLY_ACCESS } from "../../signup/src/pricing.js";
 import { siteFooter, siteHeader } from "./chrome.js";
 import { el, h } from "./dom.js";
+import { wantsGraph } from "./mandate/model.js";
+import { mountMandate } from "./mandate/mount.js";
 import { MARS_STILLS, stillFigure } from "./stills.js";
 
 const VALID_SAMPLE_URL = GOLDEN_VERIFY_URL;
@@ -56,6 +58,7 @@ app.append(
   siteHeader("home"),
   h("main", "", [
     h("div", "wrap", [hero()]),
+    mandateSection(),
     h("section", "section band", [h("div", "wrap", [wedge(), loop()])]),
     h("section", "section", [h("div", "wrap", [gap(), how(), cadence()])]),
     h("section", "section band", [h("div", "wrap", [verifyBlock()])]),
@@ -70,6 +73,9 @@ app.append(
 
 paintRecord();
 if (!reduce) timer = window.setInterval(advance, 900);
+if (wantsGraph(new URLSearchParams(location.search).get("view"))) {
+  document.getElementById("mandate")?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+}
 
 function advance(): void {
   if (paused || tampered || step >= 3) {
@@ -79,6 +85,18 @@ function advance(): void {
   step += 1;
   paintRecord();
   if (step >= 3) window.clearInterval(timer);
+}
+
+function mandateSection(): HTMLElement {
+  const section = h("section", "section", [], { id: "mandate", "aria-label": "Mandate chain" });
+  const wrap = h("div", "wrap");
+  section.append(wrap);
+  mountMandate(wrap, {
+    context: "apex",
+    shareOrigin: "https://verify.usegatepass.com",
+    sharePath: "/",
+  });
+  return section;
 }
 
 function hero(): HTMLElement {

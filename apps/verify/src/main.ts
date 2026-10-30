@@ -21,6 +21,8 @@ import { sampleDecisionJson, sharedRevokedDecision, sharedSampleChain, sharedSam
 import { OG_CARDS, verdictSlugFromWord, type OgSlug } from "./og-copy.js";
 import { payloadFromHash, shareUrl } from "./share.js";
 import { signupHref } from "./signup-url.js";
+import { mountMandate, type MandateHandle } from "../../www/src/mandate/mount.js";
+import { emptyGraph, errorGraph, graphFromCheck, graphFromVerification, loadingGraph, wantsGraph } from "../../www/src/mandate/model.js";
 
 initTheme();
 
@@ -52,6 +54,7 @@ const state: {
   motion: "" | "is-in" | "is-bad";
   arrivedByLink: boolean;
   linkBroken: boolean;
+  surface: "receipt" | "graph";
 } = {
   mode: "decision",
   paste: "",
@@ -63,12 +66,14 @@ const state: {
   motion: "is-in",
   arrivedByLink: false,
   linkBroken: false,
+  surface: wantsGraph(new URLSearchParams(location.search).get("view")) ? "graph" : "receipt",
 };
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app root");
 
 loadShared();
+let mandate: MandateHandle | null = null;
 const shell = document.createElement("div");
 shell.append(topbar(), stage());
 app.replaceChildren(shell);
@@ -80,7 +85,12 @@ if (!location.hash.startsWith("#gp=")) {
 watchDrops();
 watchKeys();
 if (state.arrivedByLink) {
-  window.requestAnimationFrame(() => document.querySelector<HTMLElement>("#verdict")?.focus());
+  window.requestAnimationFrame(() => {
+    const target = state.surface === "graph"
+      ? document.querySelector<HTMLElement>("#mandate-title")
+      : document.querySelector<HTMLElement>("#verdict");
+    target?.focus();
+  });
 }
 
 function topbar(): HTMLElement {
@@ -267,6 +277,8 @@ function selectMode(mode: Mode): void {
 }
 
 function renderPanel(): void {
+  mandate?.destroy();
+  mandate = null;
   const status = document.querySelector("#glance-status");
   if (status) status.textContent = verdictLine();
   if (state.decision) document.title = `${verdictWord(state.decision)} · GatePass`;
@@ -281,7 +293,13 @@ function renderPanel(): void {
     button.setAttribute("aria-selected", String(on));
     button.tabIndex = on ? 0 : -1;
   });
+  document.querySelector(".stage")?.classList.toggle("is-graph", state.surface === "graph");
   panel.replaceChildren();
+  panel.append(viewSwitch());
+  if (state.surface === "graph") {
+    paintGraph(panel);
+    return;
+  }
   if (state.mode === "paste") panel.append(pasteForm());
   if (state.loading) {
     panel.append(loadingCard());
@@ -325,6 +343,87 @@ function setMeta(key: string, content: string, attr: "property" | "name" = "prop
     document.head.append(node);
   }
   node.setAttribute("content", content);
+}
+
+function viewSwitch(): HTMLElement {
+  const row = h("div", "view-switch", [], { role: "tablist", "aria-label": "Record view" });
+  row.append(surfaceButton("Receipt", "receipt"), surfaceButton("Graph", "graph"));
+  row.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    setSurface(state.surface === "receipt" ? "graph" : "receipt");
+    document.querySelector<HTMLButtonElement>(state.surface === "graph" ? "#view-graph" : "#view-receipt")?.focus();
+  });
+  return row;
+}
+
+function surfaceButton(label: string, surface: "receipt" | "graph"): HTMLButtonElement {
+  const button = el("button", { type: "button", role: "tab", id: surface === "graph" ? "view-graph" : "view-receipt" });
+  button.textContent = label;
+  button.setAttribute("aria-selected", String(state.surface === surface));
+  button.tabIndex = state.surface === surface ? 0 : -1;
+  button.addEventListener("click", () => setSurface(surface));
+  return button;
+}
+
+function setSurface(surface: "receipt" | "graph"): void {
+  state.surface = surface;
+  const url = new URL(location.href);
+  if (surface === "receipt") url.searchParams.delete("view");
+  else if (!url.searchParams.get("view")) url.searchParams.set("view", "graph");
+  history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  renderPanel();
+}
+
+function paintGraph(panel: Element): void {
+  const host = h("div", "mandate-host");
+  panel.append(host);
+  const slug = verdictSlug();
+  mandate = mountMandate(host, {
+    context: "verify",
+    graph: currentMandateGraph(),
+    shareOrigin: location.origin,
+    sharePath: slug ? `/s/${slug}/` : location.pathname,
+    onOpenSample: () => {
+      state.linkBroken = false;
+      state.surface = "graph";
+      selectMode("decision");
+    },
+    onRetry: () => {
+      state.linkBroken = false;
+      state.arrivedByLink = false;
+      state.paste = "";
+      state.submitted = false;
+      const url = new URL(location.href);
+      url.hash = "";
+      history.replaceState(null, "", `${url.pathname}${url.search}`);
+      selectMode("paste");
+    },
+  });
+  if (state.loading) return;
+  if (state.decision) {
+    panel.append(resultActions(verdictWord(state.decision) === "Valid"));
+    panel.append(sampleFoot());
+    return;
+  }
+  if (state.view) {
+    panel.append(resultActions(false));
+    panel.append(sampleFoot());
+  }
+}
+
+function currentMandateGraph() {
+  if (state.loading) return loadingGraph();
+  if (state.linkBroken) {
+    return errorGraph(
+      "This link cannot be read",
+      "This link does not contain a record this page can read. Paste a Decision Record or open a #gp= link.",
+    );
+  }
+  if (state.mode === "paste" && !state.submitted) return emptyGraph();
+  if (state.decision) return graphFromCheck(state.decision, { synthetic: state.mode !== "paste" });
+  if (state.view) return graphFromVerification(state.view, state.focusId);
+  return emptyGraph();
 }
 
 function sampleFoot(): HTMLElement {
