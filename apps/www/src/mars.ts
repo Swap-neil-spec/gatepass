@@ -13,7 +13,7 @@ const copy: Record<Gate, { word: "Rejected" | "Valid" | "Tampered" | "Revoked"; 
   },
   valid: {
     word: "Valid",
-    line: "Hold recorded in the demo because the Decision Record verified Valid. No wire was sent. Mars consumed the sample record. It did not issue it. GatePass did not sign the brief hash.",
+    line: "Hold recorded because the Decision Record verified Valid. No wire was sent. Mars consumed the sample record. It did not issue it. GatePass did not sign the brief hash.",
   },
   tampered: {
     word: "Tampered",
@@ -39,7 +39,7 @@ app.append(
         h("p", "kicker", ["Mars"]),
         h("h1", "display", ["Role-tailored briefs. Heals that wait for Valid."]),
         h("p", "lede", [
-          "Mars detects an unsafe belief, writes three lines for a CISO, SOC analyst, engineer, or founder, and suggests a heal. Sharing pastes the brief so it still reads in Slack or X. A high-impact hold — like stopping a wire — runs in the demo only when a GatePass Decision Record is Valid. Tampered, Revoked, or missing records do not run. No wire is sent.",
+          "Mars names an unsafe belief, writes three lines for a CISO, SOC analyst, engineer, or founder, and suggests a heal. A high-impact hold, such as stopping a wire, runs only when a GatePass Decision Record is Valid. Tampered, Revoked, or missing records do not run. No wire is sent.",
         ]),
         h("ul", "plain", [
           h("li", "", ["Detect an unsafe belief; write a CISO, SOC, engineer, or founder brief."]),
@@ -49,13 +49,13 @@ app.append(
       ]),
       h("section", "section band", [
         h("p", "kicker", ["Storyboard"]),
-        h("h2", "", ["Stills from the synthetic demo."]),
+        h("h2", "", ["Stills from the synthetic walk."]),
         h("p", "plain", ["These frames are the Mars walk, not the GatePass recording on the home page."]),
         h("div", "stills", MARS_STILLS.map(stillFigure)),
       ]),
       h("section", "section", [
         h("p", "kicker", ["The heal gate"]),
-        h("h2", "", ["Valid holds the demo. Anything else stops."]),
+        h("h2", "", ["Valid holds the action. Anything else stops."]),
         h("p", "plain", [
           "Suggested heal: hold the treasury wire tool until a GatePass Decision Record approves the hold. Mars will not run it on its own.",
         ]),

@@ -731,7 +731,7 @@ button.quiet-link:hover {
 }
 
 .faq details[open] summary::after {
-  content: "–";
+  content: "-";
 }
 
 .faq details p {

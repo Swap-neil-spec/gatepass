@@ -30,7 +30,7 @@ const state: {
   error: string;
   done: boolean;
   saving: boolean;
-  demo: boolean;
+  ephemeral: boolean;
 } = {
   role: null,
   email: "",
@@ -39,7 +39,7 @@ const state: {
   error: "",
   done: false,
   saving: false,
-  demo: import.meta.env.GATEPASS_WAITLIST_BANNER === "demo",
+  ephemeral: import.meta.env.GATEPASS_WAITLIST_BANNER === "demo",
 };
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -207,8 +207,8 @@ function success(): HTMLElement {
         h("li", "", ["Choose Revoked. The signature holds. The authority does not."]),
       ]),
       h("p", "", [
-        state.demo
-          ? "Demo mode. This host does not keep the address after it restarts."
+        state.ephemeral
+          ? "This host does not keep the address after it restarts."
           : "This address is kept for access only. No newsletter. No count is published.",
       ]),
       h("div", "actions", [h("a", "btn btn-primary", ["Check the Valid sample"], { href: sampleHref() })]),
@@ -230,7 +230,7 @@ function receiptPanel(): HTMLElement {
     h("p", "mono", ["dr_sample_acat"]),
     h("p", "", ["ACAT-1182 · send_status"]),
     h("p", "", ["Approver J. Rivera, Ops"]),
-    h("p", "aside-note", ["Synthetic sample. Public demo key. Nothing here was sent."]),
+    h("p", "aside-note", ["Synthetic sample. Public signing key. Nothing here was sent."]),
     h("ul", "ticks", [
       h("li", "", ["Anyone can verify the signature."]),
       h("li", "", ["A changed argument fails the check."]),
@@ -240,8 +240,8 @@ function receiptPanel(): HTMLElement {
 }
 
 function banner(): HTMLElement {
-  if (!state.demo || state.done) return h("div", "");
-  return h("p", "demo-banner", ["Demo mode. Addresses on this host are not kept after the server restarts."]);
+  if (!state.ephemeral || state.done) return h("div", "");
+  return h("p", "host-note", ["This host does not keep addresses after it restarts."]);
 }
 
 function paths(): HTMLElement {
@@ -276,7 +276,7 @@ function kit(): HTMLElement {
 
 function foot(): HTMLElement {
   return h("footer", "foot", [
-    h("p", "", ["No live clearing connection. The firm stays responsible. Demo signing keys are public fixtures. Not a certification."]),
+    h("p", "", ["No live clearing connection. The firm stays responsible. Signing keys on the sample are public fixtures. Not a certification."]),
   ]);
 }
 
@@ -302,7 +302,7 @@ async function save(email: string): Promise<void> {
       return;
     }
     state.error = "";
-    state.demo = state.demo || payload.retention === "demo";
+    state.ephemeral = state.ephemeral || payload.retention === "demo";
     state.done = true;
     render();
   } catch {

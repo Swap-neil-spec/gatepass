@@ -70,10 +70,10 @@ export function siteFooter(): HTMLElement {
     ]),
     h("div", "wrap foot-notes", [
       h("p", "", [
-        "Demo uses synthetic findings and sample Decision Records. Mars consumes GatePass records; it does not issue them. No production systems are changed in the demo.",
+        "Findings and Decision Records on this site are synthetic. Mars consumes GatePass records. It does not issue them. No production system is changed.",
       ]),
       h("p", "", [
-        "Not a certification. No user count and no waitlist count. Demo signing keys are public fixtures. Presence on the desk is a local browser check, not a passkey product.",
+        "Not a certification. No user count and no waitlist count. Signing keys on the sample are public fixtures. Presence on the desk is a local browser check, not a passkey product.",
       ]),
     ]),
   ]);

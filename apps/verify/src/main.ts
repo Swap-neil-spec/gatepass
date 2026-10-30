@@ -277,7 +277,7 @@ function renderPanel(): void {
 function sampleFoot(): HTMLElement {
   const text = state.mode === "paste"
     ? "A match is a signature check. Not a certification."
-    : "Sample receipts use the public demo key. A match is a signature check.";
+    : "Sample receipts use a public signing key. A match is a signature check.";
   return h("p", "footnote", [text]);
 }
 
