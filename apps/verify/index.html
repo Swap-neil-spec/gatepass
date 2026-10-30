@@ -1,16 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme-default="dark" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var page = root.getAttribute("data-theme-default") || "dark";
+        var stored = null;
+        try { stored = localStorage.getItem("gp-theme"); } catch (e) {}
+        var theme = stored === "light" || stored === "dark" ? stored : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : page);
+        root.setAttribute("data-theme", theme);
+      })();
+    </script>
     <meta
       name="description"
-      content="Check a GatePass Decision Record without an account. The page reports Valid, Tampered, Revoked, or Rejected when the requester and the approver are the same party. Not a certification."
+      content="Check a GatePass Decision Record without an account. Valid, Tampered, Revoked, or Rejected. Receipt everything. Interrupt rarely. Not a certification."
     />
     <meta property="og:title" content="GatePass · Check a Decision Record" />
     <meta
       property="og:description"
-      content="A signed record of what an agent was permitted to do, under which playbook, and whether that authority still stands. No account. Not a certification."
+      content="A signed record of what an agent was permitted to do, and whether that authority still stands. No account. Not a certification."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />

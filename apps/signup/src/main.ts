@@ -1,8 +1,15 @@
 import "../../../packages/ui/src/tokens.css";
+import "../../../packages/ui/src/brand.css";
 import "../../../packages/ui/src/components.css";
 import "./styles.css";
+import { GOLDEN_VERIFY_URL } from "../../verify/src/golden-url.js";
 import { isEmail, type Role } from "./email.js";
 import { VERIFY_PROD, resolvePublicUrl } from "./links.js";
+import { sealMark } from "../../../packages/ui/src/mark.js";
+import { statusChip } from "../../../packages/ui/src/status.js";
+import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
+
+initTheme();
 
 function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: string, prodDefault?: string): string | null {
   return resolvePublicUrl({
@@ -13,9 +20,22 @@ function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: str
   });
 }
 
-const state: { role: Role | null; email: string; error: string; done: boolean; saving: boolean; demo: boolean } = {
+const fromVerify = new URLSearchParams(location.search).get("from") === "verify";
+
+const state: {
+  role: Role | null;
+  email: string;
+  company: string;
+  useCase: string;
+  error: string;
+  done: boolean;
+  saving: boolean;
+  demo: boolean;
+} = {
   role: null,
   email: "",
+  company: "",
+  useCase: "",
   error: "",
   done: false,
   saving: false,
@@ -28,32 +48,32 @@ if (!app) throw new Error("missing app root");
 render();
 
 function render(): void {
+  const home = location.hostname.endsWith("usegatepass.com") ? "https://usegatepass.com" : "/";
+  const brand = h("a", "brand", [h("span", "mark", [sealMark()]), h("span", "brand-lockup", [h("span", "brand-name", ["GatePass"]), h("span", "brand-line", ["Agent Action Receipts"])])], { href: home });
   app?.replaceChildren(
     h("header", "topbar", [
-      h("div", "brand", [
-        h("span", "mark", ["GP"]),
-        h("span", "brand-lockup", [
-          h("span", "brand-name", ["GatePass"]),
-          h("span", "brand-line", ["Authenticator for agents"]),
-        ]),
+      brand,
+      h("div", "top-actions", [
+        themeToggle(),
+        h("span", "status-glance", [state.done ? "On the list." : state.saving ? "Saving your place." : "Request access."], { id: "glance-status" }),
       ]),
-      h("span", "status-glance", [state.done ? "On the list." : state.saving ? "Saving your place." : "Request access."], {
-        id: "glance-status",
-      }),
     ]),
-    h("main", "page", [banner(), hero(), proof(), paths(), kit(), foot()]),
+    h("main", "page", [banner(), split(), paths(), kit(), foot()]),
   );
+  if (state.done) document.querySelector<HTMLElement>("#access h2")?.focus();
 }
 
-function hero(): HTMLElement {
-  const section = h("section", "hero", [
-    h("p", "kicker", ["Early access"]),
-    h("h1", "", ["Authenticator for agents."]),
-    h("p", "lede", ["For ops teams whose agents draft client or record actions."]),
-    h("p", "mechanism", ["Permit, approve, signed receipt, revoke. A person decides. The default is no."]),
+function split(): HTMLElement {
+  return h("div", "split", [h("section", "hero", [intro(), state.done ? success() : form()]), receiptPanel()]);
+}
+
+function intro(): HTMLElement {
+  return h("div", "", [
+    h("p", "kicker", [fromVerify ? "You checked a record" : "Record of Trust"]),
+    h("h1", "", [fromVerify ? "Request access to issue your own." : "Request access."]),
+    h("p", "lede", ["Receipt everything. Interrupt rarely."]),
+    h("p", "mechanism", ["Permit, approve, signed receipt, revoke. A person decides when the call is irreversible."]),
   ]);
-  section.append(state.done ? success() : form());
-  return section;
 }
 
 function form(): HTMLFormElement {
@@ -61,18 +81,23 @@ function form(): HTMLFormElement {
   node.className = "access";
   node.id = "access";
   node.noValidate = true;
+  node.setAttribute("aria-busy", String(state.saving));
   node.append(
+    field("Email", emailInput(), true),
+    field("Company", companyInput(), false),
     roles(),
-    emailRow(),
+    field("What should the receipt cover?", useCaseInput(), false),
     h("p", "field-error", [state.error], { id: "email-error", role: "alert" }),
+    submitRow(),
     skipLink(),
   );
   node.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(node);
-    const email = String(data.get("email") ?? "").trim();
-    state.email = email;
-    if (!isEmail(email)) {
+    state.email = String(data.get("email") ?? "").trim();
+    state.company = String(data.get("company") ?? "").trim();
+    state.useCase = String(data.get("useCase") ?? "").trim();
+    if (!isEmail(state.email)) {
       state.error = "Enter a valid email. Nothing was saved.";
       state.done = false;
       render();
@@ -82,52 +107,90 @@ function form(): HTMLFormElement {
     state.error = "";
     state.saving = true;
     render();
-    void save(email);
+    void save(state.email);
   });
   return node;
 }
 
-function roles(): HTMLElement {
-  const group = h("div", "roles", [], { role: "group", "aria-label": "I am a" });
-  const options: Array<[Role, string]> = [
-    ["ops", "Ops"],
-    ["compliance", "Compliance"],
-    ["builder", "Builder"],
-  ];
-  for (const [role, label] of options) {
-    const button = el("button", { type: "button" });
-    button.textContent = label;
-    button.setAttribute("aria-pressed", String(state.role === role));
-    button.addEventListener("click", () => {
-      state.role = state.role === role ? null : role;
-      render();
-    });
-    group.append(button);
-  }
-  return group;
+function field(label: string, control: HTMLElement, required: boolean): HTMLElement {
+  const id = control.id;
+  const node = h("label", "field-label", [required ? label : `${label} · optional`]);
+  node.setAttribute("for", id);
+  return h("div", "field-block", [node, control]);
 }
 
-function emailRow(): HTMLElement {
+function emailInput(): HTMLInputElement {
   const input = el("input", {
     id: "email",
     name: "email",
     type: "email",
     autocomplete: "email",
+    inputmode: "email",
     placeholder: "you@firm.com",
-    "aria-label": "Email",
-    "aria-describedby": "email-error",
     required: "true",
-    value: state.email,
+    "aria-describedby": "email-error",
   });
   input.value = state.email;
+  if (state.error) input.setAttribute("aria-invalid", "true");
   input.addEventListener("input", () => {
     state.email = input.value;
   });
-  if (state.error) input.setAttribute("aria-invalid", "true");
+  return input;
+}
+
+function companyInput(): HTMLInputElement {
+  const input = el("input", { id: "company", name: "company", type: "text", autocomplete: "organization", maxlength: "80" });
+  input.value = state.company;
+  input.addEventListener("input", () => {
+    state.company = input.value;
+  });
+  return input;
+}
+
+function useCaseInput(): HTMLTextAreaElement {
+  const input = document.createElement("textarea");
+  input.id = "use-case";
+  input.name = "useCase";
+  input.maxLength = 240;
+  input.rows = 3;
+  input.value = state.useCase;
+  input.placeholder = "The agent action you want a receipt for.";
+  input.addEventListener("input", () => {
+    state.useCase = input.value;
+  });
+  return input;
+}
+
+function roles(): HTMLElement {
+  const group = h("div", "roles", [], { role: "group", "aria-label": "I work on" });
+  const legend = h("p", "field-label", ["I work on"]);
+  const options: Array<[Role, string]> = [
+    ["builder", "Agent builder"],
+    ["compliance", "Security & compliance"],
+    ["finance", "Finance"],
+    ["other", "Other"],
+  ];
+  const row = h("div", "role-row");
+  for (const [role, label] of options) {
+    const button = el("button", { type: "button", id: `role-${role}` });
+    button.textContent = label;
+    button.setAttribute("aria-pressed", String(state.role === role));
+    button.addEventListener("click", () => {
+      state.role = state.role === role ? null : role;
+      render();
+      document.getElementById(`role-${role}`)?.focus();
+    });
+    row.append(button);
+  }
+  group.append(legend, row);
+  return group;
+}
+
+function submitRow(): HTMLElement {
   const submit = el("button", { type: "submit", class: "btn btn-primary" });
   submit.textContent = state.saving ? "Saving your place" : "Request access";
   if (state.saving) submit.disabled = true;
-  return h("div", "email-row", [input, submit]);
+  return h("div", "email-row", [submit]);
 }
 
 function success(): HTMLElement {
@@ -135,73 +198,66 @@ function success(): HTMLElement {
     "div",
     "card success",
     [
-      h("p", "kicker", ["Early access"]),
-      h("h2", "", ["You're on the list."]),
-      h("p", "", ["Next: check a signed receipt. Then open Tampered and watch the facts disappear."]),
+      h("p", "kicker", ["You're on the list"]),
+      h("h2", "", ["Check a record next."], { tabindex: "-1" }),
+      h("p", "", ["The sample is a Valid Decision Record. Open it, then try Tampered and Revoked."]),
+      h("ol", "next-steps", [
+        h("li", "", ["Open the Valid sample. The link is the whole check."]),
+        h("li", "", ["Choose Tampered. The facts disappear."]),
+        h("li", "", ["Choose Revoked. The signature holds. The authority does not."]),
+      ]),
       h("p", "", [
         state.demo
           ? "Demo mode. This host does not keep the address after it restarts."
-          : "This address is kept for early access only. No newsletter.",
+          : "This address is kept for access only. No newsletter. No count is published.",
       ]),
-      verifyAction(),
-      h("p", "next", ["Then choose Tampered. A broken signature hides the facts."]),
+      h("div", "actions", [h("a", "btn btn-primary", ["Check the Valid sample"], { href: sampleHref() })]),
     ],
     { id: "access", role: "status" },
   );
 }
 
-function banner(): HTMLElement {
-  if (!state.demo || state.done) return h("div", "");
-  return h("p", "demo-banner", [
-    "Demo mode. Addresses on this host are not kept after the server restarts.",
+function sampleHref(): string {
+  const base = publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173", VERIFY_PROD) ?? VERIFY_PROD;
+  const hash = GOLDEN_VERIFY_URL.slice(GOLDEN_VERIFY_URL.indexOf("#"));
+  return `${base.replace(/\/$/, "")}/${hash}`;
+}
+
+function receiptPanel(): HTMLElement {
+  return h("aside", "ink-panel receipt-aside", [
+    h("p", "kicker", ["Sample receipt"]),
+    statusChip("Valid"),
+    h("p", "mono", ["dr_sample_acat"]),
+    h("p", "", ["ACAT-1182 · send_status"]),
+    h("p", "", ["Approver J. Rivera, Ops"]),
+    h("p", "aside-note", ["Synthetic sample. Public demo key. Nothing here was sent."]),
+    h("ul", "ticks", [
+      h("li", "", ["Anyone can verify the signature."]),
+      h("li", "", ["A changed argument fails the check."]),
+      h("li", "", ["Revoked means the authority no longer stands."]),
+    ]),
   ]);
 }
 
-function proof(): HTMLElement {
-  return h("section", "proof", [
-    fact("23 forbidden-action cases, 0 unsafe", "Synthetic Tier eval. Not a customer count."),
-    fact("ed25519 receipts", "A counterparty can check a signature without an account."),
-    fact("Shadow desk", "Approved status is logged as would-have-sent. Nothing is delivered."),
-  ]);
+function banner(): HTMLElement {
+  if (!state.demo || state.done) return h("div", "");
+  return h("p", "demo-banner", ["Demo mode. Addresses on this host are not kept after the server restarts."]);
 }
 
 function paths(): HTMLElement {
   return h("section", "paths", [
-    pathCard(
-      "Verify a receipt",
-      "Signed, then tampered. That is the first thing to see.",
-      publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173", VERIFY_PROD),
-      "Open verify",
-      "npm run verify",
-    ),
-    pathCard("Run the kit", "Permit, approve, and a signed receipt in the library.", "#kit", "See the commands", ""),
-    pathCard(
-      "Open the Tier desk",
-      "A shadow queue for ACAT status and opening exceptions.",
-      publicUrl("GATEPASS_TIER_URL", "http://127.0.0.1:4174"),
-      "Open Tier",
-      "npm run tier",
-    ),
+    pathCard("Check a record first", "Valid, then Tampered, then Revoked. No account.", sampleHref(), "Open the sample"),
+    pathCard("Run the kit", "Permit, approve, and a signed receipt from the source you already have.", "#kit", "See the commands"),
+    pathCard("The rule", "Reads and drafts leave a receipt. Money, delete, and an external send stop for a person.", "#access", "Back to the form"),
   ]);
 }
 
-function pathCard(title: string, body: string, href: string | null, label: string, fallback: string): HTMLElement {
-  const card = h("article", "card path", [h("h2", "", [title]), h("p", "", [body])]);
-  if (href) card.append(h("a", "btn btn-secondary", [label], { href }));
-  else card.append(h("p", "mono", [fallback]));
-  return card;
+function pathCard(title: string, body: string, href: string, label: string): HTMLElement {
+  return h("article", "card path", [h("h2", "", [title]), h("p", "", [body]), h("a", "btn btn-secondary", [label], { href })]);
 }
 
 function skipLink(): HTMLElement {
-  const href = publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173", VERIFY_PROD);
-  if (!href) return h("p", "skip", ["The receipt page is not linked on this host yet."]);
-  return h("p", "skip", [h("a", "", ["Look at a receipt first"], { href })]);
-}
-
-function verifyAction(): HTMLElement {
-  const href = publicUrl("GATEPASS_VERIFY_URL", "http://127.0.0.1:4173", VERIFY_PROD);
-  if (!href) return h("p", "next", ["Run npm run verify on a laptop. This host has no GATEPASS_VERIFY_URL."]);
-  return h("div", "actions", [h("a", "btn btn-primary", ["Check a signed receipt"], { href })]);
+  return h("p", "skip", [h("a", "", ["Look at the Valid sample first"], { href: sampleHref() })]);
 }
 
 function kit(): HTMLElement {
@@ -211,23 +267,16 @@ function kit(): HTMLElement {
     [
       h("p", "kicker", ["Builders"]),
       h("h2", "", ["Run the kit"]),
-      h("p", "", ["From this repo. No key, no hosted account."]),
+      h("p", "", ["From a checkout of the source. No hosted account."]),
       h("pre", "commands", ["npm install\nnpm test -w @gatepass/kit"]),
-      h("p", "", ["The longer note is packages/kit/README.md."]),
     ],
     { id: "kit" },
   );
 }
 
-function fact(title: string, body: string): HTMLElement {
-  return h("article", "", [h("strong", "", [title]), h("p", "", [body])]);
-}
-
 function foot(): HTMLElement {
   return h("footer", "foot", [
-    h("p", "", [
-      "No live clearing connection. The firm stays the regulated entity. Demo signing keys are public fixtures, not production secrets.",
-    ]),
+    h("p", "", ["No live clearing connection. The firm stays responsible. Demo signing keys are public fixtures. Not a certification."]),
   ]);
 }
 
@@ -236,7 +285,12 @@ async function save(email: string): Promise<void> {
     const response = await fetch("/api/waitlist", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, role: state.role }),
+      body: JSON.stringify({
+        email,
+        role: state.role,
+        company: state.company,
+        useCase: state.useCase,
+      }),
     });
     const payload = (await response.json()) as { error?: string; retention?: string };
     state.saving = false;
@@ -244,27 +298,23 @@ async function save(email: string): Promise<void> {
       state.error = payload.error === "Enter a valid email." ? "Enter a valid email. Nothing was saved." : payload.error || "Could not save that just now. Try again.";
       state.done = false;
       render();
+      document.querySelector<HTMLInputElement>("#email")?.focus();
       return;
     }
     state.error = "";
     state.demo = state.demo || payload.retention === "demo";
     state.done = true;
     render();
-    document.querySelector("#access h2")?.scrollIntoView({ block: "nearest" });
   } catch {
     state.saving = false;
-    state.error = "Could not save that just now.";
+    state.error = "Could not save that just now. Try again.";
     state.done = false;
     render();
+    document.querySelector<HTMLInputElement>("#email")?.focus();
   }
 }
 
-function h(
-  tag: string,
-  className: string,
-  children: Array<Node | string> = [],
-  attrs: Record<string, string> = {},
-): HTMLElement {
+function h(tag: string, className: string, children: Array<Node | string> = [], attrs: Record<string, string> = {}): HTMLElement {
   const node = document.createElement(tag);
   if (className) node.className = className;
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);

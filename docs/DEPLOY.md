@@ -67,4 +67,12 @@ npm run signup
 npm run verify
 ```
 
-Signup is http://127.0.0.1:4175. Verify is http://127.0.0.1:4173.
+Signup is http://127.0.0.1:4175. Verify is http://127.0.0.1:4173. The apex page is http://127.0.0.1:4176 (`npm run www`).
+
+## Apex
+
+`apps/www` is the page for `usegatepass.com`. Site id prefix `fb244c21`. Base directory `apps/www`, publish `dist`, Node 20. The build command is in `apps/www/netlify.toml`. This file does not create the site and does not call Netlify.
+
+`apps/www/netlify.toml` sets `GATEPASS_WAITLIST_BANNER=demo` for that build. The signup host `signup.usegatepass.com` is separate. Leave `WAITLIST_STORE=blob` on the signup site, as above. Do not set the demo banner on the signup host if addresses should be kept.
+
+Hero and closing "See a real record" use the pinned Valid sample in `apps/verify/src/golden-url.ts`. That string is the same link this file prints above.

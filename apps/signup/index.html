@@ -1,14 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme-default="light" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var page = root.getAttribute("data-theme-default") || "light";
+        var stored = null;
+        try { stored = localStorage.getItem("gp-theme"); } catch (e) {}
+        var theme = stored === "light" || stored === "dark" ? stored : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : page);
+        root.setAttribute("data-theme", theme);
+      })();
+    </script>
     <meta name="robots" content="noindex" />
     <meta
       name="description"
-      content="GatePass is the license layer for agents that touch money and records. Request early access."
+      content="Request access to GatePass. Receipt everything. Interrupt rarely. A signed Decision Record anyone can verify. Not a certification."
     />
-    <title>GatePass · Early access</title>
+    <title>GatePass · Request access</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>

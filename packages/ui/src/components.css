@@ -112,7 +112,7 @@ button {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #000;
+  background: var(--primary-hover, #000);
 }
 
 .btn-secondary {
@@ -121,7 +121,7 @@ button {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #efeae2;
+  background: var(--secondary-hover, #efeae2);
 }
 
 .btn-ghost {
@@ -130,14 +130,14 @@ button {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: #efeae2;
+  background: var(--ghost-hover, #efeae2);
   color: var(--ink);
 }
 
 .btn-danger {
   background: var(--surface);
   color: var(--danger);
-  border-color: #f0c4c4;
+  border-color: var(--danger-border, #f0c4c4);
 }
 
 .btn-danger:hover:not(:disabled) {

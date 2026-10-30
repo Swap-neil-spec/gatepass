@@ -16,11 +16,16 @@ export async function handleWaitlist(input: {
   if (!allowRequest(input.ip, input.now ?? Date.now(), bucket)) {
     return { status: 429, body: { error: "Too many attempts. Wait a minute." } };
   }
-  const record = input.body && typeof input.body === "object" ? (input.body as { email?: unknown; role?: unknown }) : {};
+  const record =
+    input.body && typeof input.body === "object"
+      ? (input.body as { email?: unknown; role?: unknown; company?: unknown; useCase?: unknown })
+      : {};
   const email = typeof record.email === "string" ? record.email : "";
   const saved = await remember({
     email,
     role: record.role,
+    company: record.company,
+    useCase: record.useCase,
     at: new Date().toISOString(),
     file: input.file,
     env: input.env,
