@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { verifyDecisionRecord } from "@gatepass/kit";
-import { goldenVerifyUrl, sampleDecisionJson, VERIFY_ORIGIN } from "../src/sample.js";
+import { GOLDEN_VERIFY_URL } from "../src/golden-url.js";
+import { goldenVerifyUrl, sampleDecisionJson, sharedRevokedDecision, sharedTamperedDecision, VERIFY_ORIGIN } from "../src/sample.js";
 import { payloadFromHash } from "../src/share.js";
 import { SIGNUP_PROD, signupHref } from "../src/signup-url.js";
 
@@ -32,14 +33,29 @@ test("the deploy note carries the same golden link", () => {
   assert.equal(doc.includes(goldenVerifyUrl()), true);
 });
 
-test("the issue control does not point at the spec", () => {
+test("the pinned check link matches the signed sample", () => {
+  assert.equal(GOLDEN_VERIFY_URL, goldenVerifyUrl());
+});
+
+test("revoked keeps the signature and drops the authority", () => {
+  const check = verifyDecisionRecord(sharedRevokedDecision());
+  assert.equal(check.ok, true);
+  assert.equal(check.record?.revokeStatus, "revoked");
+  assert.equal(check.callable, false);
+  const tampered = verifyDecisionRecord(sharedTamperedDecision());
+  assert.equal(tampered.ok, false);
+  assert.equal(tampered.record, null);
+});
+
+test("the issue control opens signup from the check", () => {
   const source = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
   const start = source.indexOf("function issueCta");
   const end = source.indexOf("function emptyPaste");
   assert.ok(start >= 0 && end > start);
   const cta = source.slice(start, end);
-  assert.match(cta, /signupHref\(import\.meta\.env\.GATEPASS_SIGNUP_URL\)/);
+  assert.match(cta, /signupHref\(import\.meta\.env\.GATEPASS_SIGNUP_URL, "verify"\)/);
   assert.match(cta, /id: "issue-own"/);
   assert.match(cta, /Issue your own Decision Record/);
   assert.equal(cta.includes("/SPEC.md"), false);
+  assert.equal(signupHref(undefined, "verify"), `${SIGNUP_PROD}/?from=verify`);
 });

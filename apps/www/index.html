@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme-default="light" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var page = root.getAttribute("data-theme-default") || "light";
+        var stored = null;
+        try { stored = localStorage.getItem("gp-theme"); } catch (e) {}
+        var theme = stored === "light" || stored === "dark" ? stored : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : page);
+        root.setAttribute("data-theme", theme);
+      })();
+    </script>
+    <meta
+      name="description"
+      content="GatePass records permit, approve, receipt, and revoke as a signed Decision Record anyone can verify. Mars briefs wait for a Valid record. Synthetic demo. Not a certification."
+    />
+    <meta property="og:title" content="GatePass · A verifiable receipt for agent actions" />
+    <meta
+      property="og:description"
+      content="Permit, approve, receipt, revoke. Check Valid, Tampered, Revoked, or Rejected with no account. Not a certification."
+    />
+    <meta property="og:type" content="website" />
+    <title>GatePass · Every agent action, with a verifiable receipt</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/landing.ts"></script>
+  </body>
+</html>

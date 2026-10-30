@@ -75,8 +75,8 @@ try {
   await page.goto("http://127.0.0.1:4175", { waitUntil: "networkidle" });
   await page.locator("#email").fill(`ops-${Date.now()}@firm.example`);
   await page.getByRole("button", { name: "Request access" }).click();
-  await page.getByText("You're on the list.").waitFor({ timeout: 8000 });
-  await text(page, "Next: check a signed receipt.");
+  await page.getByText("You're on the list", { exact: true }).waitFor({ timeout: 8000 });
+  await text(page, "Check a record next.");
 
   await page.goto("http://localhost:4174", { waitUntil: "networkidle" });
   await text(page, "need a person");
@@ -183,15 +183,15 @@ try {
   await page.getByRole("tab", { name: "Paste" }).click();
   await page.locator("#payload").fill(raw);
   await page.getByRole("button", { name: "Check receipt" }).click();
-  await page.locator("#glance-status", { hasText: "Verified. Arguments bound. Not revoked." }).waitFor({ timeout: 8000 });
+  await page.locator("#glance-status", { hasText: "Valid. Arguments bound. Not revoked." }).waitFor({ timeout: 8000 });
   await text(page, recordId);
-  await page.getByRole("link", { name: "Issue your own Decision Record in 60s →" }).waitFor({ timeout: 4000 });
+  await page.getByRole("link", { name: "Issue your own Decision Record", exact: true }).waitFor({ timeout: 4000 });
   await page.getByRole("link", { name: "Decision Record spec v0.1, experimental" }).waitFor();
 
   await page.getByRole("tab", { name: "Rejected" }).click();
   await page.locator("#glance-status", { hasText: "Rejected. The requester and the approver are the same party." }).waitFor({ timeout: 8000 });
   await text(page, "drafter-02");
-  if ((await page.getByRole("link", { name: "Issue your own Decision Record in 60s →" }).count()) !== 0) {
+  if ((await page.getByRole("link", { name: "Issue your own Decision Record", exact: true }).count()) !== 0) {
     fail("the issue link showed on a rejected record");
   }
   await page.getByRole("button", { name: "Copy link" }).click();
@@ -206,7 +206,7 @@ try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
   await page.getByRole("tab", { name: "Paste" }).click();
   await page.locator("#payload-file").setInputFiles(file);
-  await page.locator("#glance-status", { hasText: "Verified. Arguments bound. Not revoked." }).waitFor({ timeout: 8000 });
+  await page.locator("#glance-status", { hasText: "Valid. Arguments bound. Not revoked." }).waitFor({ timeout: 8000 });
 
   await page.goto("http://127.0.0.1:4174", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Revoke drafter-02" }).click();
@@ -228,8 +228,8 @@ try {
 
   await page.goto("http://127.0.0.1:4173", { waitUntil: "networkidle" });
   await page.getByRole("tab", { name: "Tampered" }).click();
-  await text(page, "Invalid");
-  await text(page, "facts are withheld");
+  await text(page, "Tampered");
+  await text(page, "Facts withheld");
 
   process.stdout.write(`smoke ok ${new Date().toISOString()}\n`);
 } catch (error) {

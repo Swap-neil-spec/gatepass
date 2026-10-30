@@ -1,6 +1,6 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { isEmail, normalizeRole, type Role } from "../src/email.js";
+import { clipText, isEmail, normalizeRole, type Role } from "../src/email.js";
 
 // Laptop: apps/signup/data/waitlist.jsonl. Production Netlify: the site blob
 // store named gatepass-waitlist. Functions do not receive NETLIFY=true.
@@ -11,6 +11,8 @@ export interface SignupRow {
   email: string;
   role: Role | null;
   at: string;
+  company?: string;
+  useCase?: string;
 }
 
 export function allowRequest(
@@ -63,6 +65,8 @@ export function retentionMode(env: NodeJS.ProcessEnv): "file" | "neon" | "blob" 
 export async function remember(input: {
   email: string;
   role: unknown;
+  company?: unknown;
+  useCase?: unknown;
   at: string;
   file: string;
   env: NodeJS.ProcessEnv;
@@ -71,11 +75,11 @@ export async function remember(input: {
   const mode = retentionMode(input.env);
   if (mode === "unconfigured") return { status: "unconfigured", retention: "demo" };
   if (mode === "neon") {
-    const status = await rememberNeon(input.env.DATABASE_URL ?? "", input.email, input.role, input.at);
+    const status = await rememberNeon(input.env.DATABASE_URL ?? "", input.email, input.role, input.at, input.company, input.useCase);
     return { status, retention: "kept" };
   }
   if (mode === "blob") {
-    const status = await rememberBlob(input.email, input.role, input.at);
+    const status = await rememberBlob(input.email, input.role, input.at, input.company, input.useCase);
     return { status, retention: "kept" };
   }
   if (mode === "demo") {
@@ -83,7 +87,13 @@ export async function remember(input: {
     const status = rememberMemory(bucket, input.email, input.role);
     return { status, retention: "demo" };
   }
-  return { status: addSignup(input.file, input.email, input.role, input.at), retention: "kept" };
+  return {
+    status: addSignup(input.file, input.email, input.role, input.at, {
+      company: input.company,
+      useCase: input.useCase,
+    }),
+    retention: "kept",
+  };
 }
 
 function rememberMemory(bucket: Set<string>, email: string, role: unknown): "added" | "duplicate" | "invalid" {
@@ -100,6 +110,8 @@ async function rememberNeon(
   email: string,
   role: unknown,
   at: string,
+  company: unknown,
+  useCase: unknown,
 ): Promise<"added" | "duplicate" | "invalid"> {
   const normalized = email.trim().toLowerCase();
   if (!isEmail(normalized)) return "invalid";
@@ -110,34 +122,58 @@ async function rememberNeon(
     role text,
     created_at timestamptz NOT NULL
   )`;
-  const rows = await sql`INSERT INTO gatepass_waitlist (email, role, created_at)
-    VALUES (${normalized}, ${normalizeRole(role)}, ${at})
+  await sql`ALTER TABLE gatepass_waitlist ADD COLUMN IF NOT EXISTS company text`;
+  await sql`ALTER TABLE gatepass_waitlist ADD COLUMN IF NOT EXISTS use_case text`;
+  const row = signupRow(normalized, role, at, company, useCase);
+  const rows = await sql`INSERT INTO gatepass_waitlist (email, role, company, use_case, created_at)
+    VALUES (${row.email}, ${row.role}, ${row.company ?? null}, ${row.useCase ?? null}, ${at})
     ON CONFLICT (email) DO NOTHING
     RETURNING email`;
   return rows.length === 0 ? "duplicate" : "added";
 }
 
-async function rememberBlob(email: string, role: unknown, at: string): Promise<"added" | "duplicate" | "invalid"> {
+async function rememberBlob(
+  email: string,
+  role: unknown,
+  at: string,
+  company: unknown,
+  useCase: unknown,
+): Promise<"added" | "duplicate" | "invalid"> {
   const normalized = email.trim().toLowerCase();
   if (!isEmail(normalized)) return "invalid";
   const { getStore } = await import("@netlify/blobs");
   const store = getStore("gatepass-waitlist");
   const existing = await store.get(normalized);
   if (existing) return "duplicate";
-  const row: SignupRow = { email: normalized, role: normalizeRole(role), at };
+  const row = signupRow(normalized, role, at, company, useCase);
   await store.set(normalized, JSON.stringify(row));
   return "added";
 }
 
-export function addSignup(file: string, email: string, role: unknown, at: string): "added" | "duplicate" | "invalid" {
+export function addSignup(
+  file: string,
+  email: string,
+  role: unknown,
+  at: string,
+  extra?: { company?: unknown; useCase?: unknown },
+): "added" | "duplicate" | "invalid" {
   const normalized = email.trim().toLowerCase();
   if (!isEmail(normalized)) return "invalid";
   const existing = readRows(file);
   if (existing.some((row) => row.email === normalized)) return "duplicate";
-  const row: SignupRow = { email: normalized, role: normalizeRole(role), at };
+  const row = signupRow(normalized, role, at, extra?.company, extra?.useCase);
   mkdirSync(dirname(file), { recursive: true });
   appendFileSync(file, `${JSON.stringify(row)}\n`, "utf8");
   return "added";
+}
+
+function signupRow(email: string, role: unknown, at: string, company: unknown, useCase: unknown): SignupRow {
+  const row: SignupRow = { email, role: normalizeRole(role), at };
+  const firm = clipText(company, 80);
+  const note = clipText(useCase, 240);
+  if (firm) row.company = firm;
+  if (note) row.useCase = note;
+  return row;
 }
 
 function readRows(file: string): SignupRow[] {

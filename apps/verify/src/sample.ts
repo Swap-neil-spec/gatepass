@@ -3,6 +3,7 @@ import {
   buildSampleChain,
   demoPrivateKey,
   issueDecisionRecord,
+  revokeDecisionRecord,
   type DecisionRecordDoc,
   type SampleChain,
 } from "@gatepass/kit";
@@ -46,4 +47,23 @@ export function goldenVerifyUrl(origin = VERIFY_ORIGIN): string {
   const url = shareUrl(origin, "/", sampleDecisionJson());
   if (!url.includes("#gp=")) throw new Error("sample decision did not fit a share link");
   return url;
+}
+
+let revokedCache: DecisionRecordDoc | null = null;
+
+export function sharedRevokedDecision(): DecisionRecordDoc {
+  if (revokedCache) return revokedCache;
+  revokedCache = revokeDecisionRecord({
+    id: "dr_sample_acat_revoke",
+    prior: sharedSampleDecision(),
+    at: "2026-10-29T20:15:00.000Z",
+    auditorPrivateKey: demoPrivateKey("auditor"),
+  });
+  return revokedCache;
+}
+
+export function sharedTamperedDecision(): DecisionRecordDoc {
+  const doc = sharedSampleDecision();
+  const last = doc.signature.slice(-1);
+  return { ...doc, signature: `${doc.signature.slice(0, -1)}${last === "a" ? "b" : "a"}` };
 }

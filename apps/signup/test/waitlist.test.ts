@@ -15,13 +15,26 @@ test("email check accepts a normal address and rejects blanks", () => {
   assert.equal(normalizeRole("builder"), "builder");
   assert.equal(normalizeRole("ops"), "ops");
   assert.equal(normalizeRole("compliance"), "compliance");
+  assert.equal(normalizeRole("security"), "compliance");
+  assert.equal(normalizeRole("finance"), "finance");
+  assert.equal(normalizeRole("other"), "other");
   assert.equal(normalizeRole("investor"), null);
-  assert.equal(normalizeRole("other"), null);
 });
 
 test("the same address is stored once", () => {
   const file = join(mkdtempSync(join(tmpdir(), "gatepass-waitlist-")), "list.jsonl");
-  assert.equal(addSignup(file, "Ada@Firm.com", "operator", "2026-10-29T02:00:00.000Z"), "added");
+  assert.equal(
+    addSignup(file, "Ada@Firm.com", "finance", "2026-10-29T02:00:00.000Z", {
+      company: "  North Desk  ",
+      useCase: "Receipts for agent sends",
+    }),
+    "added",
+  );
+  const row = JSON.parse(readFileSync(file, "utf8")) as { email: string; role: string; company: string; useCase: string };
+  assert.equal(row.email, "ada@firm.com");
+  assert.equal(row.role, "finance");
+  assert.equal(row.company, "North Desk");
+  assert.equal(row.useCase, "Receipts for agent sends");
   assert.equal(addSignup(file, "ada@firm.com", "builder", "2026-10-29T02:01:00.000Z"), "duplicate");
   assert.equal(addSignup(file, "nope", null, "2026-10-29T02:02:00.000Z"), "invalid");
 });
