@@ -1,0 +1,6 @@
+# Same rules as apps/www/netlify.toml, for a direct upload of dist.
+/api/waitlist  /.netlify/functions/waitlist  200!
+/verify        /verify/                       301
+/signup        /signup/                       301
+/mars          /mars/                         301
+/trust         /trust/                        301
