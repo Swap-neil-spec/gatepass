@@ -139,6 +139,35 @@ test("revocation is itself receipted", () => {
   assert.equal(JSON.stringify(receipt).includes("cust_synthetic"), false);
 });
 
+test("signer copy names a synthetic sample key", () => {
+  const sample = buildSampleChain(loadPolicy());
+  const pinned = verifyPayload(sample);
+  assert.equal(pinned.tone, "verified");
+  assert.equal(
+    pinned.detail,
+    "Signature matches. The signer is the pinned synthetic sample key. This is not a live firm.",
+  );
+  const parsed = parsePolicy(loadPolicy());
+  const permit = drafterPermit(parsed);
+  const other = issueReceipt({
+    id: "gp_rc_otherkey",
+    policy: parsed,
+    action: call("read_case", { caseRef: "ACAT-1182" }),
+    permit,
+    now: NOW,
+    result: "recorded",
+    prevHash: null,
+    synthetic: true,
+    caseRef: "ACAT-1182",
+    auditorPrivateKey: new Uint8Array(32).fill(7),
+  });
+  const unknown = verifyPayload(other);
+  assert.equal(unknown.tone, "unknown_issuer");
+  assert.equal(unknown.detail, "The signer is not the pinned synthetic sample key. Treat the issuer as unknown.");
+  assert.equal(/\bdemo\b/i.test(`${pinned.detail}\n${unknown.detail}`), false);
+  assert.equal(`${pinned.detail}\n${unknown.detail}`.includes("\u2014"), false);
+});
+
 test("the committed sample fixture matches the signer", () => {
   const raw = readFileSync(new URL("../fixtures/sample-chain.json", import.meta.url), "utf8");
   const committed = JSON.parse(raw) as unknown;
