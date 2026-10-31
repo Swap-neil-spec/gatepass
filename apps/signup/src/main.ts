@@ -344,7 +344,7 @@ function receiptPanel(): HTMLElement {
     h("p", "mono", ["dr_sample_acat"]),
     h("p", "", ["ACAT-1182 · send_status"]),
     h("p", "", ["Approver J. Rivera, Ops"]),
-    h("p", "aside-note", ["Synthetic sample. Public test key. Nothing here was sent."]),
+    h("p", "aside-note", ["Sample record. Public test key. Nothing here was sent."]),
     h("ul", "ticks", [
       h("li", "", ["Anyone can verify the signature."]),
       h("li", "", ["A changed argument fails the check."]),

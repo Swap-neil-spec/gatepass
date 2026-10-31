@@ -38,7 +38,7 @@ const validRecord = issueDecisionRecord({
 });
 
 const STEPS = [
-  "The agent asks to send a status. Synthetic case ACAT-1182.",
+  "The agent asks to send a status. Sample case ACAT-1182.",
   "A different person approves. The same party would be Rejected.",
   "GatePass issues the signed Decision Record.",
   "The signature matches. The arguments are bound.",
@@ -123,7 +123,7 @@ function copySampleButton(): HTMLButtonElement {
   const button = el("button", { type: "button", class: "btn btn-ghost", id: "copy-sample" });
   button.textContent = "Copy the check link";
   button.addEventListener("click", () => {
-    const line = `Valid Decision Record, synthetic sample. Check the signature: ${VALID_SAMPLE_URL}`;
+    const line = `Valid sample Decision Record. Check the signature: ${VALID_SAMPLE_URL}`;
     const clipboard = navigator.clipboard;
     if (!clipboard || typeof clipboard.writeText !== "function") {
       toast("Could not copy from this browser.");
@@ -183,7 +183,7 @@ function paintRecord(): void {
       h("p", "", [`${check.record.caseRef} · ${check.record.tool}`]),
       h("p", "mono", [`Args ${short(check.record.argsHash)}`]),
       h("p", "", [`Approver ${check.record.approverLabel ?? check.record.approverId ?? "Standing policy"}`]),
-      h("p", "", ["Synthetic sample. Public sample key. Nothing on this page was sent."]),
+      h("p", "", ["Sample record. Public sample key. Nothing on this page was sent."]),
     );
   } else if (word === "Tampered") {
     body.append(h("p", "", ["The signature does not match. Facts withheld."]));
@@ -224,7 +224,7 @@ function loop(): HTMLElement {
     ["02", "Three lines for a CISO, SOC analyst, engineer, or founder. No account."],
     ["03", "A paste still reads in Slack or X."],
     ["04", "The same request-access form. No queue size."],
-    ["05", "A synthetic inbox. Local receipts only."],
+    ["05", "A sample inbox. Local receipts only."],
     ["06", "Missing, Tampered, or Revoked: no heal. Valid: a sample hold. No wire sent."],
   ];
   return h("div", "", [
@@ -301,7 +301,7 @@ function videoBlock(): HTMLElement {
   video.muted = true;
   video.preload = "metadata";
   video.poster = "/sample/poster.jpg";
-  video.setAttribute("aria-label", "Seventeen second synthetic GatePass recording");
+  video.setAttribute("aria-label", "Seventeen second sample GatePass recording");
   const track = el("track", { kind: "captions", srclang: "en", label: "English", src: "/sample/captions.vtt" });
   track.default = true;
   video.append(track);
@@ -311,7 +311,7 @@ function videoBlock(): HTMLElement {
     h("h2", "", ["The desk, not a trailer."]),
     h("div", "video-frame", [video]),
     h("p", "caption", [
-      "Seventeen-second local recording of a synthetic desk. A person approves, then the page shows Valid, Tampered, and Revoked. No wire was sent. The Mars stills are a separate storyboard, not frames from this file.",
+      "Seventeen-second local recording of a sample desk. A person approves, then the page shows Valid, Tampered, and Revoked. No wire was sent. The Mars stills are a separate storyboard, not frames from this file.",
     ]),
     h("div", "stills", MARS_STILLS.map(stillFigure)),
   ]);
@@ -337,7 +337,7 @@ function marsBlock(): HTMLElement {
     h("p", "kicker mars-kicker", ["Mars"]),
     h("h2", "", ["Role-tailored briefs. Heals that wait for Valid."]),
     h("p", "lede", [
-      "Mars detects an unsafe belief, writes three lines for a CISO, SOC analyst, engineer, or founder, and suggests a heal. A high-impact hold runs in the synthetic sample only when a GatePass Decision Record is Valid. Tampered, Revoked, or missing records do not run. No wire is sent.",
+      "Mars detects an unsafe belief, writes three lines for a CISO, SOC analyst, engineer, or founder, and suggests a heal. A high-impact hold runs in the sample only when a GatePass Decision Record is Valid. Tampered, Revoked, or missing records do not run. No wire is sent.",
     ]),
     handoff(),
     h("div", "callout", [
@@ -370,7 +370,7 @@ function copyBriefButton(): HTMLButtonElement {
   button.textContent = "Copy the sample brief";
   button.addEventListener("click", () => {
     const still = MARS_STILLS[0];
-    const text = still ? [still.title, ...still.body, "", "Synthetic sample. No wire was sent."].join("\n\n") : "";
+    const text = still ? [still.title, ...still.body, "", "Sample record. No wire was sent."].join("\n\n") : "";
     const clipboard = navigator.clipboard;
     if (!clipboard || typeof clipboard.writeText !== "function") {
       toast("Could not copy from this browser.");
@@ -398,7 +398,7 @@ function audiences(): HTMLElement {
     h("div", "grid-3", [
       fact("Agent builders", "An MCP gate in this repo binds approval to the exact arguments. There is no LangGraph adapter in this repo."),
       fact("Security", "Revocation stays on the record. This is not a certification and not a conformance claim."),
-      fact("Finance desks", "A portable record of who approved an agent action. The firm stays responsible. The desk in the sample is synthetic."),
+      fact("Finance desks", "A portable record of who approved an agent action. The firm stays responsible. The desk in the sample is not a customer."),
     ]),
   ]);
 }

@@ -133,7 +133,7 @@ export function mountMandate(
   }
 
   function header(graph: MandateGraph): HTMLElement {
-    const badge = graph.synthetic ? h("p", "mandate-badge", ["Synthetic sample"]) : h("p", "");
+    const badge = graph.synthetic ? h("p", "mandate-badge", ["Sample"]) : h("p", "");
     return h("div", "mandate-head", [
       h("p", "kicker", [THEME_NAME[prefs.theme]]),
       h("h2", "", ["Agent, then action, then approval, then the record."], { id: "mandate-title", tabindex: "-1" }),
@@ -334,7 +334,7 @@ export function mountMandate(
 
   function emptyPanel(graph: MandateGraph): HTMLElement {
     const open = el("button", { type: "button", class: "btn btn-primary" });
-    open.textContent = "Open the synthetic sample";
+    open.textContent = "Open the sample";
     open.addEventListener("click", () => {
       if (options.onOpenSample) {
         options.onOpenSample();

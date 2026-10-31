@@ -22,7 +22,7 @@ import { OG_CARDS, verdictSlugFromWord, type OgSlug } from "./og-copy.js";
 import { payloadFromHash, shareUrl } from "./share.js";
 import { signupHref } from "./signup-url.js";
 import { mountMandate, type MandateHandle } from "../../www/src/mandate/mount.js";
-import { emptyGraph, errorGraph, graphFromCheck, graphFromVerification, loadingGraph, wantsGraph } from "../../www/src/mandate/model.js";
+import { emptyGraph, errorGraph, graphFromCheck, graphFromVerification, loadingGraph, publicPolicyName, wantsGraph } from "../../www/src/mandate/model.js";
 
 initTheme();
 
@@ -99,7 +99,7 @@ function topbar(): HTMLElement {
     href: home,
   });
   brand.setAttribute("aria-label", "GatePass home");
-  const right = h("div", "top-actions", [h("span", "synthetic-label", ["Synthetic"])]);
+  const right = h("div", "top-actions", [h("span", "sample-label", ["Sample"])]);
   right.append(themeToggle(), copyLinkButton());
   const share = shareButton();
   if (share) right.append(share);
@@ -170,7 +170,7 @@ function shareLine(url: string): string {
   const word = state.decision ? verdictWord(state.decision) : state.view ? (state.view.tone === "verified" ? "Verified" : "Invalid") : "Record";
   const id = state.decision?.record?.id;
   const synthetic = state.decision?.record?.synthetic === true;
-  return `${word} Decision Record${id ? ` ${id}` : ""}.${synthetic ? " Synthetic sample." : ""} Check the signature: ${url}`;
+  return `${word} Decision Record${id ? ` ${id}` : ""}.${synthetic ? " Sample record." : ""} Check the signature: ${url}`;
 }
 
 function stage(): HTMLElement {
@@ -581,7 +581,7 @@ function decisionCard(check: DecisionCheck): HTMLElement {
     ["Result", record.result === "revoked" ? "Revoked" : humanResult(record.result)],
     ["Requester", record.agentId],
     ["Approver", approver],
-    ["Policy", `${record.policyId} ${record.policyVersion}`],
+    ["Policy", `${publicPolicyName(record.policyId)} ${record.policyVersion}`],
     ["Playbook", publicPlaybook(record.playbookId, record.playbookVersion)],
     ["Revoke", record.revokeStatus === "revoked" ? "Revoked" : "Active"],
     ["Chain", record.prevHash ? "Linked" : "First"],
@@ -771,11 +771,11 @@ function humanResult(value: string): string {
 }
 
 function publicFirm(label: string): string {
-  return label === SAMPLE_FIRM_LABEL ? "Synthetic sample" : label;
+  return label === SAMPLE_FIRM_LABEL ? "Sample" : label;
 }
 
 function publicPlaybook(id: string, version: string): string {
-  return id === "pb_demo_bd_ops" ? `Synthetic sample ${version}` : `${id} ${version}`;
+  return id === "pb_demo_bd_ops" ? `Sample ${version}` : `${id} ${version}`;
 }
 
 function shortHash(value: string): string {

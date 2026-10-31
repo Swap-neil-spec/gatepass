@@ -13,7 +13,7 @@ const copy: Record<Gate, { word: "Rejected" | "Valid" | "Tampered" | "Revoked"; 
   },
   valid: {
     word: "Valid",
-    line: "Hold recorded in the synthetic sample because the Decision Record verified Valid. No wire was sent. Mars consumed the sample record. It did not issue it. GatePass did not sign the brief hash.",
+    line: "Hold recorded in the sample because the Decision Record verified Valid. No wire was sent. Mars consumed the sample record. It did not issue it. GatePass did not sign the brief hash.",
   },
   tampered: {
     word: "Tampered",
@@ -39,17 +39,17 @@ app.append(
         h("p", "kicker", ["Mars"]),
         h("h1", "display", ["Role-tailored briefs. Heals that wait for Valid."]),
         h("p", "lede", [
-          "Mars detects an unsafe belief, writes three lines for a CISO, SOC analyst, engineer, or founder, and suggests a heal. Sharing pastes the brief so it still reads in Slack or X. A high-impact hold, like stopping a wire, runs in the synthetic sample only when a GatePass Decision Record is Valid. Tampered, Revoked, or missing records do not run. No wire is sent.",
+          "Mars detects an unsafe belief, writes three lines for a CISO, SOC analyst, engineer, or founder, and suggests a heal. Sharing pastes the brief so it still reads in Slack or X. A high-impact hold, like stopping a wire, runs in the sample only when a GatePass Decision Record is Valid. Tampered, Revoked, or missing records do not run. No wire is sent.",
         ]),
         h("ul", "plain", [
           h("li", "", ["Detect an unsafe belief; write a CISO, SOC, engineer, or founder brief."]),
-          h("li", "", ["Share the brief. Join the same access list. Open a synthetic console."]),
+          h("li", "", ["Share the brief. Join the same access list. Open a sample console."]),
           h("li", "", ["High-impact heal runs only with a Valid GatePass Decision Record."]),
         ]),
       ]),
       h("section", "section band", [
         h("p", "kicker", ["Storyboard"]),
-        h("h2", "", ["Stills from the synthetic sample."]),
+        h("h2", "", ["Stills from the sample."]),
         h("p", "plain", ["These frames are the Mars walk, not the GatePass recording on the home page."]),
         h("div", "stills", MARS_STILLS.map(stillFigure)),
       ]),
@@ -87,7 +87,7 @@ function copyBriefButton(): HTMLButtonElement {
   button.textContent = "Copy the sample brief";
   button.addEventListener("click", () => {
     const still = MARS_STILLS[0];
-    const text = still ? [still.title, ...still.body, "", "Synthetic sample. No wire was sent."].join("\n\n") : "";
+    const text = still ? [still.title, ...still.body, "", "Sample record. No wire was sent."].join("\n\n") : "";
     const clipboard = navigator.clipboard;
     if (!clipboard || typeof clipboard.writeText !== "function") return;
     void clipboard.writeText(text);
