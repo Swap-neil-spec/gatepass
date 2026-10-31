@@ -25,8 +25,7 @@
   padding: var(--sp-7) 0 var(--sp-8);
 }
 
-.host-banner,
-.demo-banner {
+.host-banner {
   margin: 0 0 var(--sp-4);
   padding: 12px 14px;
   border-radius: var(--r-md);

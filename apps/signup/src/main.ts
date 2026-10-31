@@ -36,7 +36,7 @@ const state: {
   error: string;
   done: boolean;
   saving: boolean;
-  demo: boolean;
+  notKept: boolean;
 } = {
   role: null,
   email: "",
@@ -47,7 +47,7 @@ const state: {
   error: "",
   done: false,
   saving: false,
-  demo: import.meta.env.GATEPASS_WAITLIST_BANNER === "demo",
+  notKept: import.meta.env.GATEPASS_WAITLIST_BANNER === "sample",
 };
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -282,7 +282,7 @@ function success(): HTMLElement {
         h("li", "", ["Choose Revoked. The signature holds. The authority does not."]),
       ]),
       h("p", "", [
-        state.demo
+        state.notKept
           ? "This host does not keep the address after it restarts."
           : "This address is kept for access only. No newsletter. No count is published.",
       ]),
@@ -354,7 +354,7 @@ function receiptPanel(): HTMLElement {
 }
 
 function banner(): HTMLElement {
-  if (!state.demo || state.done) return h("div", "");
+  if (!state.notKept || state.done) return h("div", "");
   return h("p", "host-banner", ["This host does not keep addresses after the server restarts."]);
 }
 
@@ -420,7 +420,7 @@ async function save(email: string): Promise<void> {
       return;
     }
     state.error = "";
-    state.demo = state.demo || payload.retention === "demo";
+    state.notKept = state.notKept || payload.retention === "sample";
     state.done = true;
     render();
   } catch {

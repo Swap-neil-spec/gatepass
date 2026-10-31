@@ -62,7 +62,7 @@ app.append(
     h("section", "section band", [h("div", "wrap", [wedge(), loop()])]),
     h("section", "section", [h("div", "wrap", [gap(), how(), cadence()])]),
     h("section", "section band", [h("div", "wrap", [verifyBlock()])]),
-    h("section", "section", [h("div", "wrap", [videoBlock()])], { id: "demo" }),
+    h("section", "section", [h("div", "wrap", [videoBlock()])], { id: "sample" }),
     h("section", "section band mars-band", [h("div", "wrap", [marsBlock()])], { id: "mars" }),
     h("section", "section", [h("div", "wrap", [audiences(), openKit()])]),
     h("section", "section band", [h("div", "wrap", [pricing()])], { id: "pricing" }),
@@ -183,7 +183,7 @@ function paintRecord(): void {
       h("p", "", [`${check.record.caseRef} · ${check.record.tool}`]),
       h("p", "mono", [`Args ${short(check.record.argsHash)}`]),
       h("p", "", [`Approver ${check.record.approverLabel ?? check.record.approverId ?? "Standing policy"}`]),
-      h("p", "", ["Synthetic sample. Public demo key. Nothing on this page was sent."]),
+      h("p", "", ["Synthetic sample. Public sample key. Nothing on this page was sent."]),
     );
   } else if (word === "Tampered") {
     body.append(h("p", "", ["The signature does not match. Facts withheld."]));
@@ -225,7 +225,7 @@ function loop(): HTMLElement {
     ["03", "A paste still reads in Slack or X."],
     ["04", "The same request-access form. No queue size."],
     ["05", "A synthetic inbox. Local receipts only."],
-    ["06", "Missing, Tampered, or Revoked: no heal. Valid: a demo hold. No wire sent."],
+    ["06", "Missing, Tampered, or Revoked: no heal. Valid: a sample hold. No wire sent."],
   ];
   return h("div", "", [
     h("div", "loop", steps.map(([n, text]) => h("article", "", [h("span", "", [n]), h("p", "", [text])]))),
@@ -300,9 +300,9 @@ function videoBlock(): HTMLElement {
   video.playsInline = true;
   video.muted = true;
   video.preload = "metadata";
-  video.poster = "/demo/poster.jpg";
+  video.poster = "/sample/poster.jpg";
   video.setAttribute("aria-label", "Seventeen second synthetic GatePass recording");
-  const track = el("track", { kind: "captions", srclang: "en", label: "English", src: "/demo/captions.vtt" });
+  const track = el("track", { kind: "captions", srclang: "en", label: "English", src: "/sample/captions.vtt" });
   track.default = true;
   video.append(track);
   void pickClip(video);
@@ -318,12 +318,12 @@ function videoBlock(): HTMLElement {
 }
 
 async function pickClip(video: HTMLVideoElement): Promise<void> {
-  let src = "/demo/gatepass-mars-demo.mp4";
+  let src = "/sample/gatepass-mars-sample.mp4";
   try {
-    const response = await fetch("/demo/demo.mp4", { method: "HEAD" });
-    if (response.ok) src = "/demo/demo.mp4";
+    const response = await fetch("/sample/sample.mp4", { method: "HEAD" });
+    if (response.ok) src = "/sample/sample.mp4";
   } catch {
-    src = "/demo/gatepass-mars-demo.mp4";
+    src = "/sample/gatepass-mars-sample.mp4";
   }
   const source = document.createElement("source");
   source.src = src;
@@ -337,11 +337,11 @@ function marsBlock(): HTMLElement {
     h("p", "kicker mars-kicker", ["Mars"]),
     h("h2", "", ["Role-tailored briefs. Heals that wait for Valid."]),
     h("p", "lede", [
-      "Mars detects an unsafe belief, writes three lines for a CISO, SOC analyst, engineer, or founder, and suggests a heal. A high-impact hold runs in the demo only when a GatePass Decision Record is Valid. Tampered, Revoked, or missing records do not run. No wire is sent.",
+      "Mars detects an unsafe belief, writes three lines for a CISO, SOC analyst, engineer, or founder, and suggests a heal. A high-impact hold runs in the synthetic sample only when a GatePass Decision Record is Valid. Tampered, Revoked, or missing records do not run. No wire is sent.",
     ]),
     handoff(),
     h("div", "callout", [
-      h("p", "", ["No record, no heal. Tampered or Revoked, no heal. Valid, the demo records a hold and says no wire was sent."]),
+      h("p", "", ["No record, no heal. Tampered or Revoked, no heal. Valid, the sample records a hold and says no wire was sent."]),
       h("p", "note", ["GatePass issues the record. Mars consumes it. The Mars product is not linked from this site."]),
     ]),
     h("div", "cta-row", [
@@ -398,7 +398,7 @@ function audiences(): HTMLElement {
     h("div", "grid-3", [
       fact("Agent builders", "An MCP gate in this repo binds approval to the exact arguments. There is no LangGraph adapter in this repo."),
       fact("Security", "Revocation stays on the record. This is not a certification and not a conformance claim."),
-      fact("Finance desks", "A portable record of who approved an agent action. The firm stays responsible. The desk in the demo is synthetic."),
+      fact("Finance desks", "A portable record of who approved an agent action. The firm stays responsible. The desk in the sample is synthetic."),
     ]),
   ]);
 }

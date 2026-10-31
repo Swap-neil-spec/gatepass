@@ -47,10 +47,10 @@ export function siteFooter(): HTMLElement {
   return h("footer", "site-foot", [
     h("p", "", ["usegatepass.com"]),
     h("p", "", [
-      "Demo uses synthetic findings and sample Decision Records. Mars consumes GatePass records; it does not issue them. No production systems are changed in the demo.",
+      "This site uses synthetic findings and sample Decision Records. Mars consumes GatePass records; it does not issue them. No production systems are changed in the sample.",
     ]),
     h("p", "", [
-      "Not a certification. No user count and no waitlist count. Demo signing keys are public fixtures. Presence on the desk is a local browser check, not a passkey product.",
+      "Not a certification. No user count and no waitlist count. Sample signing keys are public fixtures. Presence on the desk is a local browser check, not a passkey product.",
     ]),
     h("p", "foot-links", [
       h("a", "", ["Verify"], { href: "https://verify.usegatepass.com" }),
