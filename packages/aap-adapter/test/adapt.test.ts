@@ -99,7 +99,7 @@ test("the CLI writes a record gatepass verify will accept, and rejects same-part
   }
   assert.equal(recorded, 0);
   const recordedText = written.join("");
-  assert.match(recordedText, /Synthetic sample key/);
+  assert.match(recordedText, /Sample key/);
   assert.equal(/\bdemo\b/i.test(recordedText), false);
   const doc = JSON.parse(readFileSync(out, "utf8")) as { kind: string };
   assert.equal(doc.kind, "gatepass.decision");
