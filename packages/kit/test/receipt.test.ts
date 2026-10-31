@@ -139,13 +139,13 @@ test("revocation is itself receipted", () => {
   assert.equal(JSON.stringify(receipt).includes("cust_synthetic"), false);
 });
 
-test("signer copy names a synthetic sample key", () => {
+test("signer copy names a pinned sample key", () => {
   const sample = buildSampleChain(loadPolicy());
   const pinned = verifyPayload(sample);
   assert.equal(pinned.tone, "verified");
   assert.equal(
     pinned.detail,
-    "Signature matches. The signer is the pinned synthetic sample key. This is not a live firm.",
+    "Signature matches. The signer is the pinned sample key. This is not a live firm.",
   );
   const parsed = parsePolicy(loadPolicy());
   const permit = drafterPermit(parsed);
@@ -163,7 +163,7 @@ test("signer copy names a synthetic sample key", () => {
   });
   const unknown = verifyPayload(other);
   assert.equal(unknown.tone, "unknown_issuer");
-  assert.equal(unknown.detail, "The signer is not the pinned synthetic sample key. Treat the issuer as unknown.");
+  assert.equal(unknown.detail, "The signer is not the pinned sample key. Treat the issuer as unknown.");
   assert.equal(/\bdemo\b/i.test(`${pinned.detail}\n${unknown.detail}`), false);
   assert.equal(`${pinned.detail}\n${unknown.detail}`.includes("\u2014"), false);
 });

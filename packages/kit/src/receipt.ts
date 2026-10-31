@@ -212,7 +212,7 @@ export function verifyPayload(input: unknown): VerificationView {
     return {
       tone: "unknown_issuer",
       title: "Signature valid",
-      detail: "The signer is not the pinned synthetic sample key. Treat the issuer as unknown.",
+      detail: "The signer is not the pinned sample key. Treat the issuer as unknown.",
       errors: [],
       chain: chainState,
       receipts: checked,
@@ -223,7 +223,7 @@ export function verifyPayload(input: unknown): VerificationView {
     tone: "verified",
     title: "Verified",
     detail: synthetic
-      ? "Signature matches. The signer is the pinned synthetic sample key. This is not a live firm."
+      ? "Signature matches. The signer is the pinned sample key. This is not a live firm."
       : "Signature matches the public sample key. A sample key cannot make this a live firm record.",
     errors: [],
     chain: chainState,
