@@ -8,7 +8,7 @@
 
 [build.environment]
   NODE_VERSION = "20"
-  GATEPASS_WAITLIST_BANNER = "demo"
+  GATEPASS_WAITLIST_BANNER = "sample"
 
 [functions]
   directory = "../signup/netlify/functions"

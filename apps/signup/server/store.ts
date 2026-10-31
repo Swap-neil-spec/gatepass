@@ -51,7 +51,7 @@ export function allowRequest(
 
 const memory = new Set<string>();
 
-export type Retention = "kept" | "demo";
+export type Retention = "kept" | "sample";
 
 function present(value: string | undefined): boolean {
   return typeof value === "string" && value.trim() !== "";
@@ -94,7 +94,7 @@ export async function remember(input: {
   blobs?: WaitlistBlobStore;
 }): Promise<{ status: "added" | "duplicate" | "invalid" | "unconfigured"; retention: Retention }> {
   const mode = retentionMode(input.env);
-  if (mode === "unconfigured") return { status: "unconfigured", retention: "demo" };
+  if (mode === "unconfigured") return { status: "unconfigured", retention: "sample" };
   const fields = {
     role: input.role,
     company: input.company,
@@ -114,7 +114,7 @@ export async function remember(input: {
   if (mode === "demo") {
     const bucket = input.memoryStore ?? memory;
     const status = rememberMemory(bucket, input.email, fields);
-    return { status, retention: "demo" };
+    return { status, retention: "sample" };
   }
   return { status: addSignup(input.file, input.email, input.role, input.at, fields), retention: "kept" };
 }

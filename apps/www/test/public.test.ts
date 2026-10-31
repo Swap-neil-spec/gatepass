@@ -10,12 +10,13 @@ function read(path: string): string {
   return readFileSync(new URL(path, root), "utf8");
 }
 
-test("the apex site publishes dist, the waitlist function, and the demo clip", () => {
+test("the apex site publishes dist, the waitlist function, and the sample clip", () => {
   const toml = read("netlify.toml");
   assert.match(toml, /publish = "dist"/);
   assert.match(toml, /npm run build -w @gatepass\/www/);
   assert.match(toml, /\/api\/waitlist/);
-  assert.match(toml, /GATEPASS_WAITLIST_BANNER = "demo"/);
+  assert.match(toml, /GATEPASS_WAITLIST_BANNER = "sample"/);
+  assert.equal(/\bdemo\b/i.test(toml), false);
   assert.match(toml, /signup\/netlify\/functions/);
   const landing = read("src/landing.ts");
   assert.match(landing, /Every agent action, with a verifiable receipt/);
@@ -24,8 +25,9 @@ test("the apex site publishes dist, the waitlist function, and the demo clip", (
   assert.match(landing, /GOLDEN_VERIFY_URL/);
   assert.match(landing, /https:\/\/signup\.usegatepass\.com/);
   assert.match(landing, /Tamper it/);
-  assert.match(landing, /gatepass-mars-demo\.mp4/);
-  assert.match(landing, /demo\.mp4/);
+  assert.match(landing, /gatepass-mars-sample\.mp4/);
+  assert.match(landing, /\/sample\/sample\.mp4/);
+  assert.equal(/\bdemo\b/i.test(landing), false);
   assert.match(landing, /prefers-reduced-motion/);
   assert.equal(landing.includes("passkey_stub"), false);
   assert.equal(GOLDEN_VERIFY_URL, goldenVerifyUrl());
@@ -36,12 +38,13 @@ test("public copy stays inside the honest claim list", () => {
   const blob = [
     "src/landing.ts",
     "src/mars.ts",
+    "src/stills.ts",
     "src/trust.ts",
     "src/chrome.ts",
     "index.html",
     "mars/index.html",
     "trust/index.html",
-    "public/demo/captions.vtt",
+    "public/sample/captions.vtt",
     "../verify/src/main.ts",
     "../signup/src/main.ts",
     "../signup/src/pricing.ts",
@@ -71,6 +74,8 @@ test("public copy stays inside the honest claim list", () => {
   ]) {
     assert.equal(blob.includes(banned), false, banned);
   }
+  assert.equal(/\bdemo\b/.test(blob), false);
+  assert.equal(/\bdemo\b/i.test(read("../../docs/SPEC.md")), false);
   assert.equal(/\barr\b/.test(blob), false);
   assert.equal(blob.includes("mars.usegatepass.com"), false);
   assert.match(blob, /no wire/);

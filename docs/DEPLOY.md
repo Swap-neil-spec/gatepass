@@ -38,7 +38,7 @@ Set these in the Netlify UI for the signup site (Site configuration → Environm
 | `WAITLIST_STORE` | `blob` | Production. Required in the UI so the function keeps addresses. |
 | `GATEPASS_VERIFY_URL` | `https://verify.usegatepass.com` | Production. Vite also inlines the toml value at build time. The page uses this host when the signup host is not localhost. |
 | `GATEPASS_TIER_URL` | leave unset | The page tells people to run `npm run tier` |
-| `GATEPASS_WAITLIST_BANNER` | leave unset | `demo` means the page says the address is not kept. Do not set that on production. |
+| `GATEPASS_WAITLIST_BANNER` | leave unset | `sample` means the page says the address is not kept. Do not set that on a host that keeps addresses. |
 | `DATABASE_URL` | a pooled connection string | Only if `WAITLIST_STORE=neon`. Not in git. |
 
 `NETLIFY=true` is not set inside Netlify Functions. Do not rely on it being present. `apps/signup/netlify/functions/waitlist.ts` calls `connectLambda(event)` from `@netlify/blobs` before it reads the store, and it sets `NETLIFY=true` when `SITE_ID` or `AWS_LAMBDA_FUNCTION_NAME` is present. Without that, `WAITLIST_STORE=blob` returns 503, "Blob storage only runs on Netlify", even on the real function. The platform sets `SITE_ID` or `AWS_LAMBDA_FUNCTION_NAME`. It does not set `NETLIFY`.
@@ -52,7 +52,7 @@ How the function keeps an address:
 | `file` | `WAITLIST_FILE` to a writable path | Appends one JSON line per new address. A repeat is not stored twice. |
 | `neon` | `DATABASE_URL` | Writes the `gatepass_waitlist` table. |
 | `blob` | `SITE_ID` or `AWS_LAMBDA_FUNCTION_NAME` (the platform sets one of these) | Writes the site blob store `gatepass-waitlist`. The function sets `NETLIFY=true` from those signals and calls `connectLambda(event)`. Off that runtime this returns 503 and does not claim the address was kept. |
-| `demo` | nothing | Process memory for that invocation. The response says demo. Not the production list. |
+| `demo` | nothing | Process memory for that invocation. The response retention is `sample`. Not the production list. |
 | unset | a Netlify runtime signal, as above | Same as `blob`. Production does not fall back to process memory. |
 | unset | nothing | On a laptop, `npm run signup` appends `apps/signup/data/waitlist.jsonl`, which git ignores. |
 
@@ -73,6 +73,6 @@ Signup is http://127.0.0.1:4175. Verify is http://127.0.0.1:4173. The apex page 
 
 `apps/www` is the page for `usegatepass.com`. Site id prefix `fb244c21`. Base directory `apps/www`, publish `dist`, Node 20. The build command is in `apps/www/netlify.toml`. This file does not create the site and does not call Netlify.
 
-`apps/www/netlify.toml` sets `GATEPASS_WAITLIST_BANNER=demo` for that build. The signup host `signup.usegatepass.com` is separate. Leave `WAITLIST_STORE=blob` on the signup site, as above. Do not set the demo banner on the signup host if addresses should be kept.
+`apps/www/netlify.toml` sets `GATEPASS_WAITLIST_BANNER=sample` for that build. The page says the address is not kept. The signup host `signup.usegatepass.com` is separate. Leave `WAITLIST_STORE=blob` on the signup site, as above. Do not set that banner on the signup host if addresses should be kept.
 
 Hero and closing "See a real record" use the pinned Valid sample in `apps/verify/src/golden-url.ts`. That string is the same link this file prints above.

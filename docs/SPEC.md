@@ -25,7 +25,7 @@ The requester is `agentId`. The approver is `approverId`. There is no second req
 | `presence` | yes | `software`, `passkey_stub`, `webauthn_local`, or `unspecified`. `webauthn_local` means a browser ceremony on localhost returned a credential. It is not a passkey product. `passkey_stub` is a checkbox and is not the default. |
 | `modelVersion` | yes, nullable | Model version, or null when it was not recorded. |
 | `promptHash`, `outputHash` | yes, nullable | SHA-256 of a prompt or an output, or null. The words are not stored. |
-| `synthetic` | yes | True when the public demo key signed it. A demo key is not a live firm. |
+| `synthetic` | yes | True when the public sample key signed it. A sample key is not a live firm. |
 
 `modelVersion`, `promptHash`, and `outputHash` are designed to support recordkeeping. Null means the value was not on the record. This spec does not say any retention rule is met.
 

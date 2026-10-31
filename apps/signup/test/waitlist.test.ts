@@ -75,7 +75,7 @@ test("a laptop keeps the file, and production Netlify uses the blob store", asyn
     hits: new Map(),
   });
   assert.equal(demo.status, 200);
-  assert.equal(demo.body.retention, "demo");
+  assert.equal(demo.body.retention, "sample");
 
   const missing = await handleWaitlist({
     method: "POST",
