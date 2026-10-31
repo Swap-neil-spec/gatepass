@@ -85,7 +85,22 @@ test("the CLI writes a record gatepass verify will accept, and rejects same-part
   writeFileSync(requestPath, JSON.stringify(request));
   writeFileSync(mandatePath, JSON.stringify(mandate));
   writeFileSync(samePath, JSON.stringify(sameParty));
-  assert.equal(run(["record", requestPath, "--mandate", mandatePath, "--out", out]), 0);
+  const written: string[] = [];
+  const recordWrite = process.stdout.write.bind(process.stdout);
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    written.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
+  let recorded = 1;
+  try {
+    recorded = run(["record", requestPath, "--mandate", mandatePath, "--out", out]);
+  } finally {
+    process.stdout.write = recordWrite;
+  }
+  assert.equal(recorded, 0);
+  const recordedText = written.join("");
+  assert.match(recordedText, /Synthetic sample key/);
+  assert.equal(/\bdemo\b/i.test(recordedText), false);
   const doc = JSON.parse(readFileSync(out, "utf8")) as { kind: string };
   assert.equal(doc.kind, "gatepass.decision");
   assert.equal(verifyDecisionRecord(doc).ok, true);

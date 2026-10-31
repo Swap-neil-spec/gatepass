@@ -10,6 +10,27 @@ import { run } from "../src/main.js";
 const require = createRequire(import.meta.url);
 const policy = require("@gatepass/kit/policy/tier.json") as unknown;
 
+test("verify names a synthetic sample key", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gatepass-sample-key-"));
+  const file = join(dir, "decision.json");
+  assert.equal(await run(["sample", "--out", file]), 0);
+  const lines: string[] = [];
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    lines.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    assert.equal(await run(["verify", file]), 0);
+  } finally {
+    process.stdout.write = write;
+  }
+  const text = lines.join("");
+  assert.match(text, /Synthetic sample key/);
+  assert.equal(/\bdemo\b/i.test(text), false);
+  assert.equal(text.includes("\u2014"), false);
+});
+
 test("sample writes a record the verify command accepts", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gatepass-"));
   const file = join(dir, "decision.json");

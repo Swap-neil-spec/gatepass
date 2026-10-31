@@ -48,7 +48,7 @@ export function run(argv: string[]): number {
     return 1;
   }
   process.stdout.write(
-    `Verified. ${record.id}. Case ${record.caseRef}. Tool ${record.tool}. Requester ${record.agentId}. Approver ${record.approverId}. Synthetic demo key.\n`,
+    `Verified. ${record.id}. Case ${record.caseRef}. Tool ${record.tool}. Requester ${record.agentId}. Approver ${record.approverId}. Synthetic sample key.\n`,
   );
   return 0;
 }

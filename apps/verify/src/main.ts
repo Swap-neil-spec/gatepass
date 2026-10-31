@@ -582,7 +582,7 @@ function decisionCard(check: DecisionCheck): HTMLElement {
     ["Requester", record.agentId],
     ["Approver", approver],
     ["Policy", `${record.policyId} ${record.policyVersion}`],
-    ["Playbook", `${record.playbookId} ${record.playbookVersion}`],
+    ["Playbook", publicPlaybook(record.playbookId, record.playbookVersion)],
     ["Revoke", record.revokeStatus === "revoked" ? "Revoked" : "Active"],
     ["Chain", record.prevHash ? "Linked" : "First"],
     ...recordkeepingRows(record),
@@ -772,6 +772,10 @@ function humanResult(value: string): string {
 
 function publicFirm(label: string): string {
   return label === SAMPLE_FIRM_LABEL ? "Synthetic sample" : label;
+}
+
+function publicPlaybook(id: string, version: string): string {
+  return id === "pb_demo_bd_ops" ? `Synthetic sample ${version}` : `${id} ${version}`;
 }
 
 function shortHash(value: string): string {

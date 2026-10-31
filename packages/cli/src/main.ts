@@ -127,7 +127,7 @@ function reportDoc(ok: boolean, errors: string[], record: DecisionRecordDoc | nu
   }
   const chain = record.prevHash ? "linked" : "first";
   process.stdout.write(
-    `Verified. ${record.id}. Case ${record.caseRef}. Tool ${record.tool}. Result ${record.result}. Approver ${record.approverLabel ?? "standing policy"}. Policy ${record.policyId} ${record.policyVersion}. Playbook ${record.playbookId} ${record.playbookVersion}. Revoke status ${record.revokeStatus}. Chain ${chain}. Synthetic demo key.\n`,
+    `Verified. ${record.id}. Case ${record.caseRef}. Tool ${record.tool}. Result ${record.result}. Approver ${record.approverLabel ?? "standing policy"}. Policy ${record.policyId} ${record.policyVersion}. Playbook ${record.playbookId} ${record.playbookVersion}. Revoke status ${record.revokeStatus}. Chain ${chain}. Synthetic sample key.\n`,
   );
   return 0;
 }
