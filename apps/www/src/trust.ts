@@ -12,7 +12,7 @@ app.append(
       h("h1", "display", ["What this site is, and is not."]),
       h("div", "grid-2", [
         fact(
-          "Synthetic sample",
+          "Sample Decision Records",
           "Sample Decision Records use a public sample key. The desk in the sample is not a customer. Nothing on this site sends a wire or changes a production tool.",
         ),
         fact(
@@ -29,7 +29,7 @@ app.append(
         ),
         fact(
           "Mars",
-          "Mars consumes a sample Decision Record. It does not issue one. A heal runs in the synthetic sample only when the record is Valid. The Mars product is not linked from this site.",
+          "Mars consumes a sample Decision Record. It does not issue one. A heal runs in the sample only when the record is Valid. The Mars product is not linked from this site.",
         ),
         fact(
           "No logos yet",

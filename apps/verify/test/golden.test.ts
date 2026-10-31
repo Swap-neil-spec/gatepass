@@ -50,7 +50,7 @@ test("revoked keeps the signature and drops the authority", () => {
 test("the check page labels the sample playbook without saying demo", () => {
   const source = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
   assert.match(source, /publicPlaybook\(record\.playbookId, record\.playbookVersion\)/);
-  assert.match(source, /id === "pb_demo_bd_ops" \? `Synthetic sample \$\{version\}`/);
+  assert.match(source, /id === "pb_demo_bd_ops" \? `Sample \$\{version\}`/);
   const shown = source.slice(source.indexOf("function decisionCard"), source.indexOf("function receiptCard"));
   assert.equal(/\bdemo\b/i.test(shown), false);
   assert.equal(shown.includes("\u2014"), false);

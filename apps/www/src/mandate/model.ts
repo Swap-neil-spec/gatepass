@@ -29,6 +29,12 @@ export type GraphState = "ready" | "empty" | "loading" | "error" | "partial";
 
 export const STORAGE_KEY = "gatepass.mandateTheme";
 
+const SAMPLE_POLICY_ID = "tier-synthetic-v1";
+
+export function publicPolicyName(id: string): string {
+  return id === SAMPLE_POLICY_ID ? "Sample policy" : id;
+}
+
 export const THEME_NAME: Record<ThemeId, string> = {
   letter: "Sealed Letter",
   rail: "Circuit Rail",
@@ -452,13 +458,13 @@ export function chainFromRecord(
       id: policyId,
       kind: "policy",
       title: "Policy",
-      subtitle: record.policyId,
+      subtitle: publicPolicyName(record.policyId),
       tone: denied ? "risk" : "proof",
       lane: "above",
       order: base,
       anchor: actionId,
       fields: [
-        { label: "Policy", value: `${record.policyId} ${record.policyVersion}`, mono: true },
+        { label: "Policy", value: `${publicPolicyName(record.policyId)} ${record.policyVersion}`, mono: true },
         { label: "Playbook version", value: record.playbookVersion, mono: true },
       ],
       search: `policy ${record.policyId} ${record.policyVersion}`,
@@ -560,7 +566,7 @@ export function chainFromRecord(
       { label: "Status", value: status },
       { label: "Record", value: record.id, mono: true },
       { label: "Result", value: humanResult(record.result) },
-      { label: "Policy", value: `${record.policyId} ${record.policyVersion}`, mono: true },
+      { label: "Policy", value: `${publicPolicyName(record.policyId)} ${record.policyVersion}`, mono: true },
       { label: "Presence", value: presence },
       { label: "Receipt", value: record.receiptId, mono: true },
       { label: "Args hash", value: record.argsHash, mono: true },

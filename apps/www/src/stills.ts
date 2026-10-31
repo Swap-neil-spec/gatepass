@@ -22,12 +22,12 @@ export const MARS_STILLS: Still[] = [
   },
   {
     src: "/mars/console-to-brief.png",
-    alt: "Synthetic Mars console card linking to the matching role brief",
-    caption: "The console is a synthetic inbox. Suggestions, not live sensors.",
+    alt: "Sample Mars console card linking to the matching role brief",
+    caption: "The console is a sample inbox. Suggestions, not live sensors.",
     title: "A voice is standing in for a payment authority.",
     body: [
       "Suggested heal: hold wires.create. This stays a suggestion until a Valid Decision Record is attached.",
-      "The sample inbox is synthetic. Nothing here is a live sensor.",
+      "The inbox is a sample. Nothing here is a live sensor.",
     ],
   },
   {
@@ -43,7 +43,7 @@ export const MARS_STILLS: Still[] = [
     caption: "With Valid, the sample holds the wire. Nothing is sent.",
     title: "Valid record",
     body: [
-      "Hold recorded in the synthetic sample because the Decision Record verified Valid. No wire was sent.",
+      "Hold recorded in the sample because the Decision Record verified Valid. No wire was sent.",
       "Mars consumed the sample record. It did not issue it. GatePass did not sign the brief hash.",
     ],
   },
@@ -51,7 +51,7 @@ export const MARS_STILLS: Still[] = [
 
 export function stillFigure(still: Still): HTMLElement {
   const fallback = h("div", "still-copy", [
-    h("p", "kicker", ["Synthetic sample"]),
+    h("p", "kicker", ["Sample"]),
     h("h3", "", [still.title]),
     ...still.body.map((line) => h("p", "", [line])),
   ]);
