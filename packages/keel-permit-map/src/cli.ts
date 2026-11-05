@@ -1,0 +1,74 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { closureForPermit, decisionToPermit } from "./map.js";
+
+export function run(argv: string[]): number {
+  const [command, ...rest] = argv;
+  if (command !== "map") {
+    usage();
+    return 2;
+  }
+  const parsed = flags(rest);
+  const recordPath = parsed.positionals[0];
+  const out = parsed.flags.get("--out");
+  if (!recordPath || !out || parsed.positionals.length !== 1) {
+    usage();
+    return 2;
+  }
+  let permit;
+  try {
+    permit = decisionToPermit(readJson(recordPath));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "permit_invalid";
+    process.stderr.write(`${message}\n`);
+    return 1;
+  }
+  writeFileSync(out, `${JSON.stringify(permit, null, 2)}\n`);
+  const closurePath = parsed.flags.get("--closure");
+  if (closurePath) {
+    try {
+      const closure = closureForPermit(permit);
+      writeFileSync(closurePath, `${JSON.stringify(closure, null, 2)}\n`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "closure_not_applicable";
+      process.stderr.write(`${message}\n`);
+      return 1;
+    }
+  }
+  process.stdout.write(
+    `Experimental. draft-munoz-scitt-permit-profile-00. Not an RFC. decision ${permit.decision}.\n`,
+  );
+  return 0;
+}
+
+function readJson(path: string): unknown {
+  return JSON.parse(readFileSync(path, "utf8")) as unknown;
+}
+
+function flags(argv: string[]): { positionals: string[]; flags: Map<string, string> } {
+  const positionals: string[] = [];
+  const named = new Map<string, string>();
+  for (let i = 0; i < argv.length; i += 1) {
+    const item = argv[i] ?? "";
+    if (!item.startsWith("--")) {
+      positionals.push(item);
+      continue;
+    }
+    const value = argv[i + 1];
+    if (!value || value.startsWith("--")) {
+      positionals.push(item);
+      continue;
+    }
+    named.set(item, value);
+    i += 1;
+  }
+  return { positionals, flags: named };
+}
+
+function usage(): void {
+  process.stderr.write("Usage: gatepass-keel map <decision.json> --out <permit.json> [--closure <closure.json>]\n");
+}
+
+const entry = process.argv[1] ?? "";
+if (entry.endsWith("cli.ts") || entry.endsWith("cli.js")) {
+  process.exit(run(process.argv.slice(2)));
+}

@@ -2,7 +2,7 @@
 
 ## Say this
 
-GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. High-risk calls on the local desk need a WebAuthn ceremony on localhost (`webauthn_local`). That shows a person was present. It is not a passkey product and not HAPS. The checkbox stub is off unless the URL asks for it. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
+GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. High-risk calls on the local desk need a WebAuthn ceremony on localhost (`webauthn_local`). That shows a person was present. It is not a passkey product and not HAPS. The checkbox stub is off unless the URL asks for it. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
 
 Those are the same words as [INVESTOR.md](../INVESTOR.md). Do not add a hosted URL, a customer, or a certification.
 
@@ -65,6 +65,16 @@ npm run gatepass -- verify /tmp/gatepass-aap.json
 ```
 
 The line starts with `Verified`. The same-party mandate exits 1 and prints `same_party`. The note is [packages/aap-adapter/README.md](../packages/aap-adapter/README.md).
+
+Two experimental maps read a verified Decision Record. They do not call Keel or Aqta. They are not an RFC and not a certification. The note is [BOUNDARY_MAPS.md](BOUNDARY_MAPS.md).
+
+```bash
+npm run gatepass -- sample --out /tmp/gatepass-decision.json
+npm run keel -- map /tmp/gatepass-decision.json --out /tmp/permit.json --closure /tmp/closure.json
+npm run aqta -- map /tmp/gatepass-decision.json --out /tmp/action.json
+```
+
+The Keel line says `Not an RFC`. The Aqta line says `Sample key. Not Aqta.`
 
 ## Recording
 

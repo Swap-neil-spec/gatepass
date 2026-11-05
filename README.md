@@ -1,6 +1,6 @@
 # GatePass
 
-GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. High-risk calls on the local desk need a WebAuthn ceremony on localhost (`webauthn_local`). That shows a person was present. It is not a passkey product and not HAPS. The checkbox stub is off unless the URL asks for it. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
+GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. High-risk calls on the local desk need a WebAuthn ceremony on localhost (`webauthn_local`). That shows a person was present. It is not a passkey product and not HAPS. The checkbox stub is off unless the URL asks for it. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
 
 Those are the same words as [INVESTOR.md](INVESTOR.md). Do not add a hosted URL, a customer, or a certification.
 
@@ -8,7 +8,7 @@ Local proof for 2 November: [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md). The ch
 
 Permit what an agent may do. Approve the exact action. Issue a signed receipt a counterparty can check without trusting the vendor. Revoke the authority in one act.
 
-HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. The repo copy is an experimental v0.4 fixture, not conformance. See [docs/HAPS.md](docs/HAPS.md) and [docs/DEMO_60S.md](docs/DEMO_60S.md). Sources: [HAPS](https://github.com/iProov/HAPS), [withHuman](https://withhuman.ai/blog/introducing-withhuman).
+HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. The HAPS copy is an experimental v0.4 fixture, not conformance. The Keel and Aqta packages are experimental maps, not an RFC and not a certification. See [docs/HAPS.md](docs/HAPS.md), [docs/BOUNDARY_MAPS.md](docs/BOUNDARY_MAPS.md), and [docs/DEMO_60S.md](docs/DEMO_60S.md). Sources: [HAPS](https://github.com/iProov/HAPS), [withHuman](https://withhuman.ai/blog/introducing-withhuman), [draft-munoz-scitt-permit-profile-00](https://datatracker.ietf.org/doc/html/draft-munoz-scitt-permit-profile-00), [ACTION-v1](https://github.com/Aqta-ai/attestation-spec/blob/main/spec/ACTION-v1.md).
 
 I am Swapnil (Neil) Gaikwad. Two wedges hit the same wall. Tier is the lead: ACAT status and account-opening exceptions for small broker-dealers and RIAs. Keystone is the same flow on contractor cash, and it is not in this repo. GatePass is the layer under both.
 
@@ -74,6 +74,8 @@ Until that exists, the pages to show are still local: signup on port 4175, verif
 | [packages/kit](packages/kit/README.md) | Permit, approve, receipt, revoke, tool gateway |
 | [packages/mcp-gatepass](packages/mcp-gatepass/README.md) | MCP proxy for two synthetic tools |
 | [packages/cli](packages/cli/README.md) | `gatepass verify` with no account |
+| [packages/keel-permit-map](packages/keel-permit-map/README.md) | Experimental Keel Permit-shaped map. Not an RFC |
+| [packages/aqta-action](packages/aqta-action/README.md) | Experimental ACTION-v1-shaped map. Sample key |
 | [apps/verify](apps/verify) | Check a receipt, no account, port 4173 |
 | [apps/tier-demo](apps/tier-demo) | Synthetic approval queue, port 4174 |
 
@@ -94,6 +96,7 @@ The name GatePass is also used by visitor products. I have not claimed a tradema
 - [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
 - [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md)
 - [docs/HAPS.md](docs/HAPS.md)
+- [docs/BOUNDARY_MAPS.md](docs/BOUNDARY_MAPS.md)
 - [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md)
 - [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md)
 - [docs/DEMO_60S.md](docs/DEMO_60S.md)

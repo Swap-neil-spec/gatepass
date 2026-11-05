@@ -1,0 +1,20 @@
+{
+  "name": "@gatepass/aqta-action",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Experimental map from a GatePass Decision Record to an ACTION-v1-shaped record. Not an Aqta partnership.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "aqta": "node --import tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@gatepass/kit": "*"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}

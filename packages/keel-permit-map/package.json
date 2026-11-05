@@ -1,0 +1,20 @@
+{
+  "name": "@gatepass/keel-permit-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Experimental map between a GatePass Decision Record and Keel Permit-shaped JSON. Not an RFC and not a certification.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "keel": "node --import tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@gatepass/kit": "*"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}
