@@ -22,6 +22,7 @@
     "eval": "npm run eval -w @gatepass/tier-demo",
     "mcp": "node --import tsx packages/mcp-gatepass/src/server.ts",
     "mcp-proxy": "node --import tsx packages/mcp-proxy/src/cli.ts",
+    "quickstart": "npm run mcp-proxy -- quickstart",
     "gatepass": "node --import tsx packages/cli/src/main.ts",
     "verifier": "node --import tsx packages/verifier/src/cli.ts",
     "aap": "node --import tsx packages/aap-adapter/src/cli.ts",

@@ -5,6 +5,7 @@ import { DEFAULT_RISKY_TOOLS, PACKAGE_NAME } from "./names.js";
 import { handleClientMessage, spawnMcpProcess } from "./proxy.js";
 import { configText } from "./snippet.js";
 import { toolNameOk } from "./policy.js";
+import { quickstartText } from "./quickstart.js";
 
 export async function runCli(argv: string[]): Promise<number> {
   const parsed = parseLaunch(argv);
@@ -18,6 +19,11 @@ export async function runCli(argv: string[]): Promise<number> {
   }
   if (parsed.mode === "hold") {
     return holdFile(parsed.file);
+  }
+  if (parsed.mode === "quickstart") {
+    const run = quickstartText();
+    process.stdout.write(run.text);
+    return run.ok ? 0 : 1;
   }
   const upstream = spawnMcpProcess(parsed.command, parsed.args);
   const gate = createProxyGate({ riskyTools: parsed.risky });
@@ -78,6 +84,7 @@ function holdFile(file: string): number {
 function usage(): string {
   return [
     "Usage:",
+    "  gatepass-mcp quickstart",
     "  gatepass-mcp config",
     "  gatepass-mcp hold <record.json>",
     "  gatepass-mcp [--risky tool_a,tool_b] -- <command> [args...]",
@@ -92,11 +99,13 @@ type Launch =
   | { mode: "help"; ok: boolean }
   | { mode: "config" }
   | { mode: "hold"; file: string }
+  | { mode: "quickstart" }
   | { mode: "proxy"; command: string; args: string[]; risky: string[] };
 
 export function parseLaunch(argv: string[]): Launch {
   if (argv.length === 0 || argv[0] === "--help" || argv[0] === "-h") return { mode: "help", ok: argv.length > 0 };
   if (argv[0] === "config") return argv.length === 1 ? { mode: "config" } : { mode: "help", ok: false };
+  if (argv[0] === "quickstart") return argv.length === 1 ? { mode: "quickstart" } : { mode: "help", ok: false };
   if (argv[0] === "hold") return argv.length === 2 && argv[1] ? { mode: "hold", file: argv[1] } : { mode: "help", ok: false };
   const split = argv.indexOf("--");
   if (split === -1) return { mode: "help", ok: false };

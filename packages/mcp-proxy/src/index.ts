@@ -14,3 +14,4 @@ export { handleClientMessage, spawnMcpProcess, type McpTransport } from "./proxy
 export { runSampleTool, sampleDispatch } from "./sample-server.js";
 export { claudeCodeConfig, claudeDesktopConfig, configText, cursorConfig, vsCodeConfig } from "./snippet.js";
 export { parseLaunch, runCli } from "./cli.js";
+export { quickstartText } from "./quickstart.js";

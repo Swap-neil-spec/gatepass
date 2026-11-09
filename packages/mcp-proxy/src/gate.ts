@@ -238,7 +238,7 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
       policyId: POLICY_ID,
       policyVersion: input.now.slice(0, 10),
       prevHash: head,
-      presence: approval ? "software" : "unspecified",
+      presence: result === "would_have_sent" ? "software" : "unspecified",
       auditorPrivateKey: demoPrivateKey("auditor"),
     });
     head = record.payloadHash;
