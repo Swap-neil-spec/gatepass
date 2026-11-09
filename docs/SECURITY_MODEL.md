@@ -47,4 +47,4 @@ The access form accepts POST only.
 
 Dependencies are locked in `package-lock.json`. `gatepass-mcp` runtime dependencies are the two pinned `@noble` packages. The kit is bundled into that package so a fresh install does not fetch the private workspace. `files` allows `bin`, `dist`, and `README.md`. `private` stays true. `publishConfig` asks for restricted access and provenance, and this tree does not publish.
 
-Dependabot and CodeQL workflows are in `.github`.
+Dependabot and CodeQL workflows are in `.github`. CodeQL runs on each push. GitHub code scanning is not enabled here, so the SARIF file is checked in the job and is not uploaded.

@@ -65,6 +65,8 @@ Unverified: the public verify host after a deploy.
 | Package stays private | Pass | Packed `package.json` has `"name": "gatepass-mcp"` and `"private": true`. |
 | `npm test` | Pass | `npm test` then `npm run dogfood` after the verify button rename. `smoke ok 2026-11-09T22:54:34.370Z`. |
 | `npm audit --audit-level=moderate` | Pass | `npm install` reported `found 0 vulnerabilities`. |
+| GitHub `test` and `fresh-install` | Pass | Run `42716688346` on commit `b15c1fe`. Node 20, Node 22, and `npm test` passed. |
+| GitHub CodeQL upload | Not available | Code scanning is not enabled on this private repository. The workflow now runs the queries and fails if the SARIF file contains a result. It does not upload. |
 | App typecheck and production build | Pass | `npm run build -w @gatepass/www`, `@gatepass/verify`, and `@gatepass/signup` exited 0. |
 | One primary action, copyable install line, empty verify state | Pass | Browser check on local www, verify, and signup. Desktop and a 390px wide viewport. The only primary button on the home page was "Copy install line". |
 | Held Sample link says Revoked and Sample | Pass | Local verify with the `#gp=` fragment from a first run. |
