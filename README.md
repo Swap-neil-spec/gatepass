@@ -6,7 +6,7 @@ The gate is the way in. The record is the thing you can share. A counterparty, a
 
 ## Install
 
-This package is not on npm. The name `@gatepass/mcp-proxy` is a placeholder until Neil approves a public name. Do not publish it.
+This package is not on npm. The name is `gatepass-mcp`. The package is private. Do not publish it.
 
 From this repo:
 
@@ -15,22 +15,22 @@ npm install
 npm run mcp-proxy -- -- node your-mcp-server.js
 ```
 
-The install line, after a name is approved and the package is published:
+The install line:
 
 ```bash
-npx @gatepass/mcp-proxy -- node your-mcp-server.js
+npx gatepass-mcp -- node your-mcp-server.js
 ```
 
-That command does not resolve today. Replace `node` and `your-mcp-server.js` with the MCP server you already run.
+That command does not resolve while the package stays private. Replace `node` and `your-mcp-server.js` with the MCP server you already run.
 
-`npm run mcp-proxy -- config` prints the Claude Desktop and Cursor snippets. Claude Desktop reads `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS and `%APPDATA%\Claude\claude_desktop_config.json` on Windows. Cursor reads `.cursor/mcp.json` or `~/.cursor/mcp.json`. Checked 9 Nov 2026. These snippets were not launched in either app.
+`npm run mcp-proxy -- config` prints the Claude Desktop, Cursor, VS Code, and Claude Code snippets. Claude Desktop reads `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS and `%APPDATA%\Claude\claude_desktop_config.json` on Windows. Cursor reads `.cursor/mcp.json` or `~/.cursor/mcp.json`. Checked 9 Nov 2026. These snippets were not launched in either app.
 
 ```json
 {
   "mcpServers": {
     "gated": {
       "command": "npx",
-      "args": ["-y", "@gatepass/mcp-proxy", "--", "node", "your-mcp-server.js"]
+      "args": ["-y", "gatepass-mcp", "--", "node", "your-mcp-server.js"]
     }
   }
 }

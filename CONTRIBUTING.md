@@ -17,7 +17,7 @@ The brand on the check page is Record of Trust. Keep it.
 
 ## Package name
 
-`@gatepass/mcp-proxy` is a placeholder. Neil has not approved a public npm name. Do not publish, and do not make this repo public.
+The npm name is `gatepass-mcp`. The package is private. Do not publish it, and do not make this repo public.
 
 ## Tests
 
