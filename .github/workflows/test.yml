@@ -32,5 +32,6 @@ jobs:
           cache: npm
       - run: npm install
       - run: npm run build -w gatepass-mcp
+      - run: mkdir -p "$RUNNER_TEMP/gatepass-pack"
       - run: npm pack -w gatepass-mcp --pack-destination "$RUNNER_TEMP/gatepass-pack"
       - run: node scripts/fresh-install.mjs "$RUNNER_TEMP"/gatepass-pack/gatepass-mcp-*.tgz
