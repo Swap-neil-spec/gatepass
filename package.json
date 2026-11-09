@@ -12,15 +12,16 @@
     "apps/*"
   ],
   "scripts": {
-    "test": "npm run test -w @gatepass/kit && npm run test -w @gatepass/mcp-gatepass && npm run test -w @gatepass/cli && npm run test -w @gatepass/aap-adapter && npm run test -w @gatepass/verifier && npm run test -w @gatepass/verify && npm run test -w @gatepass/tier-demo && npm run test -w @gatepass/signup && npm run test -w @gatepass/www && node --import tsx --test .github/actions/decision-record/test/*.test.ts && npm run dogfood",
+    "test": "npm run test -w @gatepass/kit && npm run test -w @gatepass/mcp-gatepass && npm run test -w @gatepass/mcp-proxy && npm run test -w @gatepass/cli && npm run test -w @gatepass/aap-adapter && npm run test -w @gatepass/verifier && npm run test -w @gatepass/verify && npm run test -w @gatepass/tier-demo && npm run test -w @gatepass/signup && npm run test -w @gatepass/www && node --import tsx --test .github/actions/decision-record/test/*.test.ts && npm run dogfood",
     "dogfood": "node --import tsx scripts/dogfood/shadow-user.ts && node scripts/dogfood/smoke.mjs",
-    "build": "npm run build -w @gatepass/kit && npm run build -w @gatepass/mcp-gatepass && npm run build -w @gatepass/cli && npm run build -w @gatepass/aap-adapter && npm run build -w @gatepass/verifier && npm run build -w @gatepass/verify && npm run build -w @gatepass/tier-demo && npm run build -w @gatepass/signup && npm run build -w @gatepass/www",
+    "build": "npm run build -w @gatepass/kit && npm run build -w @gatepass/mcp-gatepass && npm run build -w @gatepass/mcp-proxy && npm run build -w @gatepass/cli && npm run build -w @gatepass/aap-adapter && npm run build -w @gatepass/verifier && npm run build -w @gatepass/verify && npm run build -w @gatepass/tier-demo && npm run build -w @gatepass/signup && npm run build -w @gatepass/www",
     "signup": "npm run dev -w @gatepass/signup -- --host 127.0.0.1 --port 4175 --strictPort",
     "www": "npm run dev -w @gatepass/www -- --host 127.0.0.1 --port 4176 --strictPort",
     "verify": "npm run dev -w @gatepass/verify -- --host 127.0.0.1 --port 4173 --strictPort",
     "tier": "npm run dev -w @gatepass/tier-demo -- --host 127.0.0.1 --port 4174 --strictPort",
     "eval": "npm run eval -w @gatepass/tier-demo",
     "mcp": "node --import tsx packages/mcp-gatepass/src/server.ts",
+    "mcp-proxy": "node --import tsx packages/mcp-proxy/src/cli.ts",
     "gatepass": "node --import tsx packages/cli/src/main.ts",
     "verifier": "node --import tsx packages/verifier/src/cli.ts",
     "aap": "node --import tsx packages/aap-adapter/src/cli.ts",
