@@ -7,17 +7,16 @@ import {
   type DecisionRecordDoc,
 } from "@gatepass/kit";
 import { statusChip } from "../../../packages/ui/src/status.js";
-import { GOLDEN_VERIFY_URL } from "../../verify/src/golden-url.js";
 import { shareUrl } from "../../verify/src/share.js";
 import { DESIGN_PARTNER_PLACEHOLDER_URL } from "../../signup/src/partners.js";
 import { EARLY_ACCESS } from "../../signup/src/pricing.js";
 import { siteFooter, siteHeader } from "./chrome.js";
 import { el, h } from "./dom.js";
+import { goldenSampleUrl, signupOrigin, verifyOrigin } from "./hosts.js";
 import { wantsGraph } from "./mandate/model.js";
 import { mountMandate } from "./mandate/mount.js";
-import { MARS_STILLS, stillFigure } from "./stills.js";
 
-const VALID_SAMPLE_URL = GOLDEN_VERIFY_URL;
+const VALID_SAMPLE_URL = goldenSampleUrl();
 
 const policy = tierPolicy as { id: string; version: string };
 const sample = buildSampleChain(tierPolicy);
@@ -59,11 +58,9 @@ app.append(
   h("main", "", [
     h("div", "wrap", [hero()]),
     mandateSection(),
-    h("section", "section band", [h("div", "wrap", [wedge(), loop()])]),
     h("section", "section", [h("div", "wrap", [gap(), how(), cadence()])]),
     h("section", "section band", [h("div", "wrap", [verifyBlock()])]),
     h("section", "section", [h("div", "wrap", [videoBlock()])], { id: "sample" }),
-    h("section", "section band mars-band", [h("div", "wrap", [marsBlock()])], { id: "mars" }),
     h("section", "section", [h("div", "wrap", [audiences(), openKit()])]),
     h("section", "section band", [h("div", "wrap", [pricing()])], { id: "pricing" }),
     h("section", "section", [h("div", "wrap", [finalCta()])]),
@@ -93,8 +90,9 @@ function mandateSection(): HTMLElement {
   section.append(wrap);
   mountMandate(wrap, {
     context: "apex",
-    shareOrigin: "https://verify.usegatepass.com",
+    shareOrigin: verifyOrigin(),
     sharePath: "/",
+    accessHref: signupOrigin(),
   });
   return section;
 }
@@ -109,7 +107,7 @@ function hero(): HTMLElement {
       ]),
       h("p", "lede", ["Receipt everything. Interrupt rarely. A hard stop is only for the irreversible call."]),
       h("div", "cta-row", [
-        h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com" }),
+        h("a", "btn btn-primary", ["Request access"], { href: signupOrigin() }),
         h("a", "btn btn-secondary", ["See a real record"], { href: VALID_SAMPLE_URL }),
         copySampleButton(),
         h("a", "text-link", ["Read the experimental spec"], { href: "/SPEC.md" }),
@@ -143,7 +141,7 @@ function paintRecord(): void {
   const word = tampered || !check.ok ? "Tampered" : step < 3 ? "Pending" : "Valid";
   const showFacts = word === "Valid" && check.record;
   const open = h("a", "btn btn-secondary", ["Open in verify"], {
-    href: shareUrl("https://verify.usegatepass.com", "/", JSON.stringify(doc)),
+    href: shareUrl(verifyOrigin(), "/", JSON.stringify(doc)),
   });
   const tamper = el("button", { type: "button", class: "btn btn-primary", id: "tamper" });
   tamper.textContent = tampered ? "Restore" : "Tamper it";
@@ -200,38 +198,6 @@ function paintRecord(): void {
   );
 }
 
-function wedge(): HTMLElement {
-  return h("div", "", [
-    h("p", "kicker", ["Two parts"]),
-    h("h2", "", ["GatePass issues the record. Mars consumes it."]),
-    h("div", "grid-2", [
-      h("article", "card", [
-        h("h3", "", ["GatePass"]),
-        h("p", "", ["Permit, approve, receipt, revoke. A portable Decision Record anyone can verify."]),
-      ]),
-      h("article", "card mars-card", [
-        h("h3", "", ["Mars"]),
-        h("p", "", ["Detect an unsafe belief, write a role brief, and suggest a heal that waits for Valid."]),
-      ]),
-    ]),
-    handoff(),
-  ]);
-}
-
-function loop(): HTMLElement {
-  const steps: Array<[string, string]> = [
-    ["01", "Mars notices a belief an agent is about to act on. Sample findings."],
-    ["02", "Three lines for a CISO, SOC analyst, engineer, or founder. No account."],
-    ["03", "A paste still reads in Slack or X."],
-    ["04", "The same request-access form. No queue size."],
-    ["05", "A sample inbox. Local receipts only."],
-    ["06", "Missing, Tampered, or Revoked: no heal. Valid: a sample hold. No wire sent."],
-  ];
-  return h("div", "", [
-    h("div", "loop", steps.map(([n, text]) => h("article", "", [h("span", "", [n]), h("p", "", [text])]))),
-  ]);
-}
-
 function gap(): HTMLElement {
   return h("div", "", [
     h("p", "kicker", ["The gap"]),
@@ -263,15 +229,14 @@ function cadence(): HTMLElement {
     ["Silent log", "Reads and drafts leave a record. They do not stop the agent."],
     ["Soft remember", "A reversible write can be confirmed once for that argument shape."],
     ["Hard gate", "Money, delete, and an external send stop for a person. The record binds the exact arguments."],
-    ["Mars", "A high-impact heal waits for Valid. Missing, Tampered, or Revoked: no heal. No wire is sent."],
   ];
   return h("div", "", [
     h("p", "kicker", ["The rule"]),
     h("h2", "", ["Receipt everything. Interrupt rarely."]),
     h("p", "plain", [
-      "The public pages today are the signed sample, the check, and this Mars story. Silent log and soft remember are the product rule, not a count of use.",
+      "The public pages today are the signed sample and the check. Silent log and soft remember are the product rule, not a count of use.",
     ]),
-    h("div", "grid-4", lanes.map(([title, body]) => h("article", title === "Mars" ? "card mars-card" : "card", [h("h3", "", [title]), h("p", "", [body])]))),
+    h("div", "grid-3", lanes.map(([title, body]) => h("article", "card", [h("h3", "", [title]), h("p", "", [body])]))),
   ]);
 }
 
@@ -305,83 +270,19 @@ function videoBlock(): HTMLElement {
   const track = el("track", { kind: "captions", srclang: "en", label: "English", src: "/sample/captions.vtt" });
   track.default = true;
   video.append(track);
-  void pickClip(video);
+  const source = document.createElement("source");
+  source.src = "/sample/sample.mp4";
+  source.type = "video/mp4";
+  video.prepend(source);
+  video.load();
   return h("div", "", [
     h("p", "kicker", ["Recording"]),
     h("h2", "", ["The desk, not a trailer."]),
     h("div", "video-frame", [video]),
     h("p", "caption", [
-      "Seventeen-second local recording of a sample desk. A person approves, then the page shows Valid, Tampered, and Revoked. No wire was sent. The Mars stills are a separate storyboard, not frames from this file.",
-    ]),
-    h("div", "stills", MARS_STILLS.map(stillFigure)),
-  ]);
-}
-
-async function pickClip(video: HTMLVideoElement): Promise<void> {
-  let src = "/sample/gatepass-mars-sample.mp4";
-  try {
-    const response = await fetch("/sample/sample.mp4", { method: "HEAD" });
-    if (response.ok) src = "/sample/sample.mp4";
-  } catch {
-    src = "/sample/gatepass-mars-sample.mp4";
-  }
-  const source = document.createElement("source");
-  source.src = src;
-  source.type = "video/mp4";
-  video.prepend(source);
-  video.load();
-}
-
-function marsBlock(): HTMLElement {
-  return h("div", "", [
-    h("p", "kicker mars-kicker", ["Mars"]),
-    h("h2", "", ["Role-tailored briefs. Heals that wait for Valid."]),
-    h("p", "lede", [
-      "Mars detects an unsafe belief, writes three lines for a CISO, SOC analyst, engineer, or founder, and suggests a heal. A high-impact hold runs in the sample only when a GatePass Decision Record is Valid. Tampered, Revoked, or missing records do not run. No wire is sent.",
-    ]),
-    handoff(),
-    h("div", "callout", [
-      h("p", "", ["No record, no heal. Tampered or Revoked, no heal. Valid, the sample records a hold and says no wire was sent."]),
-      h("p", "note", ["GatePass issues the record. Mars consumes it. The Mars product is not linked from this site."]),
-    ]),
-    h("div", "cta-row", [
-      copyBriefButton(),
-      h("a", "btn btn-secondary", ["See the Mars loop"], { href: "/mars/" }),
-      h("a", "", ["See how verify works"], { href: VALID_SAMPLE_URL }),
+      "Seventeen-second local recording of a sample desk. A person approves, then the page shows Valid, Tampered, and Revoked. No wire was sent.",
     ]),
   ]);
-}
-
-function handoff(): HTMLElement {
-  return h(
-    "div",
-    "handoff",
-    [
-      h("span", "handoff-node", ["Decision Record"]),
-      h("span", "handoff-line", [], { role: "presentation" }),
-      h("span", "handoff-node handoff-mars", ["Heal"]),
-    ],
-    { role: "group", "aria-label": "A Decision Record hands off to a heal only when Valid" },
-  );
-}
-
-function copyBriefButton(): HTMLButtonElement {
-  const button = el("button", { type: "button", class: "btn btn-primary", id: "copy-brief" });
-  button.textContent = "Copy the sample brief";
-  button.addEventListener("click", () => {
-    const still = MARS_STILLS[0];
-    const text = still ? [still.title, ...still.body, "", "Sample record. No wire was sent."].join("\n\n") : "";
-    const clipboard = navigator.clipboard;
-    if (!clipboard || typeof clipboard.writeText !== "function") {
-      toast("Could not copy from this browser.");
-      return;
-    }
-    void clipboard.writeText(text).then(
-      () => toast("Copied. The brief still reads in a chat."),
-      () => toast("Could not copy from this browser."),
-    );
-  });
-  return button;
 }
 
 function toast(message: string): void {
@@ -422,7 +323,7 @@ function pricing(): HTMLElement {
     h("p", "plain", [EARLY_ACCESS.recordkeeping]),
     h("p", "plain", [EARLY_ACCESS.partner]),
     h("div", "cta-row", [
-      h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com" }),
+      h("a", "btn btn-primary", ["Request access"], { href: signupOrigin() }),
       h("a", "btn btn-secondary", ["Book a design partner slot"], {
         href: DESIGN_PARTNER_PLACEHOLDER_URL,
         rel: "nofollow noopener noreferrer",
@@ -446,7 +347,7 @@ function finalCta(): HTMLElement {
   return h("div", "", [
     h("h2", "", ["Check a record, or ask for access."]),
     h("div", "cta-row", [
-      h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com" }),
+      h("a", "btn btn-primary", ["Request access"], { href: signupOrigin() }),
       h("a", "btn btn-secondary", ["See a real record"], { href: VALID_SAMPLE_URL }),
     ]),
   ]);

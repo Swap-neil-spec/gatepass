@@ -28,7 +28,7 @@ I am not calling these from the demo. A live model would make the advice eval no
 | A later drafter, if I add one | Groq free tier | `GROQ_API_KEY` |
 | Receipt registry | Neon free tier | `NEON_DATABASE_URL` |
 | Receipt registry, alternate | Supabase free tier | `SUPABASE_URL`, `SUPABASE_ANON_KEY` |
-| Host signup and verify | Netlify, deferred until an account is connected | None for a static deploy |
+| Host the apex, signup, and verify | Cloudflare Pages free plan. Netlify remains the rollback. | KV binding `WAITLIST` on signup. See [docs/DEPLOY_CLOUDFLARE.md](docs/DEPLOY_CLOUDFLARE.md) |
 
 Copy `.env.example` to `.env` only when one of those is actually connected. Until then the demo is finer with the file absent.
 

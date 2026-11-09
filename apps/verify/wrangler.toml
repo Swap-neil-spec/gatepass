@@ -1,0 +1,8 @@
+# Verify site, verify.usegatepass.com. Project gatepass-verify already exists.
+# Production branch: main.
+# Build from the repo root: npm run build -w @gatepass/verify
+# Output: apps/verify/dist
+# Deploy from this directory: npx wrangler pages deploy
+name = "gatepass-verify"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-09"

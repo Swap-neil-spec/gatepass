@@ -30,8 +30,24 @@
   status = 301
 
 [[redirects]]
+  from = "https://www.usegatepass.com/*"
+  to = "https://usegatepass.com/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/mars"
-  to = "/mars/"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/mars/"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/mars/*"
+  to = "/"
   status = 301
 
 [[redirects]]

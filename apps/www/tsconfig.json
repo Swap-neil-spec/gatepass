@@ -16,5 +16,5 @@
       "@gatepass/kit": ["../../packages/kit/src/index.ts"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "functions"]
 }

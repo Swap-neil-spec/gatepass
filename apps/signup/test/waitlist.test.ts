@@ -55,6 +55,7 @@ test("a laptop keeps the file, and production Netlify uses the blob store", asyn
   assert.equal(retentionMode({ SITE_ID: "  ", AWS_LAMBDA_FUNCTION_NAME: " ", WAITLIST_STORE: "blob" }), "unconfigured");
   assert.equal(retentionMode({ WAITLIST_STORE: "neon" }), "unconfigured");
   assert.equal(retentionMode({ WAITLIST_STORE: "neon", DATABASE_URL: "postgres://example" }), "neon");
+  assert.equal(retentionMode({ WAITLIST_STORE: "kv" }), "kv");
 
   const marked = netlifyFunctionEnv({ SITE_ID: "site_123", WAITLIST_STORE: "blob" });
   assert.equal(marked.NETLIFY, "true");

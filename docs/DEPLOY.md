@@ -1,5 +1,7 @@
 # Deploy later, on Netlify
 
+Cloudflare Pages is the host to cut over to. The commands, env vars, KV binding, and DNS records are in [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md). This file stays the Netlify rollback. It does not create a site and does not change DNS.
+
 Do not paste a localhost address into an application as if it were hosted. The production hosts are `https://signup.usegatepass.com` and `https://verify.usegatepass.com`. This file does not create the sites and does not change DNS.
 
 The host, when Neil connects an account, is Netlify. Two sites. This file does not create them.

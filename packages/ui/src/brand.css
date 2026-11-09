@@ -14,8 +14,8 @@
   --primary-hover: #0a5960;
   --primary-soft: #e3f2f3;
   --on-primary: #ffffff;
-  --mars: #5b4bc4;
-  --mars-soft: #eeebfb;
+  --iris: #5b4bc4;
+  --iris-soft: #eeebfb;
   --ink: #0b1220;
   --muted: var(--text-muted);
   --faint: var(--text-subtle);
@@ -104,8 +104,8 @@ html[data-theme="dark"] {
   --primary-hover: #5ad6de;
   --primary-soft: #0f2a2e;
   --on-primary: #06222a;
-  --mars: #a99bff;
-  --mars-soft: #1e1a3a;
+  --iris: #a99bff;
+  --iris-soft: #1e1a3a;
   --ink: #e8eaf0;
   --valid: #3dd68c;
   --valid-bg: #0e2a1f;
@@ -287,7 +287,7 @@ a {
   --rejected-bg: #1a2030;
   --pending: #f5b83d;
   --pending-bg: #2b2210;
-  --mars: #a99bff;
+  --iris: #a99bff;
 }
 
 .brand .mark {
@@ -302,5 +302,5 @@ a {
   height: 1px;
   margin: 0;
   border: 0;
-  background: linear-gradient(90deg, var(--primary), var(--mars));
+  background: linear-gradient(90deg, var(--primary), var(--iris));
 }

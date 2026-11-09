@@ -1,0 +1,12 @@
+# Apex site, usegatepass.com. Project gatepass-www already exists.
+# Production branch: main.
+# Build from the repo root: npm run build -w @gatepass/www
+# Output: apps/www/dist
+# Deploy from this directory: npx wrangler pages deploy
+name = "gatepass-www"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-09"
+
+# The apex says addresses are not kept. Do not bind WAITLIST here.
+[vars]
+WAITLIST_STORE = "demo"
