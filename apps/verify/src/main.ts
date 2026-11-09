@@ -93,8 +93,13 @@ if (state.arrivedByLink) {
   });
 }
 
+function onGatepassHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === "usegatepass.com" || host.endsWith(".usegatepass.com");
+}
+
 function topbar(): HTMLElement {
-  const home = location.hostname.endsWith("usegatepass.com") ? "https://usegatepass.com" : "/";
+  const home = onGatepassHost(location.hostname) ? "https://usegatepass.com" : "/";
   const brand = h("a", "brand", [h("span", "mark", [sealMark()]), h("span", "brand-lockup", [h("span", "brand-name", ["GatePass"]), h("span", "brand-line", ["Agent Action Receipts"])])], {
     href: home,
   });

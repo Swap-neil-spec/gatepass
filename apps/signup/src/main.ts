@@ -58,8 +58,13 @@ if (!app) throw new Error("missing app root");
 render();
 window.addEventListener("hashchange", () => render());
 
+function onGatepassHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === "usegatepass.com" || host.endsWith(".usegatepass.com");
+}
+
 function render(): void {
-  const home = location.hostname.endsWith("usegatepass.com") ? "https://usegatepass.com" : "/";
+  const home = onGatepassHost(location.hostname) ? "https://usegatepass.com" : "/";
   const brand = h("a", "brand", [h("span", "mark", [sealMark()]), h("span", "brand-lockup", [h("span", "brand-name", ["GatePass"]), h("span", "brand-line", ["Agent Action Receipts"])])], { href: home });
   const glance = onEarlyAccess()
     ? "Early access hypotheses."

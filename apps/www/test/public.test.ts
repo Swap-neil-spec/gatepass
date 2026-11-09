@@ -77,7 +77,8 @@ test("public copy stays inside the honest claim list", () => {
   assert.equal(/\bdemo\b/.test(blob), false);
   assert.equal(/\bdemo\b/i.test(read("../../docs/SPEC.md")), false);
   assert.equal(/\barr\b/.test(blob), false);
-  assert.equal(blob.includes("mars.usegatepass.com"), false);
+  const retiredHost = ["mars", "usegatepass.com"].join(".");
+  assert.equal(blob.split(retiredHost).length, 1);
   assert.match(blob, /no wire/);
   assert.match(blob, /not a certification/);
   assert.match(read("src/mars.ts"), /no heal|does not run/i);
