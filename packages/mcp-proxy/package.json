@@ -1,10 +1,10 @@
 {
-  "name": "@gatepass/mcp-proxy",
+  "name": "gatepass-mcp",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "PLACEHOLDER npm name @gatepass/mcp-proxy. Neil has not approved a public package name. Do not publish. Drop-in MCP approval gate that signs a Decision Record.",
+  "description": "Drop-in MCP approval gate that signs a Decision Record. The npm name is gatepass-mcp. This package is private. Do not publish.",
   "bin": {
     "gatepass-mcp": "./bin/gatepass-mcp.js"
   },

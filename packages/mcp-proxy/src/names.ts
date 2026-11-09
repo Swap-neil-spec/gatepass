@@ -1,7 +1,7 @@
-/** Public npm name. Placeholder until Neil approves one. Do not publish. */
-export const PACKAGE_NAME = "@gatepass/mcp-proxy";
+/** Public npm name. The package is private and is not published. */
+export const PACKAGE_NAME = "gatepass-mcp";
 
-export const PACKAGE_NAME_STATUS = "placeholder" as const;
+export const PACKAGE_NAME_STATUS = "private" as const;
 
 export const PUBLIC_VERIFY_ORIGIN = "https://verify.usegatepass.com";
 

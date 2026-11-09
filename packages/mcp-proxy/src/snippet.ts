@@ -31,9 +31,34 @@ export function cursorConfig(): unknown {
   };
 }
 
+/** VS Code local server shape. The public notes use a servers key. I did not run VS Code. */
+export function vsCodeConfig(): unknown {
+  return {
+    servers: {
+      gated: {
+        type: "stdio",
+        command: "npx",
+        args: SERVER_ARGS,
+      },
+    },
+  };
+}
+
+/** Claude Code project file shape. I did not run Claude Code. */
+export function claudeCodeConfig(): unknown {
+  return {
+    mcpServers: {
+      gated: {
+        command: "npx",
+        args: SERVER_ARGS,
+      },
+    },
+  };
+}
+
 export function configText(): string {
   return [
-    `Package name ${PACKAGE_NAME} is a placeholder. Neil has not approved a public npm name. This package is not published. Replace node and your-mcp-server.js with the MCP server you already run.`,
+    `Package name ${PACKAGE_NAME} is not published. The package is private. Replace node and your-mcp-server.js with the MCP server you already run.`,
     "",
     "Claude Desktop. File on macOS: ~/Library/Application Support/Claude/claude_desktop_config.json",
     "Claude Desktop. File on Windows: %APPDATA%\\Claude\\claude_desktop_config.json",
@@ -44,8 +69,11 @@ export function configText(): string {
     "Checked 9 Nov 2026 against cursor.com/docs/mcp. This snippet was not launched in Cursor.",
     JSON.stringify(cursorConfig(), null, 2),
     "",
-    "Other MCP clients that launch a local stdio server use the same command and args.",
-    "VS Code's .vscode/mcp.json uses a servers key in current docs. I did not run VS Code.",
+    "VS Code. File: .vscode/mcp.json. The public notes use a servers key. I did not run VS Code.",
+    JSON.stringify(vsCodeConfig(), null, 2),
+    "",
+    "Claude Code. File: .mcp.json in the project. I did not run Claude Code.",
+    JSON.stringify(claudeCodeConfig(), null, 2),
     "",
   ].join("\n");
 }

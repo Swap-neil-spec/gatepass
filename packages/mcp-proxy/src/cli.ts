@@ -82,7 +82,7 @@ function usage(): string {
     "  gatepass-mcp hold <record.json>",
     "  gatepass-mcp [--risky tool_a,tool_b] -- <command> [args...]",
     "",
-    `The npm name ${PACKAGE_NAME} is a placeholder. It is not published.`,
+    `The npm name ${PACKAGE_NAME} is not published. The package is private.`,
     `Default risky tools: ${DEFAULT_RISKY_TOOLS.join(", ")}.`,
     "--risky replaces that list. It does not add a detector.",
   ].join("\n");

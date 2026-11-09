@@ -1,6 +1,6 @@
-# @gatepass/mcp-proxy
+# gatepass-mcp
 
-**Package name placeholder.** `@gatepass/mcp-proxy` is not an approved npm name. Neil still has to OK the public name. Do not publish this package. The `npx` line below is the install shape. It does not resolve on npm today.
+The npm name is `gatepass-mcp`. This package is private and is not published. Do not publish it. The `npx` line is the install shape. It does not resolve on npm while the package stays private.
 
 GatePass is the Record of Trust for an agent tool call. This package wraps an MCP server you already run. Tools on the risky list wait until a person approves the exact arguments. Each finished call gets a signed Decision Record and a `#gp=` link to the free verify page at <https://verify.usegatepass.com>. No account.
 
@@ -14,12 +14,12 @@ npm run mcp-proxy -- config
 npm run mcp-proxy -- -- node your-mcp-server.js
 ```
 
-`config` prints the Claude Desktop and Cursor snippets. The proxy speaks MCP on stdin and stdout. Notes, including the verify link, go to stderr. The tool result includes the same link.
+`config` prints the Claude Desktop, Cursor, VS Code, and Claude Code snippets. The proxy speaks MCP on stdin and stdout. Notes, including the verify link, go to stderr. The tool result includes the same link.
 
-## Install line, after a name is approved and the package is published
+## Install line
 
 ```bash
-npx @gatepass/mcp-proxy -- node your-mcp-server.js
+npx gatepass-mcp -- node your-mcp-server.js
 ```
 
 Replace `node` and `your-mcp-server.js` with the server you already run. `--risky tool_a,tool_b` replaces the default risky list. It is a list, not a detector.
@@ -37,7 +37,7 @@ Claude Desktop reads `~/Library/Application Support/Claude/claude_desktop_config
   "mcpServers": {
     "gated": {
       "command": "npx",
-      "args": ["-y", "@gatepass/mcp-proxy", "--", "node", "your-mcp-server.js"]
+      "args": ["-y", "gatepass-mcp", "--", "node", "your-mcp-server.js"]
     }
   }
 }
@@ -51,13 +51,38 @@ Cursor reads `.cursor/mcp.json` in the project, or `~/.cursor/mcp.json` for ever
     "gated": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@gatepass/mcp-proxy", "--", "node", "your-mcp-server.js"]
+      "args": ["-y", "gatepass-mcp", "--", "node", "your-mcp-server.js"]
     }
   }
 }
 ```
 
-Other MCP clients that launch a local stdio server use the same command and args. VS Code's `.vscode/mcp.json` uses a `servers` key in current docs. I did not run VS Code.
+VS Code reads `.vscode/mcp.json`. The public notes use a `servers` key. I did not run VS Code.
+
+```json
+{
+  "servers": {
+    "gated": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "gatepass-mcp", "--", "node", "your-mcp-server.js"]
+    }
+  }
+}
+```
+
+Claude Code reads `.mcp.json` in the project. I did not run Claude Code.
+
+```json
+{
+  "mcpServers": {
+    "gated": {
+      "command": "npx",
+      "args": ["-y", "gatepass-mcp", "--", "node", "your-mcp-server.js"]
+    }
+  }
+}
+```
 
 ## What a risky call does
 
@@ -93,6 +118,6 @@ Tool names in a Decision Record must match `[a-z0-9_]{2,64}`. Other names are re
 
 The kit still denies the money, delete, and permission effects. This proxy records an approved refund or transfer as a send (`would_have_sent`). That result means these arguments were approved and the proxy forwarded the call. It is not a bank confirmation.
 
-The `dist/` folder is the TypeScript emit (`npm run build -w @gatepass/mcp-proxy`). It is not the runner. `@gatepass/kit` still loads TypeScript source inside this repo, so the bin runs through `tsx`, the same way `gatepass verify` does. A registry publish waits on Neil's package name and on publishing the kit as JavaScript.
+The `dist/` folder is the TypeScript emit (`npm run build -w gatepass-mcp`). It is not the runner. `@gatepass/kit` still loads TypeScript source inside this repo, so the bin runs through `tsx`, the same way `gatepass verify` does. This package stays private. Do not publish it. The kit is not published as JavaScript yet either.
 
 MIT, same as the repo. Counsel has not reviewed that choice.

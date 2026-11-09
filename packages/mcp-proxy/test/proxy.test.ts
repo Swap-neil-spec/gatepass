@@ -163,9 +163,13 @@ test("config and usage are explicit, and hold refuses a bad file", async () => {
   if (replaced.mode === "proxy") assert.deepEqual(replaced.risky, ["send_wire"]);
 
   const text = configText();
-  assert.match(text, /placeholder/);
+  assert.match(text, /gatepass-mcp/);
+  assert.doesNotMatch(text, /@gatepass\/mcp-proxy/);
+  assert.match(text, /not published/);
   assert.match(text, /claude_desktop_config\.json/);
   assert.match(text, /\.cursor\/mcp\.json/);
+  assert.match(text, /\.vscode\/mcp\.json/);
+  assert.match(text, /\.mcp\.json/);
   assert.equal(text.includes("\u2014"), false);
   assert.doesNotMatch(text, /\bdemo\b/i);
 
