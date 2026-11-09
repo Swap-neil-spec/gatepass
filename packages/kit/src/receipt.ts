@@ -184,7 +184,7 @@ export function issueRevocationReceipt(input: {
   });
 }
 
-export function verifyPayload(input: unknown): VerificationView {
+export function verifyPayload(input: unknown, options: { now?: string; mode?: "sample" | "production" } = {}): VerificationView {
   if (typeof input === "string") {
     if (input.length > 12000) return rejected(["payload_too_large"], "broken");
     try {
@@ -208,6 +208,35 @@ export function verifyPayload(input: unknown): VerificationView {
   const anchored = checked[0]?.prevHash === null;
   const chainState = checked.length === 1 ? (anchored ? "single" : "partial") : anchored ? "anchored" : "partial";
   const synthetic = checked.every((receipt) => receipt.synthetic);
+  if (options.mode === "production" && checked.some((receipt) => receipt.publicKey === DEMO_AUDITOR_PUBLIC_KEY)) {
+    return {
+      tone: "rejected",
+      title: "Sample key",
+      detail: "The sample key is not a production signer. This page will not call the record Valid.",
+      errors: ["sample_key"],
+      chain: chainState,
+      receipts: [],
+      synthetic: true,
+    };
+  }
+  if (options.now) {
+    const now = Date.parse(options.now);
+    const expired = !Number.isFinite(now) || checked.some((receipt) => {
+      const expires = Date.parse(receipt.permitExpiresAt);
+      return !Number.isFinite(expires) || now >= expires;
+    });
+    if (expired) {
+      return {
+        tone: "rejected",
+        title: "Expired",
+        detail: "The signature matches. This permit has expired. It is not Valid.",
+        errors: ["expired"],
+        chain: chainState,
+        receipts: checked,
+        synthetic,
+      };
+    }
+  }
   if (!pinned) {
     return {
       tone: "unknown_issuer",

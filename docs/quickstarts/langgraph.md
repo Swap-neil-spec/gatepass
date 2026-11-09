@@ -38,7 +38,7 @@ const issueRefund = tool(
 );
 ```
 
-Before `interrupt`, call `beginApproval` and show that action hash with the arguments. On resume, call `finishApproval` with the arguments you will actually pass to the refund. The interrupt guide says a resume value can override inputs. If `amount` changed, do not reuse the old hash. Call `beginApproval` on the new arguments and approve that hash.
+Before `interrupt`, call `beginApproval` and show that action hash and nonce with the arguments. On resume, call `finishApproval` with the arguments you will actually pass to the refund, plus that hash and nonce. The interrupt guide says a resume value can override inputs. If `amount` changed, do not reuse the old hash. Call `beginApproval` on the new arguments and approve that hash.
 
 The docs also say not to swallow the interrupt error in `try/catch`. This repo did not run a graph.
 

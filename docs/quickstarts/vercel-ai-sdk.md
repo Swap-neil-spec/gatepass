@@ -28,6 +28,6 @@ const first = await generateText({
 });
 ```
 
-When the result contains a `tool-approval-request`, call `beginApproval` with that tool's input and keep the action hash. When the person approves, call `finishApproval` with the same input and that hash before `execute` runs. A changed amount does not match. A denial uses `decision: "deny"` and must not call `execute`.
+When the result contains a `tool-approval-request`, call `beginApproval` with that tool's input and keep the action hash and the nonce. When the person approves, call `finishApproval` with the same input, that hash, and that nonce before `execute` runs. A changed amount does not match. A denial uses `decision: "deny"` and must not call `execute`. The nonce works once.
 
 The docs also say `needsApproval` still works as a compatibility fallback, and that provider-executed tools do not use this approval path. I did not verify either behavior in a local install. The model id in the snippet is the example from the docs I read. It is not a claim that this repo called that model.

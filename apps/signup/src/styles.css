@@ -73,6 +73,44 @@
   color: var(--text-muted);
 }
 
+.install-line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 16px 0;
+  max-width: 520px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.install-line code {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  overflow-x: auto;
+}
+
+.install-line .btn {
+  min-height: 44px;
+}
+
+.install-line .caption {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .access {
   max-width: 520px;
   display: grid;
@@ -369,7 +407,10 @@ a.btn {
     font-size: 36px;
   }
   .email-row .btn,
-  .actions .btn {
+  .actions .btn,
+  .install-line .btn {
     width: 100%;
+    min-height: 44px;
   }
+  .install-line { grid-template-columns: 1fr; }
 }

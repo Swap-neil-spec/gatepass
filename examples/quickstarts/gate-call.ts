@@ -29,8 +29,9 @@ export function finishApproval(
   now: string,
   actionHash: string,
   decision: PersonDecision,
+  nonce: string,
 ): ReviewResult {
-  return gate.review({ tool, args, now, actionHash, decision });
+  return gate.review({ tool, args, now, actionHash, decision, nonce });
 }
 
 export function explain(result: ReviewResult): string {

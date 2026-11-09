@@ -14,7 +14,7 @@ The install line, once the package is published:
 npx gatepass-mcp -- node your-mcp-server.js
 ```
 
-Replace `node` and `your-mcp-server.js` with the server you already run. The proxy asks before the risky names in the default list. A second call must send the same arguments plus `gatepassDecision` and `gatepassActionHash`.
+Replace `node` and `your-mcp-server.js` with the server you already run. The proxy asks before the risky names in the default list. A second call must send the same arguments plus `gatepassDecision`, `gatepassActionHash`, and `gatepassNonce`. Those fields are not forwarded to your server.
 
 ## Claude Desktop
 

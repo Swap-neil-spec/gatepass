@@ -28,6 +28,7 @@ test("a risky refund waits, then approves only the exact arguments", () => {
     now: NOW,
     decision: "approve",
     actionHash: waiting.actionHash ?? "",
+    nonce: waiting.nonce ?? "",
   });
   assert.equal(approved.status, "approved", approved.message);
   assert.equal(approved.forwardArgs && JSON.stringify(approved.forwardArgs), JSON.stringify(REFUND));
@@ -59,6 +60,7 @@ test("deny does not forward, and a changed hash is an exact-args mismatch", () =
     now: NOW,
     decision: "deny",
     actionHash: waiting.actionHash ?? "",
+    nonce: waiting.nonce ?? "",
   });
   assert.equal(denied.status, "denied");
   assert.equal(denied.reason, "denied");
@@ -72,6 +74,7 @@ test("deny does not forward, and a changed hash is an exact-args mismatch", () =
     now: NOW,
     decision: "approve",
     actionHash: waiting.actionHash ?? "",
+    nonce: waiting.nonce ?? "",
   });
   assert.equal(mismatch.status, "denied");
   assert.equal(mismatch.reason, "args_mismatch");
@@ -89,6 +92,7 @@ test("a tampered record is not Valid, and hold runs only on a Valid record", () 
     now: NOW,
     decision: "approve",
     actionHash: waiting.actionHash ?? "",
+    nonce: waiting.nonce ?? "",
   });
   assert.equal(approved.status, "approved", approved.message);
   assert.equal(approved.record?.result, "would_have_sent");

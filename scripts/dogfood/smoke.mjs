@@ -229,7 +229,7 @@ try {
   if ((await page.locator('meta[name="robots"]').count()) !== 0) fail("verify page still sets robots");
   await page.getByRole("tab", { name: "Paste" }).click();
   await page.locator("#payload").fill(raw);
-  await page.getByRole("button", { name: "Check receipt" }).click();
+  await page.getByRole("button", { name: "Check this link" }).click();
   await page.locator("#glance-status", { hasText: "Valid. Arguments bound. Not revoked." }).waitFor({ timeout: 8000 });
   await text(page, recordId);
   await page.getByRole("link", { name: "Issue your own Decision Record", exact: true }).waitFor({ timeout: 4000 });

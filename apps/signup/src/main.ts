@@ -33,6 +33,7 @@ const state: {
   useCase: string;
   agentStack: string;
   actionsPerDay: ActionsPerDay | null;
+  website: string;
   error: string;
   done: boolean;
   saving: boolean;
@@ -44,6 +45,7 @@ const state: {
   useCase: "",
   agentStack: "",
   actionsPerDay: null,
+  website: "",
   error: "",
   done: false,
   saving: false,
@@ -90,10 +92,31 @@ function split(): HTMLElement {
 
 function intro(): HTMLElement {
   return h("div", "", [
-    h("p", "kicker", [fromVerify ? "You checked a record" : "Record of Trust"]),
-    h("h1", "", [fromVerify ? "Request access to issue your own." : "Request access."]),
-    h("p", "lede", ["Receipt everything. Interrupt rarely."]),
-    h("p", "mechanism", ["Permit, approve, signed receipt, revoke. A person decides when the call is irreversible."]),
+    h("p", "kicker", [fromVerify ? "You checked a record" : "Request access"]),
+    h("h1", "", [fromVerify ? "Ask to issue your own records." : "Request access."]),
+    h("p", "lede", ["Tell us how you want to use GatePass. We write back about access. Nothing here is for sale."]),
+    installLine(),
+  ]);
+}
+
+function installLine(): HTMLElement {
+  const code = h("code", "", ["npx gatepass-mcp"]);
+  const button = el("button", { type: "button", class: "btn btn-secondary", id: "copy-install" });
+  button.textContent = "Copy";
+  button.addEventListener("click", () => {
+    const clipboard = navigator.clipboard;
+    if (!clipboard || typeof clipboard.writeText !== "function") return;
+    void clipboard.writeText("npx gatepass-mcp").then(() => {
+      button.textContent = "Copied";
+      window.setTimeout(() => {
+        button.textContent = "Copy";
+      }, 1600);
+    });
+  });
+  return h("div", "install-line", [
+    code,
+    button,
+    h("p", "caption", ["Not on npm yet. The package is private."]),
   ]);
 }
 
@@ -110,6 +133,7 @@ function form(): HTMLFormElement {
     field("Agent stack", agentStackInput(), true),
     actionsPerDay(),
     field("What should the receipt cover?", useCaseInput(), false),
+    honeypot(),
     h("p", "field-error", [state.error], state.error ? { id: "email-error", role: "alert" } : { id: "email-error" }),
     state.saving ? h("p", "status-line", ["Saving your place."], { role: "status" }) : h("span", ""),
     submitRow(),
@@ -122,6 +146,7 @@ function form(): HTMLFormElement {
     state.company = String(data.get("company") ?? "").trim();
     state.useCase = String(data.get("useCase") ?? "").trim();
     state.agentStack = String(data.get("agentStack") ?? "").trim();
+    state.website = String(data.get("website") ?? "");
     const problem = formProblem();
     if (problem) {
       state.error = problem;
@@ -169,6 +194,20 @@ function emailInput(): HTMLInputElement {
     state.email = input.value;
   });
   return input;
+}
+
+function honeypot(): HTMLElement {
+  const input = el("input", {
+    id: "website",
+    name: "website",
+    type: "text",
+    tabindex: "-1",
+    autocomplete: "off",
+    "aria-hidden": "true",
+  });
+  const label = h("label", "hp", ["Leave this blank"]);
+  label.setAttribute("for", "website");
+  return h("div", "hp", [label, input]);
 }
 
 function formProblem(): string {
@@ -392,6 +431,7 @@ function kit(): HTMLElement {
 function foot(): HTMLElement {
   return h("footer", "foot", [
     h("p", "", ["No live clearing connection. The firm stays responsible. Sample signing keys are public fixtures. Not a certification."]),
+    h("p", "", [h("a", "", ["Issue a sample record in this browser"], { href: "/mint/" }), ". The key stays in this browser. It is a public test key, not a hosted production key."]),
   ]);
 }
 
@@ -408,6 +448,7 @@ async function save(email: string): Promise<void> {
         product: "gatepass",
         agentStack: state.agentStack,
         actionsPerDay: state.actionsPerDay,
+        website: state.website,
       }),
     });
     const payload = (await response.json()) as { error?: string; retention?: string };

@@ -23,10 +23,13 @@ export async function handler(event: FunctionEvent): Promise<{ statusCode: numbe
     }
   }
   const forwarded = event.headers?.["x-nf-client-connection-ip"] || event.headers?.["x-forwarded-for"];
+  const origin = event.headers?.origin || event.headers?.Origin;
   const result = await handleWaitlist({
     method: event.httpMethod,
     ip: forwarded || "local",
     body,
+    origin,
+    rawLength: event.body?.length ?? 0,
     env,
     file: process.env.WAITLIST_FILE || "/tmp/gatepass-waitlist.jsonl",
   });

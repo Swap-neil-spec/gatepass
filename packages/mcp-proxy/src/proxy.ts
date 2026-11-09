@@ -1,15 +1,21 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { formatNote, type ProxyGate, type ReviewResult } from "./gate.js";
+import { formatLog, formatNote, type ProxyGate, type ReviewResult } from "./gate.js";
 import { encodeFrame, takeFrame } from "./frames.js";
 
 export interface McpTransport {
   request(message: Record<string, unknown>): Promise<Record<string, unknown>>;
   close(): void;
   error: Error | null;
+  stopped: Promise<void>;
 }
 
 export function spawnMcpProcess(command: string, args: string[]): McpTransport {
-  const child: ChildProcessWithoutNullStreams = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
+  assertSpawnArgv(command, args);
+  const child: ChildProcessWithoutNullStreams = spawn(command, args, {
+    shell: false,
+    windowsHide: true,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
   let buffer: Buffer = Buffer.alloc(0);
   let error: Error | null = null;
   const pending = new Map<string, { resolve: (value: Record<string, unknown>) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }>();
@@ -23,9 +29,22 @@ export function spawnMcpProcess(command: string, args: string[]): McpTransport {
     pending.clear();
   };
 
-  child.on("error", (cause) => failAll(cause));
+  let markStopped = () => {};
+  const stopped = new Promise<void>((resolve) => {
+    markStopped = resolve;
+  });
+  child.on("error", (cause) => {
+    const missing = (cause as NodeJS.ErrnoException).code === "ENOENT";
+    const problem = missing
+      ? `Could not start ${command}. That program was not found.`
+      : `Could not start ${command}. ${cause.message}`;
+    process.stderr.write(`${problem}\nNext: npx gatepass-mcp -- node your-mcp-server.js\n`);
+    failAll(cause);
+    markStopped();
+  });
   child.on("exit", (code) => {
     if (pending.size > 0) failAll(new Error(`The upstream MCP server exited (${code ?? "signal"}).`));
+    markStopped();
   });
   child.stderr.on("data", (chunk: Buffer) => {
     process.stderr.write(`[upstream] ${chunk.toString("utf8")}`);
@@ -56,6 +75,7 @@ export function spawnMcpProcess(command: string, args: string[]): McpTransport {
   });
 
   return {
+    stopped,
     get error() {
       return error;
     },
@@ -107,6 +127,7 @@ export async function handleClientMessage(
     return fail(id, -32602, "invalid_params");
   }
   const split = splitControl(args as Record<string, unknown>);
+  if (!split.ok) return toolError(id, split.message);
   let review: ReviewResult;
   try {
     review = gate.review({
@@ -115,23 +136,23 @@ export async function handleClientMessage(
       now: now(),
       decision: split.decision,
       actionHash: split.actionHash,
+      nonce: split.nonce,
     });
-  } catch (cause) {
-    const text = cause instanceof Error ? cause.message : "The gate could not sign this call.";
-    return fail(id, -32000, text);
+  } catch {
+    return toolError(id, "The gate could not sign this call. The tool was not run.\nNext: npx gatepass-mcp --help");
   }
   if (review.status !== "approved" || !review.record || !review.forwardArgs) {
-    log(formatNote(review));
+    log(formatLog(review));
     return toolResult(id, review, true);
   }
-  log(formatNote(review));
+  log(formatLog(review));
   let upstreamResult: Record<string, unknown>;
   try {
     upstreamResult = await upstream.request({
       jsonrpc: "2.0",
       id,
       method: "tools/call",
-      params: { name, arguments: review.forwardArgs },
+      params: { name, arguments: stripForward(review.forwardArgs) },
     });
   } catch (cause) {
     const text = cause instanceof Error ? cause.message : "The upstream MCP server failed.";
@@ -189,23 +210,70 @@ function attach(response: Record<string, unknown>, review: ReviewResult, id: unk
 }
 
 function toolResult(id: unknown, review: ReviewResult, isError: boolean, extra?: string): Record<string, unknown> {
-  const text = extra ? `${review.message}\n${extra}\n${formatNote({ ...review, message: "" }).trim()}` : formatNote(review);
+  const note = formatNote(review);
+  const args = review.argsText ? `Arguments ${review.argsText}` : "";
+  const text = [note, args, extra ?? ""].filter((line) => line.length > 0).join("\n");
   return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text }], isError } };
 }
 
-function splitControl(args: Record<string, unknown>): {
-  clean: Record<string, unknown>;
-  decision?: "approve" | "deny";
-  actionHash?: string;
-} {
+function toolError(id: unknown, message: string): Record<string, unknown> {
+  return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: message }], isError: true } };
+}
+
+const CONTROL = new Set(["gatepassDecision", "gatepassActionHash", "gatepassNonce"]);
+const HASH = /^sha256:[0-9a-f]{64}$/;
+const NONCE = /^[0-9a-f]{32}$/;
+
+export function splitControl(args: Record<string, unknown>):
+  | { ok: true; clean: Record<string, unknown>; decision?: "approve" | "deny"; actionHash?: string; nonce?: string }
+  | { ok: false; message: string } {
+  for (const key of Object.keys(args)) {
+    if (key.startsWith("gatepass") && !CONTROL.has(key)) {
+      return { ok: false, message: `Unknown field ${key}. The tool was not run.\nNext: npx gatepass-mcp --help` };
+    }
+  }
+  const decisionRaw = args.gatepassDecision;
+  const hashRaw = args.gatepassActionHash;
+  const nonceRaw = args.gatepassNonce;
+  const any = decisionRaw !== undefined || hashRaw !== undefined || nonceRaw !== undefined;
+  if (any) {
+    if (decisionRaw !== "approve" && decisionRaw !== "deny") {
+      return { ok: false, message: "gatepassDecision must be approve or deny. The tool was not run.\nNext: npx gatepass-mcp --help" };
+    }
+    if (typeof hashRaw !== "string" || !HASH.test(hashRaw)) {
+      return { ok: false, message: "gatepassActionHash must be sha256 and 64 hex characters. The tool was not run.\nNext: npx gatepass-mcp --help" };
+    }
+    if (typeof nonceRaw !== "string" || !NONCE.test(nonceRaw)) {
+      return { ok: false, message: "gatepassNonce must be 32 hex characters from the challenge. The tool was not run.\nNext: npx gatepass-mcp --help" };
+    }
+  }
   const clean: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(args)) {
-    if (key === "gatepassDecision" || key === "gatepassActionHash") continue;
+    if (CONTROL.has(key)) continue;
     clean[key] = value;
   }
-  const decision = args.gatepassDecision === "approve" || args.gatepassDecision === "deny" ? args.gatepassDecision : undefined;
-  const actionHash = typeof args.gatepassActionHash === "string" ? args.gatepassActionHash : undefined;
-  return { clean, decision, actionHash };
+  if (!any) return { ok: true, clean };
+  return { ok: true, clean, decision: decisionRaw, actionHash: hashRaw, nonce: nonceRaw };
+}
+
+function stripForward(args: Record<string, unknown>): Record<string, unknown> {
+  const clean: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(args)) {
+    if (key.startsWith("gatepass")) continue;
+    clean[key] = value;
+  }
+  return clean;
+}
+
+export function assertSpawnArgv(command: string, args: readonly string[]): void {
+  if (command.length === 0 || command.includes("\0")) {
+    throw new Error("The server command is empty.\nNext: npx gatepass-mcp -- node your-mcp-server.js");
+  }
+  for (const arg of args) {
+    if (typeof arg !== "string" || arg.includes("\0")) {
+      throw new Error("A server argument is not a plain string.\nNext: npx gatepass-mcp -- node your-mcp-server.js");
+    }
+  }
 }
 
 function fail(id: unknown, code: number, message: string): Record<string, unknown> {

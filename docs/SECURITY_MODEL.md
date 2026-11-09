@@ -1,0 +1,50 @@
+# Security model
+
+This note describes what the current tree actually checks. It is not a certification and not a promise about a hosted service.
+
+## Tool calls
+
+The proxy sits in front of an MCP server you already run.
+
+- If the gate throws, the call is denied. The upstream server is not asked to run the tool.
+- Risky calls bind the exact arguments with canonical JSON and a sha256 action hash. A changed amount, account, or reference does not match.
+- A challenge carries a nonce and expires after 5 minutes. An approval is single-use in that process. Restarting the process forgets unused challenges, which means an old approval cannot be replayed after a restart either, because there is no open challenge.
+- Hash and nonce checks use a constant-time compare.
+- `gatepassDecision` must be `approve` or `deny`. `gatepassActionHash` must be `sha256:` plus 64 hex characters. `gatepassNonce` must be 32 hex characters. Anything else is denied.
+- Arguments larger than 8,192 characters, and MCP frames larger than 64 KiB, are refused.
+- Those approval fields are removed before the upstream server sees the call. Unknown `gatepass*` fields are refused.
+- Stderr does not include argument values, the nonce, or the action hash. The tool result still includes the arguments so a person can see the exact call.
+- The child process is started with `shell: false`. The command and arguments are passed as an array. A NUL byte is refused.
+- The default risky list is a name list, not a detector. `--risky` replaces it. `--default-deny` asks before every tool that is not named in `--quiet`.
+
+## Records
+
+A check shows Valid only when the signature matches, the record is not revoked, and the time check passes.
+
+- A changed byte fails the signature. The page withholds the facts.
+- Revoked means the signature still matches and the authority does not stand. Hold produces that state. The earlier signature is not rewritten.
+- Decision records do not carry a permit expiry field. A record whose `at` time is more than two minutes in the future is not Valid. Receipts do carry `permitExpiresAt`. When the page checks a receipt, a permit at or before the current time is not Valid.
+- The public sample key is accepted only in Sample mode, and only when the record is marked synthetic. The page says Sample. Production mode rejects that key. Do not use it for a live payment.
+
+## Pages
+
+`apps/www`, `apps/verify`, and `apps/signup` each ship `public/_headers` for Cloudflare. The policy sets a strict Content-Security-Policy, HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`, and a locked-down Permissions-Policy. Theme setup is an external script, so `script-src` does not allow inline scripts.
+
+A shared record rides in the URL fragment (`#gp=`). The page reads that fragment in the browser. It is not sent to a server as part of the HTTP request.
+
+## Waitlist
+
+The access form accepts POST only.
+
+- Email is trimmed, lowercased, and checked. The address is not echoed in the response.
+- The body must be at most 4,096 bytes.
+- A filled `website` field is treated as a bot. The response looks like success and nothing is stored.
+- An `Origin` that is not on the allow list is refused. A configured blob or database store also refuses a missing `Origin`.
+- Five tries per minute per address. The in-process limiter covers local and Netlify runs. `allowKv` is the Cloudflare KV path: the key is a hash of the address, not the address itself.
+- Errors shown to the browser do not include the address or the storage setup.
+
+## Supply chain
+
+Dependencies are locked in `package-lock.json`. `gatepass-mcp` runtime dependencies are the two pinned `@noble` packages. The kit is bundled into that package so a fresh install does not fetch the private workspace. `files` allows `bin`, `dist`, and `README.md`. `private` stays true. `publishConfig` asks for restricted access and provenance, and this tree does not publish.
+
+Dependabot and CodeQL workflows are in `.github`.

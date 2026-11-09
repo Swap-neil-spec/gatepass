@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   actionHash,
   canonical,
@@ -13,6 +14,7 @@ import {
   issueReceipt,
   parsePolicy,
   revokeDecisionRecord,
+  safeEqual,
   verifyDecisionRecord,
   type DecisionRecordDoc,
   type Permit,
@@ -35,8 +37,13 @@ const CASE_REF = /^[A-Z0-9-]{4,32}$/;
 const CLOCK = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const REF_KEYS = ["caseRef", "orderRef", "transferRef", "reference"] as const;
 
+const MAX_ARGS_CHARS = 8_192;
+const APPROVAL_WINDOW_MS = 300_000;
+
 export interface ProxyGateOptions {
   riskyTools?: readonly string[];
+  quietTools?: readonly string[];
+  defaultDeny?: boolean;
   agentId?: string;
   firmId?: string;
   firmLabel?: string;
@@ -48,6 +55,7 @@ export interface ReviewInput {
   now: string;
   decision?: "approve" | "deny";
   actionHash?: string;
+  nonce?: string;
 }
 
 export interface ReviewResult {
@@ -60,6 +68,8 @@ export interface ReviewResult {
   localUrl: string | null;
   forwardArgs: Record<string, unknown> | null;
   actionHash: string | null;
+  nonce: string | null;
+  argsText: string | null;
 }
 
 export interface HoldResult {
@@ -84,6 +94,10 @@ export interface ProxyGate {
 
 export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
   const riskyTools = new Set(options.riskyTools ?? DEFAULT_RISKY_TOOLS);
+  const quietTools = new Set(options.quietTools ?? []);
+  const defaultDeny = options.defaultDeny === true;
+  const open = new Map<string, { nonce: string; expiresAt: number }>();
+  const used = new Set<string>();
   const agentId = options.agentId ?? AGENT_ID;
   const firmId = options.firmId ?? FIRM_ID;
   const firmLabel = options.firmLabel ?? FIRM_LABEL;
@@ -98,12 +112,31 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
   }
 
   function risky(tool: string): boolean {
+    if (quietTools.has(tool)) return false;
+    if (defaultDeny) return true;
     return riskyTools.has(tool);
   }
 
   function review(input: ReviewInput): ReviewResult {
+    try {
+      return reviewInner(input);
+    } catch {
+      return plain("denied", "gate_error", "The gate could not sign this call. The tool was not run.");
+    }
+  }
+
+  function reviewInner(input: ReviewInput): ReviewResult {
     if (!CLOCK.test(input.now)) {
       return plain("denied", "clock_invalid", "The clock value is not UTC ISO-8601 with milliseconds. The tool was not run.");
+    }
+    let encoded = "";
+    try {
+      encoded = JSON.stringify(input.args);
+    } catch {
+      return plain("denied", "args_invalid", "These arguments cannot be signed. The tool was not run.");
+    }
+    if (encoded.length > MAX_ARGS_CHARS) {
+      return plain("denied", "too_large", "These arguments are too large. The tool was not run.");
     }
     if (!toolNameOk(input.tool)) {
       return plain(
@@ -149,20 +182,24 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     }
 
     if (!input.decision) {
+      const nonce = randomBytes(16).toString("hex");
+      open.set(hashed, { nonce, expiresAt: Date.parse(input.now) + APPROVAL_WINDOW_MS });
       return {
         status: "challenge",
         reason: "needs_human",
-        message: `Needs a person. ${input.tool} was not run. Call it again with the same arguments, gatepassDecision set to approve or deny, and gatepassActionHash set to ${hashed}. Arguments ${JSON.stringify(bound.bound)}.`,
+        message: `Needs a person. ${input.tool} was not run. Call it again with the same arguments, gatepassDecision set to approve or deny, gatepassActionHash set to ${hashed}, and gatepassNonce set to ${nonce}.`,
         record: null,
         brief: null,
         verifyUrl: null,
         localUrl: null,
         forwardArgs: null,
         actionHash: hashed,
+        nonce,
+        argsText: JSON.stringify(bound.bound),
       };
     }
 
-    if (input.decision === "approve" && input.actionHash !== hashed) {
+    if (!input.actionHash || !safeEqual(input.actionHash, hashed)) {
       const denied = signed(input, bound, permit, action, policy, null, "denied", "denied", "args_mismatch", false, hashed);
       return {
         ...denied,
@@ -170,6 +207,23 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
         message: `The approval hash does not match these arguments. ${input.tool} was not run. Record ${denied.record?.id ?? "none"}.`,
       };
     }
+    const pending = open.get(hashed);
+    if (!pending) {
+      const reason = used.has(hashed) ? "replay" : "no_challenge";
+      const why = reason === "replay"
+        ? "That approval was already used. The tool was not run."
+        : "Approve only a challenge this process just issued. The tool was not run.";
+      return plain("denied", reason, why);
+    }
+    if (!input.nonce || !safeEqual(input.nonce, pending.nonce)) {
+      return plain("denied", "nonce", "The approval nonce does not match this challenge. The tool was not run.");
+    }
+    if (Date.parse(input.now) >= pending.expiresAt) {
+      open.delete(hashed);
+      return plain("denied", "expired", "That approval expired. Start again and approve within 5 minutes. The tool was not run.");
+    }
+    open.delete(hashed);
+    used.add(hashed);
 
     const approval = issueApproval({
       id: nextId("ap"),
@@ -248,13 +302,15 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     return {
       status,
       reason,
-      message: `${verb}. ${input.tool}. ${ran} Record ${record.id}. Result ${record.result}. Arguments ${JSON.stringify(bound.bound)}.`,
+      message: `${verb}. ${input.tool}. ${ran} Record ${record.id}. Result ${record.result}.`,
       record,
       brief: briefFor(record),
       verifyUrl: urls.publicUrl,
       localUrl: urls.localUrl,
-      forwardArgs: forward ? input.args : null,
+      forwardArgs: forward ? stripGatepass(input.args) : null,
       actionHash: hashed,
+      nonce: null,
+      argsText: JSON.stringify(bound.bound),
     };
   }
 
@@ -345,6 +401,19 @@ export function formatNote(parts: {
   return lines.join("\n");
 }
 
+/** Stderr form. Argument values, nonces, and action hashes are not written. */
+export function formatLog(parts: {
+  message: string;
+  brief: RoleBrief | null;
+  verifyUrl: string | null;
+  localUrl: string | null;
+}): string {
+  return formatNote(parts)
+    .replace(/gatepassNonce set to [0-9a-f]{32}/g, "gatepassNonce set to [redacted]")
+    .replace(/gatepassActionHash set to sha256:[0-9a-f]{64}/g, "gatepassActionHash set to [redacted]")
+    .replace(/sha256:[0-9a-f]{64}/g, "sha256:[redacted]");
+}
+
 function plain(status: "denied", reason: string, message: string): ReviewResult {
   return {
     status,
@@ -356,7 +425,18 @@ function plain(status: "denied", reason: string, message: string): ReviewResult 
     localUrl: null,
     forwardArgs: null,
     actionHash: null,
+    nonce: null,
+    argsText: null,
   };
+}
+
+function stripGatepass(args: Record<string, unknown>): Record<string, unknown> {
+  const clean: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(args)) {
+    if (key.startsWith("gatepass")) continue;
+    clean[key] = value;
+  }
+  return clean;
 }
 
 function bindArgs(tool: string, args: Record<string, unknown>): BoundArgs {

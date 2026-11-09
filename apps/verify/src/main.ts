@@ -56,14 +56,14 @@ const state: {
   linkBroken: boolean;
   surface: "receipt" | "graph";
 } = {
-  mode: "decision",
+  mode: "paste",
   paste: "",
   submitted: false,
   loading: false,
   view: null,
-  decision: verifyDecisionRecord(sampleDecision),
-  focusId: sampleDecision.id,
-  motion: "is-in",
+  decision: null,
+  focusId: undefined,
+  motion: "",
   arrivedByLink: false,
   linkBroken: false,
   surface: wantsGraph(new URLSearchParams(location.search).get("view")) ? "graph" : "receipt",
@@ -177,10 +177,10 @@ function stage(): HTMLElement {
   const node = h("main", "stage", [
     linkNote(),
     h("section", "hero", [
-      h("p", "kicker", ["Record of Trust"]),
-      h("h1", "", ["Check a receipt."]),
-      h("p", "lede", ["A signed Decision Record anyone can verify. No account. Not a certification."]),
-      h("p", "rule", ["Receipt everything. Interrupt rarely."]),
+      h("p", "kicker", ["Check"]),
+      h("h1", "", ["Check a link."]),
+      h("p", "lede", ["Paste a GatePass link. This page says whether the signature matches. No account. Not a certification."]),
+      statusLegend(),
       h("p", "status-glance", [verdictLine()], { id: "glance-status" }),
     ]),
   ]);
@@ -242,27 +242,27 @@ function selectMode(mode: Mode): void {
   state.linkBroken = false;
   if (mode === "sample") {
     state.decision = null;
-    state.view = verifyPayload(sample);
+    state.view = verifyPayload(sample, checkOptions());
     state.focusId = sample.focusId;
     state.motion = "is-in";
   } else if (mode === "decision") {
     state.view = null;
-    state.decision = verifyDecisionRecord(sampleDecision);
+    state.decision = verifyDecisionRecord(sampleDecision, checkOptions());
     state.focusId = sampleDecision.id;
     state.motion = "is-in";
   } else if (mode === "tampered") {
     state.view = null;
-    state.decision = verifyDecisionRecord(tamperedDecision);
+    state.decision = verifyDecisionRecord(tamperedDecision, checkOptions());
     state.focusId = tamperedDecision.id;
     state.motion = "is-bad";
   } else if (mode === "revoked") {
     state.view = null;
-    state.decision = verifyDecisionRecord(revokedDecision);
+    state.decision = verifyDecisionRecord(revokedDecision, checkOptions());
     state.focusId = revokedDecision.id;
     state.motion = "is-in";
   } else if (mode === "rejected") {
     state.view = null;
-    state.decision = verifyDecisionRecord(sameParty);
+    state.decision = verifyDecisionRecord(sameParty, checkOptions());
     state.focusId = sameParty.id;
     state.motion = "is-bad";
   } else if (state.submitted) {
@@ -472,7 +472,7 @@ function pasteForm(): HTMLElement {
     if (chosen) takeFile(chosen);
   });
   const submit = el("button", { type: "submit", class: "btn btn-primary" });
-  submit.textContent = "Check receipt";
+  submit.textContent = "Check this link";
   form.append(label, area, h("p", "paste-hint", ["No account. The page reads the record, not a message body."], { id: "paste-hint" }), h("div", "paste-actions", [fileLabel, file, submit]));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -508,10 +508,26 @@ function issueCta(): HTMLElement {
   return row;
 }
 
+function statusLegend(): HTMLElement {
+  const rows: Array<[string, string]> = [
+    ["Valid", "The signature matches and this record still stands. If it says Sample, the public sample key signed it."],
+    ["Invalid", "The signature does not match, the link cannot be read, or the record is past its time. Facts stay hidden when the signature fails."],
+    ["Held", "A person held a record that checked as Valid. The next check says Revoked."],
+    ["Revoked", "The signature still matches. The authority does not stand."],
+  ];
+  const list = h("dl", "status-words");
+  for (const [word, text] of rows) list.append(h("div", "", [h("dt", "", [word]), h("dd", "", [text])]));
+  return list;
+}
+
+function checkOptions(): { mode: "sample"; now: string } {
+  return { mode: "sample", now: new Date().toISOString() };
+}
+
 function emptyPaste(): HTMLElement {
   return h("section", "card empty", [
-    h("h2", "", ["Paste a receipt or drop a JSON file."]),
-    h("p", "", ["Or open the sample. No account. A message body does not belong in a receipt."]),
+    h("h2", "", ["Paste a link, or try the sample."]),
+    h("p", "", ["Paste a verify link or the record JSON in the box above. The #gp= part stays in this browser. Nothing is sent to a server."]),
     recover(),
   ]);
 }
@@ -548,12 +564,12 @@ function inspect(raw: string): void {
     return;
   }
   if (isDecision(parsed)) {
-    state.decision = verifyDecisionRecord(parsed);
+    state.decision = verifyDecisionRecord(parsed, checkOptions());
     state.view = null;
     return;
   }
   state.decision = null;
-  state.view = verifyPayload(raw);
+  state.view = verifyPayload(raw, checkOptions());
 }
 
 function isHaps(value: unknown): boolean {
@@ -701,21 +717,24 @@ function verdictLine(): string {
   if (state.linkBroken) return "This link does not contain a record this page can read.";
   if (state.decision) return decisionWhy(state.decision);
   if (state.view) return plainReason(state.view);
-  if (state.mode === "paste" && !state.submitted) return "Paste a receipt to check it.";
+  if (state.mode === "paste" && !state.submitted) return "Paste a link, or try the sample.";
   return "Checking the signature.";
 }
 
-function verdictWord(check: DecisionCheck): "Valid" | "Tampered" | "Revoked" | "Rejected" | "HAPS only" {
+function verdictWord(check: DecisionCheck): "Valid" | "Invalid" | "Tampered" | "Revoked" | "Rejected" | "HAPS only" {
   if (check.errors.includes("haps_only")) return "HAPS only";
   if (check.errors.includes("same_party")) return "Rejected";
   if (check.record && (check.record.revokeStatus === "revoked" || check.record.result === "revoked") && check.ok) return "Revoked";
+  if (check.errors.includes("sample_key") || check.errors.includes("expired")) return "Invalid";
   if (!check.ok || !check.record) return "Tampered";
   return "Valid";
 }
 
 function decisionWhy(check: DecisionCheck): string {
+  if (check.errors.includes("sample_key")) return "Invalid. The sample key is not a production signer.";
+  if (check.errors.includes("expired")) return "Invalid. This record is outside its time window. It is not Valid.";
   if (check.errors.includes("haps_only")) {
-    return "This file is not a GatePass Decision Record. Permission, playbook, and revoke are not in it.";
+    return "This file is not a GatePass record. The page cannot check permission or revoke from it.";
   }
   if (check.errors.includes("same_party")) {
     const extra = check.errors.includes("args_mismatch") ? " The supplied arguments do not match the signed record." : "";
@@ -727,9 +746,11 @@ function decisionWhy(check: DecisionCheck): string {
     return "Tampered. The signature does not match. Facts withheld.";
   }
   if (check.record.revokeStatus === "revoked" || check.record.result === "revoked") {
-    return "Revoked. The signature still matches. This authority no longer stands.";
+    const sample = check.record.synthetic ? " Sample. The public sample key signed it." : "";
+    return `Revoked. The signature still matches. This authority no longer stands.${sample}`;
   }
-  return "Valid. Arguments bound. Not revoked. Send the link. The other person sees this same check.";
+  const sample = check.record.synthetic ? " Sample. The public sample key signed it." : "";
+  return `Valid. Arguments bound. Not revoked.${sample} Send the link. The other person sees this same check.`;
 }
 
 function plainReason(view: VerificationView): string {
@@ -739,7 +760,9 @@ function plainReason(view: VerificationView): string {
       : "Verified. Arguments bound. Not revoked.";
   }
   if (view.tone === "unknown_issuer") return "The signature is valid. This build does not recognize the signer.";
-  if (view.errors.includes("not_json") || view.errors.includes("schema_invalid")) return "This is not a receipt this page can check. Facts are withheld.";
+  if (view.errors.includes("expired")) return "Invalid. The signature matches. This permit has expired, so it is not Valid.";
+  if (view.errors.includes("sample_key")) return "Invalid. The sample key is not a production signer.";
+  if (view.errors.includes("not_json") || view.errors.includes("schema_invalid")) return "This is not a record this page can check. Facts are withheld.";
   if (view.errors.includes("payload_too_large")) return "That payload is too large to check here.";
   if (view.errors.includes("chain_broken")) return "These receipts do not link. A middle entry was changed, so the facts are withheld.";
   return "The signature does not match. The payload was changed after signing, so the facts are withheld.";

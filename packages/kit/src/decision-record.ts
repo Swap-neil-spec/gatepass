@@ -201,7 +201,13 @@ export function revokeDecisionRecord(input: {
 
 export function verifyDecisionRecord(
   value: unknown,
-  options: { args?: Record<string, unknown>; namespaceId?: string; requireActive?: boolean } = {},
+  options: {
+    args?: Record<string, unknown>;
+    namespaceId?: string;
+    requireActive?: boolean;
+    now?: string;
+    mode?: "sample" | "production";
+  } = {},
 ): DecisionCheck {
   const parsed = parseDoc(value);
   if (!parsed.record) return { ok: false, record: null, errors: parsed.errors, callable: false };
@@ -222,10 +228,16 @@ export function verifyDecisionRecord(
     } catch {
       action = "";
     }
-    if (argsHash !== record.argsHash || action !== record.actionHash) errors.push("args_mismatch");
+    if (!safeEqual(argsHash, record.argsHash) || !safeEqual(action, record.actionHash)) errors.push("args_mismatch");
   }
   if (record.approverId !== null && record.approverId === record.agentId) errors.push("same_party");
   if (options.requireActive && record.revokeStatus !== "active") errors.push("revoked");
+  if (options.mode === "production" && record.publicKey === DEMO_AUDITOR_PUBLIC_KEY) errors.push("sample_key");
+  if (options.now) {
+    const now = Date.parse(options.now);
+    const at = Date.parse(record.at);
+    if (!Number.isFinite(now) || !Number.isFinite(at) || at > now + 120_000) errors.push("expired");
+  }
   const ok = errors.length === 0;
   return { ok, record: ok ? record : record, errors, callable: ok && record.revokeStatus === "active" && record.result !== "revoked" };
 }

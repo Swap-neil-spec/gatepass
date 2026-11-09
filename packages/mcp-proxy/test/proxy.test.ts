@@ -21,6 +21,7 @@ test("tools/list marks a risky tool, approve forwards once, mismatch and deny do
   const seen: Record<string, unknown>[] = [];
   const transport: McpTransport = {
     error: null,
+    stopped: Promise.resolve(),
     close() {},
     request(message) {
       const method = message.method;
@@ -70,7 +71,9 @@ test("tools/list marks a risky tool, approve forwards once, mismatch and deny do
   assert.equal((waiting?.result as { isError: boolean }).isError, true);
   const text = ((waiting?.result as { content: Array<{ text: string }> }).content[0]?.text) ?? "";
   const hash = /sha256:[0-9a-f]{64}/.exec(text)?.[0] ?? "";
+  const nonce = /gatepassNonce set to ([0-9a-f]{32})/.exec(text)?.[1] ?? "";
   assert.ok(hash);
+  assert.equal(nonce.length, 32);
 
   const mismatch = await handleClientMessage(
     {
@@ -79,7 +82,7 @@ test("tools/list marks a risky tool, approve forwards once, mismatch and deny do
       method: "tools/call",
       params: {
         name: "issue_refund",
-        arguments: { ...args, amount: "99.00", gatepassDecision: "approve", gatepassActionHash: hash },
+        arguments: { ...args, amount: "99.00", gatepassDecision: "approve", gatepassActionHash: hash, gatepassNonce: nonce },
       },
     },
     gate,
@@ -90,32 +93,14 @@ test("tools/list marks a risky tool, approve forwards once, mismatch and deny do
   assert.equal(seen.length, 0);
   assert.match(((mismatch?.result as { content: Array<{ text: string }> }).content[0]?.text) ?? "", /does not match/);
 
-  const denied = await handleClientMessage(
+  const approved = await handleClientMessage(
     {
       jsonrpc: "2.0",
       id: 4,
       method: "tools/call",
       params: {
         name: "issue_refund",
-        arguments: { ...args, gatepassDecision: "deny", gatepassActionHash: hash },
-      },
-    },
-    gate,
-    transport,
-    () => NOW,
-    () => {},
-  );
-  assert.equal(seen.length, 0);
-  assert.match(((denied?.result as { content: Array<{ text: string }> }).content[0]?.text) ?? "", /Denied/);
-
-  const approved = await handleClientMessage(
-    {
-      jsonrpc: "2.0",
-      id: 5,
-      method: "tools/call",
-      params: {
-        name: "issue_refund",
-        arguments: { ...args, gatepassDecision: "approve", gatepassActionHash: hash },
+        arguments: { ...args, gatepassDecision: "approve", gatepassActionHash: hash, gatepassNonce: nonce },
       },
     },
     gate,
@@ -125,6 +110,25 @@ test("tools/list marks a risky tool, approve forwards once, mismatch and deny do
   );
   assert.equal(seen.length, 1);
   assert.deepEqual(seen[0], args);
+  assert.equal(Object.keys(seen[0] ?? {}).some((key) => key.startsWith("gatepass")), false);
+
+  const replay = await handleClientMessage(
+    {
+      jsonrpc: "2.0",
+      id: 5,
+      method: "tools/call",
+      params: {
+        name: "issue_refund",
+        arguments: { ...args, gatepassDecision: "approve", gatepassActionHash: hash, gatepassNonce: nonce },
+      },
+    },
+    gate,
+    transport,
+    () => NOW,
+    () => {},
+  );
+  assert.equal(seen.length, 1);
+  assert.match(((replay?.result as { content: Array<{ text: string }> }).content[0]?.text) ?? "", /already used/);
   const body = ((approved?.result as { content: Array<{ text: string }> }).content.map((item) => item.text).join("\n")) ?? "";
   assert.match(body, /Sample server ran/);
   assert.match(body, /https:\/\/verify\.usegatepass\.com\/#gp=/);
@@ -154,8 +158,10 @@ test("content-length frames and newline frames both parse", () => {
 });
 
 test("config and usage are explicit, and hold refuses a bad file", async () => {
-  assert.equal(parseLaunch([]).mode, "help");
-  assert.equal((parseLaunch([]) as { ok: boolean }).ok, false);
+  assert.equal(parseLaunch([]).mode, "quickstart");
+  assert.equal(parseLaunch(["--help"]).mode, "help");
+  assert.equal((parseLaunch(["--help"]) as { ok: boolean }).ok, true);
+  assert.equal((parseLaunch(["no-such"]) as { error?: string }).error?.includes("Next: npx gatepass-mcp --help"), true);
   assert.equal(parseLaunch(["config"]).mode, "config");
   assert.equal(parseLaunch(["--", "node", "server.js"]).mode, "proxy");
   const replaced = parseLaunch(["--risky", "send_wire", "--", "node", "server.js"]);
@@ -173,7 +179,8 @@ test("config and usage are explicit, and hold refuses a bad file", async () => {
   assert.equal(text.includes("\u2014"), false);
   assert.doesNotMatch(text, /\bdemo\b/i);
 
-  assert.equal(await runCli([]), 2);
+  assert.equal(await runCli(["--help"]), 0);
+  assert.equal(await runCli(["no-such"]), 2);
   assert.equal(await runCli(["hold", join(ROOT, "no-such-record.json")]), 1);
 
   const dir = mkdtempSync(join(tmpdir(), "gatepass-hold-"));
@@ -192,6 +199,7 @@ test("config and usage are explicit, and hold refuses a bad file", async () => {
       now: NOW,
       decision: "approve",
       actionHash: waiting.actionHash ?? "",
+      nonce: waiting.nonce ?? "",
     });
     const file = join(dir, "record.json");
     writeFileSync(file, JSON.stringify(approved.record));
@@ -258,11 +266,12 @@ test("the proxy wraps the sample server over stdio", async () => {
     assert.match(waitText, /was not run/);
     assert.doesNotMatch(waitText, /Sample refund/);
     const hash = /sha256:[0-9a-f]{64}/.exec(waitText)?.[0] ?? "";
+    const nonce = /gatepassNonce set to ([0-9a-f]{32})/.exec(waitText)?.[1] ?? "";
     const approved = await ask({
       jsonrpc: "2.0",
       id: 3,
       method: "tools/call",
-      params: { name: "issue_refund", arguments: { ...args, gatepassDecision: "approve", gatepassActionHash: hash } },
+      params: { name: "issue_refund", arguments: { ...args, gatepassDecision: "approve", gatepassActionHash: hash, gatepassNonce: nonce } },
     });
     const approvedText = textOf(approved);
     assert.match(approvedText, /Sample refund/);

@@ -18,16 +18,17 @@ test("begin then finish signs the exact arguments and a changed amount does not"
   assert.equal(waiting.status, "challenge");
   assert.equal(waiting.forwardArgs, null);
   const hash = waiting.actionHash ?? "";
+  const nonce = waiting.nonce ?? "";
 
-  const changed = finishApproval(gate, "issue_refund", { ...ARGS, amount: "99.00" }, NOW, hash, "approve");
+  const changed = finishApproval(gate, "issue_refund", { ...ARGS, amount: "99.00" }, NOW, hash, "approve", nonce);
   assert.equal(changed.reason, "args_mismatch");
   assert.equal(changed.forwardArgs, null);
 
-  const denied = finishApproval(gate, "issue_refund", { ...ARGS, orderRef: "ORD-1002" }, NOW, hash, "deny");
+  const denied = finishApproval(gate, "issue_refund", { ...ARGS, orderRef: "ORD-1002" }, NOW, hash, "deny", nonce);
   assert.equal(denied.status, "denied");
   assert.equal(denied.forwardArgs, null);
 
-  const approved = finishApproval(gate, "issue_refund", ARGS, NOW, hash, "approve");
+  const approved = finishApproval(gate, "issue_refund", ARGS, NOW, hash, "approve", nonce);
   assert.equal(approved.status, "approved");
   assert.deepEqual(approved.forwardArgs, ARGS);
   assert.match(explain(approved), /https:\/\/verify\.usegatepass\.com\/#gp=/);
