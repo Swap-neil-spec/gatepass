@@ -28,10 +28,6 @@ app.append(
           "The form keeps an address when this host is configured to. No count is published. If this host does not keep addresses, the page says so.",
         ),
         fact(
-          "Mars",
-          "Mars consumes a sample Decision Record. It does not issue one. A heal runs in the sample only when the record is Valid. The Mars product is not linked from this site.",
-        ),
-        fact(
           "No logos yet",
           "There is no customer list on this site, and no metric that stands in for one.",
         ),

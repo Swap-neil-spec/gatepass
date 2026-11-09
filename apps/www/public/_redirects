@@ -1,0 +1,10 @@
+# www and the apex share this project. Send www to the apex.
+https://www.usegatepass.com/* https://usegatepass.com/:splat 301
+
+/verify /verify/ 301
+/signup /signup/ 301
+/mars / 301
+/mars/ / 301
+/mars/* / 301
+/trust /trust/ 301
+/early-access /early-access/ 301

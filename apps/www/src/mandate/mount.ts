@@ -42,6 +42,7 @@ export function mountMandate(
     graph?: MandateGraph;
     shareOrigin: string;
     sharePath: string;
+    accessHref?: string;
     onOpenSample?: () => void;
     onRetry?: () => void;
   },
@@ -291,7 +292,7 @@ export function mountMandate(
       h("h3", "", [ISSUER_BLOCKED.title]),
       h("p", "", [ISSUER_BLOCKED.body]),
       h("div", "mandate-actions", [
-        h("a", "btn btn-primary btn-sm", ["Request access"], { href: "https://signup.usegatepass.com" }),
+        h("a", "btn btn-primary btn-sm", ["Request access"], { href: options.accessHref?.trim() || "https://signup.usegatepass.com" }),
         close,
       ]),
     ], { role: "region", "aria-label": ISSUER_BLOCKED.title });

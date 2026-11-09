@@ -384,6 +384,7 @@ function paintGraph(panel: Element): void {
     graph: currentMandateGraph(),
     shareOrigin: location.origin,
     sharePath: slug ? `/s/${slug}/` : location.pathname,
+    accessHref: signupHref(import.meta.env.GATEPASS_SIGNUP_URL),
     onOpenSample: () => {
       state.linkBroken = false;
       state.surface = "graph";

@@ -38,6 +38,14 @@ FROM gatepass_waitlist
 WHERE product = 'mars';
 ```
 
+## Cloudflare KV
+
+Binding name: `WAITLIST`. Namespace title: `gatepass-waitlist`. The namespace id is in `apps/signup/wrangler.toml`.
+
+Keys and JSON values match this blob store. Dedup is still email + product.
+
+Import with `node scripts/import-waitlist-to-kv.mjs export.json`. The file is a JSON array of `{store, key, value}`. Only rows whose `store` is `gatepass-waitlist` are written. A key that already exists is left unchanged. The script prints counts only.
+
 ## Confirmation email
 
 `queueWaitlistConfirm` in `apps/signup/server/confirm.ts` returns `channel: "in_app"`, `sent: false`, `reason: "mail_provider_unconfigured"`.

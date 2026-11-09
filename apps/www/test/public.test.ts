@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { GOLDEN_VERIFY_URL } from "../../verify/src/golden-url.js";
 import { goldenVerifyUrl } from "../../verify/src/sample.js";
+import { goldenSampleUrl, originFrom, SIGNUP_PROD, VERIFY_PROD } from "../src/hosts.js";
 
 const root = new URL("..", import.meta.url);
 
@@ -22,11 +23,11 @@ test("the apex site publishes dist, the waitlist function, and the sample clip",
   assert.match(landing, /Every agent action, with a verifiable receipt/);
   assert.match(landing, /Receipt everything\. Interrupt rarely/);
   assert.equal(landing.split("See a real record").length - 1, 2);
-  assert.match(landing, /GOLDEN_VERIFY_URL/);
-  assert.match(landing, /https:\/\/signup\.usegatepass\.com/);
+  assert.match(landing, /goldenSampleUrl/);
+  assert.match(landing, /signupOrigin/);
   assert.match(landing, /Tamper it/);
-  assert.match(landing, /gatepass-mars-sample\.mp4/);
   assert.match(landing, /\/sample\/sample\.mp4/);
+  assert.equal(landing.includes("gatepass-mars-sample.mp4"), false);
   assert.equal(/\bdemo\b/i.test(landing), false);
   assert.match(landing, /prefers-reduced-motion/);
   assert.equal(landing.includes("passkey_stub"), false);
@@ -37,12 +38,11 @@ test("the apex site publishes dist, the waitlist function, and the sample clip",
 test("public copy stays inside the honest claim list", () => {
   const blob = [
     "src/landing.ts",
-    "src/mars.ts",
-    "src/stills.ts",
     "src/trust.ts",
     "src/chrome.ts",
+    "src/hosts.ts",
+    "src/site.css",
     "index.html",
-    "mars/index.html",
     "trust/index.html",
     "public/sample/captions.vtt",
     "../verify/src/main.ts",
@@ -78,9 +78,9 @@ test("public copy stays inside the honest claim list", () => {
   assert.equal(/\bdemo\b/i.test(read("../../docs/SPEC.md")), false);
   assert.equal(/\barr\b/.test(blob), false);
   assert.equal(blob.includes("mars.usegatepass.com"), false);
+  assert.equal(/\bmars\b/i.test(blob), false);
   assert.match(blob, /no wire/);
   assert.match(blob, /not a certification/);
-  assert.match(read("src/mars.ts"), /no heal|does not run/i);
 });
 
 test("early access prices are labeled as hypotheses", () => {
@@ -94,6 +94,15 @@ test("early access prices are labeled as hypotheses", () => {
   assert.equal(read("../signup/src/pricing.ts").toLowerCase().includes("demo"), false);
   assert.match(read("vite.config.ts"), /early-access\/index\.html/);
   assert.match(read("netlify.toml"), /\/early-access/);
+  assert.match(read("netlify.toml"), /from = "\/mars\/"/);
+  assert.match(read("netlify.toml"), /to = "\/"/);
+  assert.match(read("public/_redirects"), /\/mars\/\s+\/\s+301/);
+  assert.match(read("public/_redirects"), /www\.usegatepass\.com/);
+  const pages = read("wrangler.toml");
+  assert.match(pages, /name = "gatepass-www"/);
+  assert.match(pages, /pages_build_output_dir = "dist"/);
+  assert.match(pages, /WAITLIST_STORE = "demo"/);
+  assert.equal(pages.includes("c3f41fe5c7fb4ba8b749319f89db7fa9"), false);
   const page = read("../signup/src/main.ts");
   assert.match(page, /Role/);
   assert.match(page, /Agent stack/);
@@ -109,4 +118,15 @@ test("record of trust tokens are the ones on the page", () => {
     assert.match(css, new RegExp(token));
   }
   assert.equal(css.includes("cyan"), false);
+  assert.equal(/\bmars\b/.test(css), false);
+});
+
+test("preview hosts can replace the production origins", () => {
+  assert.equal(originFrom(undefined, VERIFY_PROD), VERIFY_PROD);
+  assert.equal(originFrom(" https://gatepass-verify.pages.dev/ ", VERIFY_PROD), "https://gatepass-verify.pages.dev");
+  assert.equal(SIGNUP_PROD, "https://signup.usegatepass.com");
+  const sample = goldenSampleUrl();
+  assert.equal(sample.startsWith(`${VERIFY_PROD}/#gp=`), true);
+  assert.equal(sample.slice(sample.indexOf("#")), GOLDEN_VERIFY_URL.slice(GOLDEN_VERIFY_URL.indexOf("#")));
+  assert.match(read("src/pages/signup.ts"), /signupOrigin\(\)/);
 });

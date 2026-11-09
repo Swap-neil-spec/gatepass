@@ -1,6 +1,7 @@
 import { DESIGN_PARTNER_PLACEHOLDER_URL } from "../../../signup/src/partners.js";
 import { EARLY_ACCESS } from "../../../signup/src/pricing.js";
 import { siteFooter, siteHeader } from "../chrome.js";
+import { signupOrigin } from "../hosts.js";
 import { h } from "../dom.js";
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -17,7 +18,7 @@ app.append(
       h("p", "plain", [EARLY_ACCESS.partner]),
       h("p", "plain", [EARLY_ACCESS.recordkeeping]),
       h("div", "cta-row", [
-        h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com" }),
+        h("a", "btn btn-primary", ["Request access"], { href: signupOrigin() }),
         h("a", "btn btn-secondary", ["Book a design partner slot"], {
           href: DESIGN_PARTNER_PLACEHOLDER_URL,
           rel: "nofollow noopener noreferrer",

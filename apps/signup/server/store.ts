@@ -1,53 +1,25 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { clipText, isEmail, normalizeRole, type Role } from "../src/email.js";
+import { normalizeProduct } from "../src/qualify.js";
 import {
-  normalizeActionsPerDay,
-  normalizeAgentStack,
-  normalizeProduct,
-  waitlistSlot,
-  type ActionsPerDay,
-  type Product,
-} from "../src/qualify.js";
+  allowRequest,
+  buildSignupRow,
+  rememberInBucket,
+  rememberMemory,
+  type RowFields,
+  type SignupRow,
+  type WaitlistBlobStore,
+} from "./row.js";
+
+export { allowRequest, rememberInBucket, rememberMemory };
+export type { SignupRow, WaitlistBlobStore };
 
 // Laptop: apps/signup/data/waitlist.jsonl. Production Netlify: the site blob
-// store named gatepass-waitlist. Functions do not receive NETLIFY=true.
-// netlifyFunctionEnv sets it when SITE_ID or AWS_LAMBDA_FUNCTION_NAME is set.
+// store named gatepass-waitlist. Cloudflare Pages: KV binding WAITLIST.
+// Functions do not receive NETLIFY=true. netlifyFunctionEnv sets it when
+// SITE_ID or AWS_LAMBDA_FUNCTION_NAME is set.
 // Production addresses are not kept in process memory.
-// Dedup is email + product so one person can join GatePass and Mars.
-
-export interface SignupRow {
-  email: string;
-  role: Role | null;
-  at: string;
-  product: Product;
-  company?: string;
-  useCase?: string;
-  agentStack?: string;
-  actionsPerDay?: ActionsPerDay;
-}
-
-export interface WaitlistBlobStore {
-  get(key: string): Promise<string | null>;
-  set(key: string, value: string): Promise<unknown>;
-}
-
-export function allowRequest(
-  ip: string,
-  now: number,
-  hits: Map<string, number[]>,
-  limit = 5,
-  windowMs = 60_000,
-): boolean {
-  const recent = (hits.get(ip) ?? []).filter((at) => now - at < windowMs);
-  if (recent.length >= limit) {
-    hits.set(ip, recent);
-    return false;
-  }
-  recent.push(now);
-  hits.set(ip, recent);
-  return true;
-}
+// Dedup is email + product. One address is stored once per product.
 
 const memory = new Set<string>();
 
@@ -66,12 +38,13 @@ export function netlifyFunctionEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return { ...env, NETLIFY: "true" };
 }
 
-export function retentionMode(env: NodeJS.ProcessEnv): "file" | "neon" | "blob" | "demo" | "unconfigured" {
+export function retentionMode(env: NodeJS.ProcessEnv): "file" | "neon" | "blob" | "demo" | "kv" | "unconfigured" {
   if (env.WAITLIST_STORE === "neon") {
     return env.DATABASE_URL ? "neon" : "unconfigured";
   }
   if (env.WAITLIST_STORE === "file") return "file";
   if (env.WAITLIST_STORE === "demo") return "demo";
+  if (env.WAITLIST_STORE === "kv") return "kv";
   const netlify = onNetlifyRuntime(env);
   if (env.WAITLIST_STORE === "blob") return netlify ? "blob" : "unconfigured";
   if (netlify) return "blob";
@@ -111,25 +84,17 @@ export async function remember(input: {
     const status = await rememberBlob(input.email, input.at, fields, input.blobs);
     return { status, retention: "kept" };
   }
+  if (mode === "kv") {
+    if (!input.blobs) return { status: "unconfigured", retention: "sample" };
+    const status = await rememberInBucket(input.email, input.at, fields, input.blobs);
+    return { status, retention: "kept" };
+  }
   if (mode === "demo") {
     const bucket = input.memoryStore ?? memory;
-    const status = rememberMemory(bucket, input.email, fields);
+    const status = rememberMemory(bucket, input.email, { ...fields, at: input.at });
     return { status, retention: "sample" };
   }
   return { status: addSignup(input.file, input.email, input.role, input.at, fields), retention: "kept" };
-}
-
-function rememberMemory(
-  bucket: Set<string>,
-  email: string,
-  fields: RowFields,
-): "added" | "duplicate" | "invalid" {
-  const row = signupRow(email, fields);
-  if (!row) return "invalid";
-  const key = waitlistSlot(row.email, row.product);
-  if (bucket.has(key)) return "duplicate";
-  bucket.add(key);
-  return "added";
 }
 
 async function rememberNeon(
@@ -138,7 +103,7 @@ async function rememberNeon(
   at: string,
   fields: RowFields,
 ): Promise<"added" | "duplicate" | "invalid"> {
-  const row = signupRow(email, { ...fields, at });
+  const row = buildSignupRow(email, { ...fields, at });
   if (!row) return "invalid";
   const { neon } = await import("@neondatabase/serverless");
   const sql = neon(databaseUrl) as SqlTag;
@@ -187,14 +152,8 @@ export async function rememberBlob(
   fields: RowFields,
   store?: WaitlistBlobStore,
 ): Promise<"added" | "duplicate" | "invalid"> {
-  const row = signupRow(email, { ...fields, at });
-  if (!row) return "invalid";
   const bucket = store ?? (await netlifyStore());
-  const key = waitlistSlot(row.email, row.product);
-  const existing = await bucket.get(key);
-  if (existing) return "duplicate";
-  await bucket.set(key, JSON.stringify(row));
-  return "added";
+  return rememberInBucket(email, at, fields, bucket);
 }
 
 async function netlifyStore(): Promise<WaitlistBlobStore> {
@@ -209,7 +168,7 @@ export function addSignup(
   at: string,
   extra?: RowFields,
 ): "added" | "duplicate" | "invalid" {
-  const row = signupRow(email, { role, at, ...extra });
+  const row = buildSignupRow(email, { role, at, ...extra });
   if (!row) return "invalid";
   const existing = readRows(file);
   if (existing.some((saved) => saved.email === row.email && normalizeProduct(saved.product) === row.product)) {
@@ -218,36 +177,6 @@ export function addSignup(
   mkdirSync(dirname(file), { recursive: true });
   appendFileSync(file, `${JSON.stringify(row)}\n`, "utf8");
   return "added";
-}
-
-interface RowFields {
-  role?: unknown;
-  at?: string;
-  company?: unknown;
-  useCase?: unknown;
-  product?: unknown;
-  agentStack?: unknown;
-  actionsPerDay?: unknown;
-}
-
-function signupRow(email: string, fields: RowFields): SignupRow | null {
-  const normalized = email.trim().toLowerCase();
-  if (!isEmail(normalized)) return null;
-  const row: SignupRow = {
-    email: normalized,
-    role: normalizeRole(fields.role),
-    at: fields.at ?? new Date().toISOString(),
-    product: normalizeProduct(fields.product),
-  };
-  const firm = clipText(fields.company, 80);
-  const note = clipText(fields.useCase, 240);
-  const stack = normalizeAgentStack(fields.agentStack);
-  const pace = normalizeActionsPerDay(fields.actionsPerDay);
-  if (firm) row.company = firm;
-  if (note) row.useCase = note;
-  if (stack) row.agentStack = stack;
-  if (pace) row.actionsPerDay = pace;
-  return row;
 }
 
 function readRows(file: string): SignupRow[] {

@@ -14,6 +14,9 @@ test("the verify site publishes dist and does not name a domain", () => {
   assert.match(toml, /to = "\/index\.html"/);
   assert.match(toml, /status = 200/);
   assert.match(redirects, /\/\*\s+\/index\.html\s+200/);
+  const pages = readFileSync(new URL("wrangler.toml", root), "utf8");
+  assert.match(pages, /name = "gatepass-verify"/);
+  assert.match(pages, /pages_build_output_dir = "dist"/);
   assert.match(html, /property="og:title"/);
   assert.match(html, /Not a certification/);
   assert.equal(html.includes("og:url"), false);
