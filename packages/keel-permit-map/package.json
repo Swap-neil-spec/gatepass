@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Experimental map between a GatePass Decision Record and Keel Permit-shaped JSON. Not an RFC and not a certification.",
+  "description": "Experimental map to draft-munoz-scitt-permit-profile-01. Not an RFC and not a certification.",
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "test": "node --import tsx --test test/*.test.ts",

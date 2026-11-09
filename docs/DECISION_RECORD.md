@@ -37,7 +37,7 @@ If `approverId` is present and equal to `agentId`, the requester and the approve
 
 `readApprovalRequest` accepts a small object with `withHuman: true`, a tool, an agent, and arguments that include `caseRef`. That is an older challenge shape. It is not the Agent Approval Protocol wire contract. The AAP adapter is [packages/aap-adapter/README.md](../packages/aap-adapter/README.md). It reads a public AAP approval and the mandate file, and the gate still issues the Decision Record itself. GatePass does not call withHuman. That is not a partnership.
 
-Two more packages read a record that already verifies. `@gatepass/keel-permit-map` writes Permit-shaped JSON for draft-munoz-scitt-permit-profile-00. `@gatepass/aqta-action` writes an ACTION-v1-shaped record. Both are experimental maps. Neither is an RFC, a certification, or a claim that the pre-execution slot is empty. The note is [BOUNDARY_MAPS.md](BOUNDARY_MAPS.md). `modelVersion`, `promptHash`, and `outputHash` stay designed to support recordkeeping.
+Two more packages read a record that already verifies. `@gatepass/keel-permit-map` is an experimental map to draft-munoz-scitt-permit-profile-01. `@gatepass/aqta-action` writes an ACTION-v1-shaped record. Both are experimental maps. Neither is an RFC, a certification, or a claim that the pre-execution slot is empty. The note is [BOUNDARY_MAPS.md](BOUNDARY_MAPS.md). `modelVersion`, `promptHash`, and `outputHash` stay designed to support recordkeeping.
 
 Soft forget hides a log row from active recall. The signed Decision Record stays in the export.
 

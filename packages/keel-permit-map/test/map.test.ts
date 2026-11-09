@@ -51,7 +51,9 @@ test("a verified record maps to permit-shaped JSON and matches on the way back",
   assert.equal(permit.policy_id, doc.policyId);
   assert.equal(permit.policy_version, doc.policyVersion);
   assert.equal(permit.binding_request_hash, doc.argsHash.slice("sha256:".length));
-  assert.equal(permit.decision_details.profile, "draft-munoz-scitt-permit-profile-00");
+  assert.equal(permit.decision_details.profile, "draft-munoz-scitt-permit-profile-01");
+  assert.equal(permit.decision_details.gatepass_authority_lineage.authority_representation.use, "once");
+  assert.equal(permit.decision_details.gatepass_authority_lineage.parent_permit_id, null);
   assert.equal(permit.decision_details.cose, false);
   assert.equal(permit.decision_details.scitt, false);
   const closure = closureForPermit(permit);
@@ -142,7 +144,7 @@ test("the CLI writes a permit and a closure for a verified record", async () => 
     process.stdout.write = write;
   }
   assert.equal(code, 0);
-  assert.match(lines.join(""), /draft-munoz-scitt-permit-profile-00/);
+  assert.match(lines.join(""), /Experimental map to draft-munoz-scitt-permit-profile-01/);
   assert.match(lines.join(""), /Not an RFC/);
   const permit = JSON.parse(readFileSync(out, "utf8")) as { decision: string };
   const closure = JSON.parse(readFileSync(closurePath, "utf8")) as { dispatch_request_digest_v1: string };

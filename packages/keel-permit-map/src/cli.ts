@@ -1,8 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { closureForPermit, decisionToPermit } from "./map.js";
+import { attenuate } from "./lineage.js";
+import { closureForPermit, decisionToPermit, type PermitShape } from "./map.js";
 
 export function run(argv: string[]): number {
   const [command, ...rest] = argv;
+  if (command === "attenuate") return attenuateCommand(rest);
   if (command !== "map") {
     usage();
     return 2;
@@ -16,7 +18,9 @@ export function run(argv: string[]): number {
   }
   let permit;
   try {
-    permit = decisionToPermit(readJson(recordPath));
+    const parentPath = parsed.flags.get("--parent");
+    const parent = parentPath ? (readJson(parentPath) as PermitShape) : undefined;
+    permit = decisionToPermit(readJson(recordPath), parent ? { parent } : {});
   } catch (error) {
     const message = error instanceof Error ? error.message : "permit_invalid";
     process.stderr.write(`${message}\n`);
@@ -35,7 +39,30 @@ export function run(argv: string[]): number {
     }
   }
   process.stdout.write(
-    `Experimental. draft-munoz-scitt-permit-profile-00. Not an RFC. decision ${permit.decision}.\n`,
+    `Experimental map to draft-munoz-scitt-permit-profile-01. Not an RFC. decision ${permit.decision}.\n`,
+  );
+  return 0;
+}
+
+function attenuateCommand(argv: string[]): number {
+  const parsed = flags(argv);
+  const childPath = parsed.positionals[0];
+  const parentPath = parsed.flags.get("--parent");
+  if (!childPath || !parentPath || parsed.positionals.length !== 1) {
+    usage();
+    return 2;
+  }
+  let result;
+  try {
+    result = attenuate(readJson(childPath), readJson(parentPath));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "permit_invalid";
+    process.stderr.write(`${message}\n`);
+    return 1;
+  }
+  const codes = result.errors.length > 0 ? ` ${result.errors.join(" ")}` : "";
+  process.stdout.write(
+    `Experimental map to draft-munoz-scitt-permit-profile-01. Not an RFC. attenuated ${result.attenuated}.${codes}\n`,
   );
   return 0;
 }
@@ -65,7 +92,10 @@ function flags(argv: string[]): { positionals: string[]; flags: Map<string, stri
 }
 
 function usage(): void {
-  process.stderr.write("Usage: gatepass-keel map <decision.json> --out <permit.json> [--closure <closure.json>]\n");
+  process.stderr.write(
+    "Usage: gatepass-keel map <decision.json> --out <permit.json> [--closure <closure.json>] [--parent <mandate.json>]\n" +
+      "       gatepass-keel attenuate <child.json> --parent <mandate.json>\n",
+  );
 }
 
 const entry = process.argv[1] ?? "";

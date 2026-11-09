@@ -1,0 +1,47 @@
+{
+  "id": "pm_pb_demo_bd_ops",
+  "decision": "allow",
+  "reason": "gatepass-playbook-mandate",
+  "subject_type": "gatepass.playbook",
+  "subject_id": "pb_demo_bd_ops",
+  "action_name": null,
+  "policy_id": "tier-synthetic-v1",
+  "policy_version": "2026-10-28",
+  "created_at": "2026-10-29T00:00:00.000Z",
+  "binding_request_hash": null,
+  "decision_details": {
+    "profile": "draft-munoz-scitt-permit-profile-01",
+    "experimental": true,
+    "cose": false,
+    "scitt": false,
+    "gatepass_kind": "gatepass.playbook_mandate",
+    "gatepass_id": "pm_pb_demo_bd_ops",
+    "playbook_id": "pb_demo_bd_ops",
+    "playbook_version": "2026-10-29",
+    "revoke_status": "active",
+    "gatepass_authority_lineage": {
+      "comparator_profile": "gatepass.playbook-exact-arg.v1",
+      "parent_permit_id": null,
+      "parent_authority_hash": null,
+      "authority_representation": {
+        "playbook_id": "pb_demo_bd_ops",
+        "playbook_version": "2026-10-29",
+        "tools": [
+          "close_transfer",
+          "draft_status",
+          "read_case",
+          "send_client_message",
+          "send_status"
+        ],
+        "max_amount": 25000,
+        "destinations": [
+          "clearing",
+          "client_of_record"
+        ],
+        "use": "mandate",
+        "binding_request_hash": null
+      },
+      "authority_hash": "c4441cddb350428da25be58e828ba9ab60d82420cb728a81785af4eea8803de2"
+    }
+  }
+}

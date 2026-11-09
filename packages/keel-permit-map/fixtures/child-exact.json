@@ -1,0 +1,42 @@
+{
+  "id": "dr_2",
+  "decision": "allow",
+  "reason": "gatepass-verified",
+  "subject_type": "gatepass.agent",
+  "subject_id": "drafter-02",
+  "action_name": "draft_status",
+  "policy_id": "tier-synthetic-v1",
+  "policy_version": "2026-10-28",
+  "created_at": "2026-10-28T18:02:14.000Z",
+  "binding_request_hash": "a32d9518cbe8f32aa666132f3098e24729c11cb11193b91ffbe96d45c76698d9",
+  "decision_details": {
+    "profile": "draft-munoz-scitt-permit-profile-01",
+    "experimental": true,
+    "cose": false,
+    "scitt": false,
+    "gatepass_kind": "gatepass.decision",
+    "gatepass_id": "dr_2",
+    "playbook_id": "pb_demo_bd_ops",
+    "playbook_version": "2026-10-29",
+    "revoke_status": "active",
+    "result": "recorded",
+    "payload_hash": "sha256:7eae67cd1c3b151e4ab2e685c3dac8d328e13b9990208c4985a7545ccdc3cecc",
+    "gatepass_authority_lineage": {
+      "comparator_profile": "gatepass.playbook-exact-arg.v1",
+      "parent_permit_id": "pm_pb_demo_bd_ops",
+      "parent_authority_hash": "c4441cddb350428da25be58e828ba9ab60d82420cb728a81785af4eea8803de2",
+      "authority_representation": {
+        "playbook_id": "pb_demo_bd_ops",
+        "playbook_version": "2026-10-29",
+        "tools": [
+          "draft_status"
+        ],
+        "max_amount": null,
+        "destinations": [],
+        "use": "once",
+        "binding_request_hash": "a32d9518cbe8f32aa666132f3098e24729c11cb11193b91ffbe96d45c76698d9"
+      },
+      "authority_hash": "b064eae9830f88edb6236709f7b0ae9c7ccf0c69a87378827fe4e039754a5097"
+    }
+  }
+}

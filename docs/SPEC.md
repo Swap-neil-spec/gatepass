@@ -46,7 +46,7 @@ The embeddable checker is [packages/verifier](../packages/verifier/README.md), p
 
 ## Composition
 
-This file is the GatePass Decision Record. It is not a pre-execution permit profile. Keel Permit (`draft-munoz-scitt-permit-profile-00`, expires 15 November 2026), Aqta ACTION-v1, Microsoft AGT ADR 0030, and Project AIR already define boundary permits or records. Exact-argument binding is in that set. This spec does not claim that slot is empty.
+This file is the GatePass Decision Record. It is not a pre-execution permit profile. Keel Permit (`draft-munoz-scitt-permit-profile-01`, published 18 July 2026), Aqta ACTION-v1, Microsoft AGT ADR 0030, and Project AIR already define boundary permits or records. Exact-argument binding is in that set. This spec does not claim that slot is empty.
 
 `packages/keel-permit-map` and `packages/aqta-action` are experimental field maps from a verified Decision Record. They are not authorship of the draft, not an RFC, and not a certification. A verifier of this file still uses the checks above. The maps do not replace it. The note is [BOUNDARY_MAPS.md](BOUNDARY_MAPS.md).
 

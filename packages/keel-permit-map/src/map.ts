@@ -1,31 +1,41 @@
-import { verifyDecisionRecord, type DecisionRecordDoc } from "@gatepass/kit";
+import { loadPlaybook, verifyDecisionRecord, type DecisionRecordDoc } from "@gatepass/kit";
+import {
+  amountFromArgs,
+  destinationsFromArgs,
+  sealAuthority,
+  type AuthorityLineage,
+  type AuthorityRepresentation,
+} from "./lineage.js";
 
 const HEX64 = /^[0-9a-f]{64}$/;
-const PROFILE = "draft-munoz-scitt-permit-profile-00";
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const PROFILE = "draft-munoz-scitt-permit-profile-01";
 
 export interface PermitShape {
   id: string;
   decision: "allow" | "deny" | "challenge";
   reason: string;
-  subject_type: "gatepass.agent";
+  subject_type: "gatepass.agent" | "gatepass.playbook";
   subject_id: string;
-  action_name: string;
+  action_name: string | null;
   policy_id: string;
   policy_version: string;
   created_at: string;
-  binding_request_hash: string;
+  binding_request_hash: string | null;
   decision_details: {
     profile: typeof PROFILE;
     experimental: true;
     cose: false;
     scitt: false;
-    gatepass_kind: "gatepass.decision";
+    gatepass_kind: "gatepass.decision" | "gatepass.playbook_mandate";
     gatepass_id: string;
     playbook_id: string;
     playbook_version: string;
     revoke_status: "active" | "revoked";
-    result: DecisionRecordDoc["result"];
-    payload_hash: string;
+    result?: DecisionRecordDoc["result"];
+    payload_hash?: string;
+    gatepass_authority_lineage: AuthorityLineage;
   };
 }
 
@@ -64,11 +74,29 @@ export interface PermitMatch {
   errors: string[];
 }
 
-export function decisionToPermit(record: unknown): PermitShape {
-  const check = verifyDecisionRecord(record);
+export interface DecisionToPermitOptions {
+  parent?: PermitShape;
+  args?: Record<string, unknown>;
+}
+
+export function decisionToPermit(record: unknown, options: DecisionToPermitOptions = {}): PermitShape {
+  const check = verifyDecisionRecord(record, options.args ? { args: options.args } : {});
   if (!check.ok || !check.record) throw new Error("decision_not_verifiable");
   const doc = check.record;
   const decision = keelDecision(doc);
+  const binding = bareArgsHash(doc.argsHash);
+  const lineage = sealAuthority(
+    {
+      playbook_id: doc.playbookId,
+      playbook_version: doc.playbookVersion,
+      tools: [doc.tool],
+      max_amount: amountFromArgs(options.args),
+      destinations: destinationsFromArgs(options.args),
+      use: "once",
+      binding_request_hash: binding,
+    },
+    options.parent ? parentLink(options.parent) : null,
+  );
   return {
     id: doc.id,
     decision,
@@ -79,7 +107,7 @@ export function decisionToPermit(record: unknown): PermitShape {
     policy_id: doc.policyId,
     policy_version: doc.policyVersion,
     created_at: doc.at,
-    binding_request_hash: bareArgsHash(doc.argsHash),
+    binding_request_hash: binding,
     decision_details: {
       profile: PROFILE,
       experimental: true,
@@ -92,12 +120,104 @@ export function decisionToPermit(record: unknown): PermitShape {
       revoke_status: doc.revokeStatus,
       result: doc.result,
       payload_hash: doc.payloadHash,
+      gatepass_authority_lineage: lineage,
     },
   };
 }
 
+export function mandatePermit(input: {
+  playbook: unknown;
+  policyVersion: string;
+  now: string;
+  maxAmount: number | null;
+  destinations: string[];
+  revoked?: boolean;
+}): PermitShape {
+  const playbook = loadPlaybook(input.playbook);
+  if (!DAY.test(input.policyVersion) || !ISO_UTC.test(input.now)) throw new Error("mandate_invalid");
+  const revoked = input.revoked === true;
+  const id = `pm_${playbook.id}`;
+  const lineage = sealAuthority(
+    {
+      playbook_id: playbook.id,
+      playbook_version: playbook.version,
+      tools: playbook.tools.map((tool) => tool.name),
+      max_amount: input.maxAmount,
+      destinations: input.destinations,
+      use: "mandate",
+      binding_request_hash: null,
+    },
+    null,
+  );
+  return {
+    id,
+    decision: revoked ? "deny" : "allow",
+    reason: revoked ? "gatepass-revoked" : "gatepass-playbook-mandate",
+    subject_type: "gatepass.playbook",
+    subject_id: playbook.id,
+    action_name: null,
+    policy_id: playbook.policyId,
+    policy_version: input.policyVersion,
+    created_at: input.now,
+    binding_request_hash: null,
+    decision_details: {
+      profile: PROFILE,
+      experimental: true,
+      cose: false,
+      scitt: false,
+      gatepass_kind: "gatepass.playbook_mandate",
+      gatepass_id: id,
+      playbook_id: playbook.id,
+      playbook_version: playbook.version,
+      revoke_status: revoked ? "revoked" : "active",
+      gatepass_authority_lineage: lineage,
+    },
+  };
+}
+
+export function withAuthority(permit: PermitShape, patch: Partial<AuthorityRepresentation>): PermitShape {
+  const current = permit.decision_details.gatepass_authority_lineage;
+  const next = sealAuthority(
+    { ...current.authority_representation, ...patch },
+    current.parent_permit_id && current.parent_authority_hash
+      ? { id: current.parent_permit_id, authorityHash: current.parent_authority_hash }
+      : null,
+  );
+  return {
+    ...permit,
+    binding_request_hash: next.authority_representation.binding_request_hash,
+    decision_details: { ...permit.decision_details, gatepass_authority_lineage: next },
+  };
+}
+
+export function bindChild(child: PermitShape, parent: PermitShape): PermitShape {
+  const link = parentLink(parent);
+  const current = child.decision_details.gatepass_authority_lineage;
+  return {
+    ...child,
+    decision_details: {
+      ...child.decision_details,
+      gatepass_authority_lineage: {
+        ...current,
+        parent_permit_id: link.id,
+        parent_authority_hash: link.authorityHash,
+      },
+    },
+  };
+}
+
+function parentLink(parent: PermitShape): { id: string; authorityHash: string } {
+  const lineage = parent?.decision_details?.gatepass_authority_lineage;
+  if (!lineage?.authority_representation || typeof parent?.id !== "string") throw new Error("parent_authority");
+  const again = sealAuthority(lineage.authority_representation, null);
+  if (again.authority_hash !== lineage.authority_hash) throw new Error("parent_authority");
+  return { id: parent.id, authorityHash: lineage.authority_hash };
+}
+
 export function closureForPermit(permit: PermitShape): ClosureShape {
-  if (permit.decision !== "allow" || !HEX64.test(permit.binding_request_hash)) throw new Error("closure_not_applicable");
+  if (permit.decision !== "allow" || permit.binding_request_hash === null || !HEX64.test(permit.binding_request_hash)) {
+    throw new Error("closure_not_applicable");
+  }
   return {
     binding_version: "closure_v2",
     permit_id: permit.id,

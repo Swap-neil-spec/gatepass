@@ -237,10 +237,18 @@ The smoke inside `npm test` started at 2026-10-29T21:33:40.075Z and printed `smo
 
 ## 2026-11-05, boundary maps
 
-The paste no longer says GatePass is the mandate layer HAPS leaves open. HAPS stays presence. AAP stays the ask. Keel Permit (`draft-munoz-scitt-permit-profile-00`, expires 15 November 2026), Aqta ACTION-v1, Microsoft AGT ADR 0030, and Project AIR already ship a boundary permit or record. Exact-argument binding is in that set. GatePass stays the playbook-scoped mandate and the portable Decision Record that composes into those chains.
+The paste no longer says GatePass is the mandate layer HAPS leaves open. HAPS stays presence. AAP stays the ask. Keel Permit (cited that day as draft-munoz-scitt-permit-profile-00; superseded by -01, see the 9 November 2026 note), Aqta ACTION-v1, Microsoft AGT ADR 0030, and Project AIR already ship a boundary permit or record. Exact-argument binding is in that set. GatePass stays the playbook-scoped mandate and the portable Decision Record that composes into those chains.
 
 `packages/keel-permit-map` writes Permit-shaped JSON from a verified Decision Record and can read the draft's Appendix A.1 example. `binding_request_hash` is the exact-arg digest with the `sha256:` prefix removed. An optional closure copies that digest into `dispatch_request_digest_v1`. There is no COSE_Sign1 and no SCITT registration. The package does not claim authorship of the draft.
 
 `packages/aqta-action` writes an ACTION-v1-shaped record. Approved maps to `ALLOWED`. Denied, escalated, and revoked map to `BLOCKED`. The signature is the sample auditor key. Three public vectors from `Aqta-ai/attestation-spec` verify when the caller pins the key in that repo's vector README. A tampered outcome fails. This is not the full suite and not conformance. Aqta is not a partner.
 
 `modelVersion`, `promptHash`, and `outputHash` stay designed to support recordkeeping. No site was created. Nothing was published. Nothing was sent.
+
+## 2026-11-09, permit profile -01
+
+`@gatepass/keel-permit-map` now targets draft-munoz-scitt-permit-profile-01, published 18 July 2026. The -00 expiry line is gone. The package is an experimental map to that draft. It is not authorship, not an RFC, and not a certification.
+
+-01 adds authorization-lineage vocabulary and does not name the JSON keys for a parent Permit identifier, an Authority Representation, or a Comparator Profile. Those keys in this repo are local, under `decision_details.gatepass_authority_lineage`. The local comparator `gatepass.playbook-exact-arg.v1` treats a playbook mandate as the parent and one exact-arg permit as the child. A wider tool, amount, or destination is not attenuated. A revoked parent mandate is not attenuated. The authority hash is not a COSE signature and not a SCITT Receipt. `signed_or_chain_committed` stays false.
+
+The boundary note names Kihan (5 November 2026) and GreenboardGo2.0 (26 October 2026) beside Keel, Aqta ACTION-v1, and AGT ADR 0030. GatePass's angle stays a playbook-scoped attenuated mandate and a portable revocable Decision Record. No site was created. Nothing was published. Nothing was sent.
