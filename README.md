@@ -85,7 +85,7 @@ Later, if Neil opens it: hosted signing, a revocation registry, retention, and a
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). `npm test` is the check.
+See [CONTRIBUTING.md](CONTRIBUTING.md). `npm test` is the check. Framework notes are in [docs/quickstarts/README.md](docs/quickstarts/README.md). Each one says whether that SDK was installed here.
 
 ## Limits
 
