@@ -29,4 +29,4 @@ The words to paste are in [INVESTOR.md](../INVESTOR.md). The same paragraph is i
 
 ## Not in this checklist
 
-No revenue. No signed pilot. No live clearing connection. No market size. The six-persona rehearsal in [INVESTOR_LOOP.md](../INVESTOR_LOOP.md) was objection discovery, not demand.
+No revenue. No signed pilot. No live clearing connection. No market size. The rehearsal with six synthetic buyers in [INVESTOR_LOOP.md](../INVESTOR_LOOP.md) was objection discovery, not demand.
