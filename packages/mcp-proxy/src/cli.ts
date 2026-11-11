@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { createProxyGate, formatLog } from "./gate.js";
 import { encodeFrame, takeFrame } from "./frames.js";
 import { DEFAULT_RISKY_TOOLS, PACKAGE_NAME } from "./names.js";
-import { handleClientMessage, spawnMcpProcess, toolsFromList } from "./proxy.js";
+import { attachToolList, handleClientMessage, spawnMcpProcess, syncToolList } from "./proxy.js";
 import { configText } from "./snippet.js";
 import { toolNameOk } from "./policy.js";
 import { quickstartText } from "./quickstart.js";
@@ -45,6 +45,7 @@ export async function runCli(argv: string[]): Promise<number> {
     quietTools: parsed.quiet,
     defaultDeny: parsed.defaultDeny,
     noDefaultDeny: parsed.noDefaultDeny,
+    passkeyOnly: parsed.passkeyOnly,
     listen: true,
     openBrowser: process.stderr.isTTY === true,
     keyDir: process.env.GATEPASS_HOME,
@@ -56,12 +57,13 @@ export async function runCli(argv: string[]): Promise<number> {
     upstream.close();
     return 1;
   }
+  const log = (line: string) => process.stderr.write(`${line}\n`);
   const keyPath = gate.keyPath();
-  if (keyPath) process.stderr.write(`Approval key: ${keyPath}\n`);
+  if (keyPath && !parsed.passkeyOnly) process.stderr.write(`Approval key: ${keyPath}\n`);
+  if (parsed.passkeyOnly) process.stderr.write("Passkey only. The key file cannot approve.\n");
+  attachToolList(upstream, gate, log, (message) => process.stdout.write(encodeFrame(message)));
   try {
-    const listed = await upstream.request({ jsonrpc: "2.0", id: "gp-list", method: "tools/list", params: {} });
-    const noted = gate.noteTools(toolsFromList(listed));
-    if (noted.line) process.stderr.write(`${noted.line}\n`);
+    await syncToolList(gate, upstream, log);
   } catch {
     gate.armDefaultDeny();
     process.stderr.write("The tool list could not be read. Every tool waits for a person.\n");
@@ -156,6 +158,7 @@ function usage(): string {
     "  npx gatepass-mcp --risky send_wire,issue_refund -- node your-mcp-server.js",
     "  npx gatepass-mcp --default-deny --quiet read_balance -- node your-mcp-server.js",
     "  npx gatepass-mcp --no-default-deny -- node your-mcp-server.js",
+    "  npx gatepass-mcp --passkey-only -- node your-mcp-server.js",
     "",
     "Examples:",
     "  npx gatepass-mcp",
@@ -168,6 +171,8 @@ function usage(): string {
     "If any such tool is present, other tools wait too, unless they are named in --quiet.",
     "--no-default-deny lets those other tools run. Money tools still wait.",
     "--default-deny asks a person before every tool that is not named in --quiet.",
+    "A tool the gate has not classified is held. The gate reads the tool list itself at startup and again when that list changes.",
+    "--passkey-only accepts a passkey and rejects the key file. Recommended when a tool moves money. The key file stays the default.",
     "Approve on the page printed to this terminal. Do not send the approval on the tool call.",
     "The child process is started with the command and arguments as an array. The shell is not used.",
   ].join("\n");
@@ -178,7 +183,7 @@ type Launch =
   | { mode: "config" }
   | { mode: "hold"; file: string }
   | { mode: "quickstart" }
-  | { mode: "proxy"; command: string; args: string[]; risky: string[]; quiet: string[]; defaultDeny: boolean; noDefaultDeny: boolean };
+  | { mode: "proxy"; command: string; args: string[]; risky: string[]; quiet: string[]; defaultDeny: boolean; noDefaultDeny: boolean; passkeyOnly: boolean };
 
 export function parseLaunch(argv: string[]): Launch {
   if (argv.length === 0) return { mode: "quickstart" };
@@ -207,6 +212,7 @@ export function parseLaunch(argv: string[]): Launch {
   let quiet: string[] = [];
   let defaultDeny = false;
   let noDefaultDeny = false;
+  let passkeyOnly = false;
   let sawRisky = false;
   for (let i = 0; i < flags.length; i += 1) {
     const flag = flags[i];
@@ -216,6 +222,10 @@ export function parseLaunch(argv: string[]): Launch {
     }
     if (flag === "--no-default-deny") {
       noDefaultDeny = true;
+      continue;
+    }
+    if (flag === "--passkey-only") {
+      passkeyOnly = true;
       continue;
     }
     if (flag !== "--risky" && flag !== "--quiet") {
@@ -243,7 +253,7 @@ export function parseLaunch(argv: string[]): Launch {
     return { mode: "help", ok: false, error: "--default-deny and --no-default-deny cannot be used together.\nNext: npx gatepass-mcp --help" };
   }
   if (defaultDeny && !sawRisky) risky = [];
-  return { mode: "proxy", command, args: argv.slice(split + 2), risky, quiet, defaultDeny, noDefaultDeny };
+  return { mode: "proxy", command, args: argv.slice(split + 2), risky, quiet, defaultDeny, noDefaultDeny, passkeyOnly };
 }
 
 const entry = process.argv[1] ?? "";

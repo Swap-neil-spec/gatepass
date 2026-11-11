@@ -107,10 +107,11 @@ test("a tampered record is not Valid, and hold runs only on a Valid record", () 
 
 test("a quiet tool is recorded and forwarded, and a bad tool name is refused", () => {
   const proxy = gate();
-  const read = proxy.review({ tool: "read_balance", args: { accountRef: "ACCT-1" }, now: NOW });
+  proxy.noteTools([{ name: "read_balance", inputSchema: { type: "object", properties: { label: { type: "string" } } } }]);
+  const read = proxy.review({ tool: "read_balance", args: { label: "main" }, now: NOW });
   assert.equal(read.status, "approved");
   assert.equal(read.record?.result, "recorded");
-  assert.deepEqual(read.forwardArgs, { accountRef: "ACCT-1" });
+  assert.deepEqual(read.forwardArgs, { label: "main" });
   assert.equal(verifyDecisionRecord(read.record).ok, true);
 
   const bad = proxy.review({ tool: "Issue-Refund", args: REFUND, now: NOW });

@@ -57,6 +57,8 @@ export interface ProxyGateOptions {
   quietTools?: readonly string[];
   defaultDeny?: boolean;
   noDefaultDeny?: boolean;
+  /** When set, only a passkey can approve. The key file cannot. */
+  passkeyOnly?: boolean;
   sample?: boolean;
   keyDir?: string;
   listen?: boolean;
@@ -170,6 +172,7 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
   const quietTools = new Set(options.quietTools ?? []);
   const defaultDeny = options.defaultDeny === true;
   const noDefaultDeny = options.noDefaultDeny === true;
+  const passkeyOnly = options.passkeyOnly === true;
   const sample = options.sample === true;
   const local: LocalApprover | null = sample ? null : loadApproverKey(approverDirectory(options.keyDir));
   const open = new Map<string, Pending>();
@@ -186,10 +189,10 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
   let head: string | null = null;
   let seq = 1;
   let autoDeny = false;
-  let classified = false;
+  let classifiedLine = "";
   const server: ApprovalServer | null = options.listen === true
     ? startApprovalServer({
-        list: (secret) => (secretOk(secret) ? listOpen() : null),
+        list: (secret) => (secretOk(secret) ? { items: listOpen(), passkeyOnly } : null),
         passkeyIds: (secret) => (secretOk(secret) ? passkeys.map((item) => item.credentialId) : null),
         submit: (secret, body) => submit(secret, body),
         enroll: (secret, body) => enroll(secret, body),
@@ -211,21 +214,26 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     if (defaultDeny || autoDeny) return true;
     if (riskyTools.has(tool)) return true;
     const fields = schemas.get(tool);
-    return !!fields && fields.length > 0;
+    if (!fields) return true;
+    return fields.length > 0;
   }
 
   function noteTools(tools: readonly { name: string; inputSchema?: unknown }[]): { line: string | null } {
+    const next = new Map<string, string[]>();
     const found: MoneyTool[] = [];
     for (const tool of tools) {
       if (!tool || typeof tool.name !== "string") continue;
       const fields = moneyFieldNames(tool.inputSchema);
-      schemas.set(tool.name, fields);
+      next.set(tool.name, fields);
       if (fields.length > 0 && !quietTools.has(tool.name)) found.push({ name: tool.name, fields });
     }
+    schemas.clear();
+    for (const [name, fields] of next) schemas.set(name, fields);
     if (found.length > 0 && !noDefaultDeny) autoDeny = true;
-    if (found.length === 0 || classified) return { line: null };
-    classified = true;
-    return { line: classificationLine(found, autoDeny) };
+    const line = found.length > 0 ? classificationLine(found, autoDeny) : null;
+    if (!line || line === classifiedLine) return { line: null };
+    classifiedLine = line;
+    return { line };
   }
 
   function review(input: ReviewInput): ReviewResult {
@@ -405,7 +413,6 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     }
     if (decision === "deny") {
       const denyMethod: SignerMethod = sample ? "sample" : "ed25519";
-      if (!methodAllowed(denyMethod)) return { ok: false, message: "This approval cannot be signed." };
       pending.state = "denied";
       pending.method = denyMethod;
       pending.decidedAt = now;
@@ -413,6 +420,9 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     }
     if (method !== "webauthn" && method !== "ed25519" && method !== "sample") {
       return { ok: false, message: "Choose how to sign this approval." };
+    }
+    if (passkeyOnly && method === "ed25519") {
+      return { ok: false, message: "This computer accepts a passkey only. The key file cannot approve." };
     }
     if (!methodAllowed(method)) return { ok: false, message: "This approval cannot be signed that way." };
     if (method === "webauthn") {
@@ -474,7 +484,12 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     const assertion = value as Record<string, unknown>;
     const stored = passkeys.find((item) => item.credentialId === assertion.credentialId);
     if (!stored || typeof assertion.authenticatorData !== "string" || typeof assertion.clientDataJSON !== "string" || typeof assertion.signature !== "string") {
-      return { ok: false, message: "This passkey is not enrolled. Create one on this page, or approve with the key on this computer." };
+      return {
+        ok: false,
+        message: passkeyOnly
+          ? "This passkey is not enrolled. Create one on this page."
+          : "This passkey is not enrolled. Create one on this page, or approve with the key on this computer.",
+      };
     }
     const proof: WebAuthnProof = {
       credentialId: stored.credentialId,
@@ -492,6 +507,7 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
 
   function methodAllowed(method: SignerMethod): boolean {
     if (sample) return method === "sample";
+    if (passkeyOnly) return method === "webauthn";
     return method === "ed25519" || method === "webauthn";
   }
 

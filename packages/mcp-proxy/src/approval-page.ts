@@ -262,7 +262,7 @@ function finish(article, text) {
   note.focus();
 }
 
-function render(items) {
+function render(items, passkeyOnly) {
   list.replaceChildren();
   loading.hidden = true;
   if (!items || items.length === 0) {
@@ -279,11 +279,6 @@ function render(items) {
     passkey.className = "primary";
     passkey.textContent = "Approve with a passkey";
     passkey.addEventListener("click", () => { void approvePasskey(item, article); });
-    const local = document.createElement("button");
-    local.type = "button";
-    local.className = "secondary";
-    local.textContent = "Approve with the key on this computer";
-    local.addEventListener("click", () => { void approveLocal(item, article); });
     const refuse = document.createElement("button");
     refuse.type = "button";
     refuse.className = "danger";
@@ -291,8 +286,22 @@ function render(items) {
     refuse.addEventListener("click", () => { void deny(item, article); });
     const actions = document.createElement("div");
     actions.className = "actions";
-    actions.append(passkey, local, refuse);
-    article.append(heading, renderArgs(item.args), actions);
+    actions.append(passkey);
+    const note = document.createElement("p");
+    if (!passkeyOnly) {
+      const local = document.createElement("button");
+      local.type = "button";
+      local.className = "secondary";
+      local.textContent = "Approve with the key on this computer";
+      local.addEventListener("click", () => { void approveLocal(item, article); });
+      actions.append(local);
+    } else {
+      note.textContent = "A passkey is required on this computer.";
+    }
+    actions.append(refuse);
+    article.append(heading, renderArgs(item.args));
+    if (passkeyOnly) article.append(note);
+    article.append(actions);
     list.append(article);
   }
 }
@@ -301,7 +310,7 @@ async function load() {
   document.body.setAttribute("aria-busy", "true");
   try {
     const body = await readJson("/s/" + secret + "/pending", { headers: { accept: "application/json" } });
-    render(body.items);
+    render(body.items, body.passkeyOnly === true);
     title.focus();
   } catch {
     loading.hidden = true;

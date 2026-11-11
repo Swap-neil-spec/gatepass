@@ -62,7 +62,7 @@ npx gatepass-mcp -- node your-mcp-server.js
 
 `config` prints Claude Desktop, Cursor, VS Code, and Claude Code snippets. Cursor's field table lists `type` as required for stdio, so that snippet adds `"type": "stdio"`. These snippets were not launched in those apps.
 
-`--risky tool_a,tool_b` replaces the default risky list. A tool is also held when its input schema has a field such as amount, currency, payee, recipient, iban, or account. If any such tool is present, other tools wait too, unless they are named in `--quiet`. `--no-default-deny` lets those other tools run. Money tools still wait. `--default-deny` asks before every tool that is not named in `--quiet`.
+`--risky tool_a,tool_b` replaces the default risky list. A tool is also held when its input schema has a field such as amount, currency, payee, recipient, iban, or account. If any such tool is present, other tools wait too, unless they are named in `--quiet`. `--no-default-deny` lets those other tools run. Money tools still wait. `--default-deny` asks before every tool that is not named in `--quiet`. A tool the gate has not classified is held. The gate reads the tool list itself when it starts, and again when that list changes. `--passkey-only` accepts a passkey and rejects the key file. That is the recommended setting when a tool moves money. The key file stays the default, so the first command stays one step.
 
 Default risky tools: `issue_refund`, `refund_order`, `transfer_funds`, `send_wire`, `create_transfer`, and `send_payment`.
 

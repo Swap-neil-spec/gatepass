@@ -7,6 +7,7 @@ export interface McpTransport {
   close(): void;
   error: Error | null;
   stopped: Promise<void>;
+  onNotification?(handler: (message: Record<string, unknown>) => void): void;
 }
 
 export function spawnMcpProcess(command: string, args: string[]): McpTransport {
@@ -19,6 +20,7 @@ export function spawnMcpProcess(command: string, args: string[]): McpTransport {
   let buffer: Buffer = Buffer.alloc(0);
   let error: Error | null = null;
   const pending = new Map<string, { resolve: (value: Record<string, unknown>) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }>();
+  let notify: ((message: Record<string, unknown>) => void) | null = null;
 
   const failAll = (cause: Error) => {
     error = cause;
@@ -65,7 +67,10 @@ export function spawnMcpProcess(command: string, args: string[]): McpTransport {
       if (!next.message || typeof next.message !== "object") continue;
       const message = next.message as Record<string, unknown>;
       const key = idKey(message.id);
-      if (!key) continue;
+      if (!key) {
+        if (typeof message.method === "string" && message.method.startsWith("notifications/")) notify?.(message);
+        continue;
+      }
       const waiter = pending.get(key);
       if (!waiter) continue;
       clearTimeout(waiter.timer);
@@ -95,7 +100,42 @@ export function spawnMcpProcess(command: string, args: string[]): McpTransport {
     close() {
       if (child.exitCode === null && child.signalCode === null) child.kill();
     },
+    onNotification(handler) {
+      notify = handler;
+    },
   };
+}
+
+let syncSeq = 0;
+
+/** Read the upstream tool list and classify it. The caller does not have to ask first. */
+export async function syncToolList(
+  gate: ProxyGate,
+  upstream: McpTransport,
+  log: (line: string) => void,
+): Promise<void> {
+  syncSeq += 1;
+  const listed = await upstream.request({ jsonrpc: "2.0", id: `gp-sync-${syncSeq}`, method: "tools/list", params: {} });
+  const noted = gate.noteTools(toolsFromList(listed));
+  if (noted.line) log(noted.line);
+}
+
+/** Refresh the tool list when the upstream server says it changed, and pass the notice on. */
+export function attachToolList(
+  upstream: McpTransport,
+  gate: ProxyGate,
+  log: (line: string) => void,
+  emit: (message: Record<string, unknown>) => void,
+): void {
+  upstream.onNotification?.((message) => {
+    if (message.method === "notifications/tools/list_changed") {
+      void syncToolList(gate, upstream, log).catch(() => {
+        gate.armDefaultDeny();
+        log("The tool list could not be read. Every tool waits for a person.");
+      });
+    }
+    emit(message);
+  });
 }
 
 export async function handleClientMessage(

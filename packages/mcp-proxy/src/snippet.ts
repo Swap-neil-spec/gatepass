@@ -56,9 +56,24 @@ export function claudeCodeConfig(): unknown {
   };
 }
 
+const PASSKEY_ARGS = ["-y", PACKAGE_NAME, "--passkey-only", "--", "node", "your-mcp-server.js"];
+
+export function passkeyOnlyConfig(): unknown {
+  return {
+    mcpServers: {
+      gated: {
+        command: "npx",
+        args: PASSKEY_ARGS,
+      },
+    },
+  };
+}
+
 export function configText(): string {
   return [
     `Package name ${PACKAGE_NAME} is not published. The package is private. Replace node and your-mcp-server.js with the MCP server you already run.`,
+    "Money-moving teams should add --passkey-only so only a passkey can approve. The key file cannot approve in that mode. The key file stays the default, so the first command stays one step.",
+    JSON.stringify(passkeyOnlyConfig(), null, 2),
     "",
     "Claude Desktop. File on macOS: ~/Library/Application Support/Claude/claude_desktop_config.json",
     "Claude Desktop. File on Windows: %APPDATA%\\Claude\\claude_desktop_config.json",

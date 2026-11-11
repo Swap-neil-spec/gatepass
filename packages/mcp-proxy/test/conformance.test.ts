@@ -8,7 +8,7 @@ import { base64url, verifyDecisionRecord, verifyWebAuthnAssertion, type WebAuthn
 import { payloadFromHash } from "../../../apps/verify/src/share.ts";
 import { approvalHtml, approvalScript } from "../src/approval-page.ts";
 import { createProxyGate } from "../src/gate.ts";
-import { handleClientMessage, type McpTransport } from "../src/proxy.ts";
+import { attachToolList, handleClientMessage, syncToolList, type McpTransport } from "../src/proxy.ts";
 import { openGate } from "./support.ts";
 
 const NOW = "2026-11-09T15:00:00.000Z";
@@ -234,6 +234,78 @@ test("S8 a caller that copies the challenge cannot approve", async () => {
   const after = await call(gate, "issue_refund", REFUND);
   assert.equal(after.forwarded, false);
   gate.close();
+});
+
+test("pay_invoice is held when the client never asks for the tool list", async () => {
+  const gate = openGate();
+  const { upstream, calls } = transport();
+  const listed = calls.length;
+  const result = await handleClientMessage(
+    { jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "pay_invoice", arguments: { amount: "10.00", currency: "USD", payee: "Northwind" } } },
+    gate,
+    upstream,
+    () => NOW,
+    () => {},
+  );
+  assert.equal(calls.length, listed);
+  assert.equal((result?.result as { isError?: boolean } | undefined)?.isError, true);
+  assert.match(textOf(result), /Needs a person/);
+  assert.equal(gate.risky("pay_invoice"), true);
+});
+
+test("the gate reads the tool list itself and again when the list changes", async () => {
+  const gate = openGate({ noDefaultDeny: true });
+  const seen: string[] = [];
+  let notify: ((message: Record<string, unknown>) => void) | null = null;
+  let generation = 0;
+  const upstream: McpTransport = {
+    error: null,
+    stopped: Promise.resolve(),
+    close() {},
+    onNotification(handler) {
+      notify = handler;
+    },
+    request(message) {
+      if (message.method === "tools/list") {
+        seen.push(String(message.id));
+        const tools = generation === 0
+          ? [{ name: "pay_invoice", inputSchema: { type: "object", properties: { amount: { type: "string" }, currency: { type: "string" }, payee: { type: "string" } } } }, { name: "lookup_note", inputSchema: { type: "object", properties: { noteId: { type: "string" } } } }]
+          : [{ name: "lookup_note", inputSchema: { type: "object", properties: { noteId: { type: "string" } } } }, { name: "send_bonus", inputSchema: { type: "object", properties: { iban: { type: "string" } } } }];
+        return Promise.resolve({ jsonrpc: "2.0", id: message.id ?? null, result: { tools } });
+      }
+      return Promise.resolve({ jsonrpc: "2.0", id: message.id ?? null, result: {} });
+    },
+  };
+  const emitted: string[] = [];
+  attachToolList(upstream, gate, () => {}, (message) => emitted.push(String(message.method)));
+  await syncToolList(gate, upstream, () => {});
+  assert.equal(gate.risky("pay_invoice"), true);
+  assert.equal(gate.risky("lookup_note"), false);
+  generation = 1;
+  notify?.({ jsonrpc: "2.0", method: "notifications/tools/list_changed" });
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(gate.risky("pay_invoice"), true);
+  assert.equal(gate.risky("send_bonus"), true);
+  assert.equal(gate.risky("lookup_note"), false);
+  assert.ok(seen.length >= 2);
+  assert.deepEqual(emitted, ["notifications/tools/list_changed"]);
+});
+
+test("passkey only rejects the key file and still records a denial", () => {
+  const gate = openGate({ passkeyOnly: true });
+  gate.review({ tool: "issue_refund", args: REFUND, now: NOW });
+  const secret = gate.sessionSecret();
+  const item = gate.listPending(secret)?.[0];
+  assert.ok(item);
+  const refused = gate.submit(secret, { id: item.id, nonce: item.nonce, decision: "approve", method: "ed25519" });
+  assert.equal(refused.ok, false);
+  assert.match(refused.message, /passkey only/);
+  const denied = gate.submit(secret, { id: item.id, nonce: item.nonce, decision: "deny", method: "ed25519" });
+  assert.equal(denied.ok, true);
+  const result = gate.review({ tool: "issue_refund", args: REFUND, now: NOW });
+  assert.equal(result.forwardArgs, null);
+  assert.equal(result.record?.result, "denied");
 });
 
 test("S9 pay_invoice is held by its schema with no name list and no flag", async () => {

@@ -42,7 +42,7 @@ npx gatepass-mcp --no-default-deny -- node your-mcp-server.js
 
 `config` also prints Cursor, VS Code, and Claude Code. Those snippets were not launched in the apps.
 
-`--risky` replaces the default list: `issue_refund`, `refund_order`, `transfer_funds`, `send_wire`, `create_transfer`, `send_payment`. A tool is also held when its schema names amount, currency, payee, recipient, iban, or account. If one of those tools is present, other tools wait too unless they are named in `--quiet`. `--no-default-deny` lets the other tools run. Money tools still wait.
+`--risky` replaces the default list: `issue_refund`, `refund_order`, `transfer_funds`, `send_wire`, `create_transfer`, `send_payment`. A tool is also held when its schema names amount, currency, payee, recipient, iban, or account. If one of those tools is present, other tools wait too unless they are named in `--quiet`. `--no-default-deny` lets the other tools run. Money tools still wait. A tool the gate has not classified is held. The gate reads the tool list itself at startup and when the server says the list changed. `--passkey-only` accepts a passkey and rejects the key file. Recommended when a tool moves money. The key file stays the default.
 
 Every error says what went wrong and the next command.
 
