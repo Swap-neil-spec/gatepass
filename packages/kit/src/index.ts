@@ -1,6 +1,7 @@
 export { actionHash, issueApproval, verifyApproval } from "./approve.js";
 export { canonical } from "./canonical.js";
-export { digest, publicKeyHex, safeEqual, verifyText } from "./crypto.js";
+export { digest, publicKeyHex, safeEqual, usingNodeCrypto, verifyText } from "./crypto.js";
+export { base64url, base64urlDecode, isLoopbackOrigin, isWebAuthnProof, verifyWebAuthnAssertion, webauthnChallenge, type WebAuthnProof } from "./webauthn.js";
 export { buildSampleChain, buildSamePartyDecision, SAMPLE_CASE, SAMPLE_FIRM_LABEL, SAMPLE_FOCUS_ID, SAMPLE_NOW } from "./demo.js";
 export { issueDecisionRecord, readApprovalRequest, revokeDecisionRecord, verifyDecisionChain, verifyDecisionRecord } from "./decision-record.js";
 export { hapsDigest, readHapsFixture, writeHapsFixture } from "./haps.js";

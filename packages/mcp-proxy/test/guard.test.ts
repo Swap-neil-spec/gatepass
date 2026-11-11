@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { formatLog } from "../src/gate.js";
-import { createProxyGate } from "../src/gate.js";
+import { decide, openGate } from "./support.ts";
 import { encodeFrame } from "../src/frames.js";
 import { takeFrame } from "../src/frames.js";
 import { assertSpawnArgv, handleClientMessage, splitControl, type McpTransport } from "../src/proxy.js";
@@ -26,48 +26,36 @@ function quietTransport(): McpTransport & { calls: Record<string, unknown>[] } {
 }
 
 test("a second approval is a replay and does not forward", () => {
-  const gate = createProxyGate();
-  const waiting = gate.review({ tool: "issue_refund", args: REFUND, now: NOW });
-  const first = gate.review({
-    tool: "issue_refund",
-    args: REFUND,
-    now: NOW,
-    decision: "approve",
-    actionHash: waiting.actionHash ?? "",
-    nonce: waiting.nonce ?? "",
-  });
+  const gate = openGate();
+  gate.review({ tool: "issue_refund", args: REFUND, now: NOW });
+  decide(gate, "issue_refund", REFUND, "approve");
+  const first = gate.review({ tool: "issue_refund", args: REFUND, now: NOW });
   assert.equal(first.status, "approved");
-  const again = gate.review({
-    tool: "issue_refund",
-    args: REFUND,
-    now: NOW,
-    decision: "approve",
-    actionHash: waiting.actionHash ?? "",
-    nonce: waiting.nonce ?? "",
-  });
+  const again = gate.review({ tool: "issue_refund", args: REFUND, now: NOW });
   assert.equal(again.status, "denied");
   assert.equal(again.reason, "replay");
   assert.equal(again.forwardArgs, null);
 });
 
 test("an approval after five minutes does not forward", () => {
-  const gate = createProxyGate();
-  const waiting = gate.review({ tool: "send_wire", args: { transferRef: "WIRE-9", amount: "1.00" }, now: NOW });
-  const late = gate.review({
-    tool: "send_wire",
-    args: { transferRef: "WIRE-9", amount: "1.00" },
-    now: LATER,
-    decision: "approve",
-    actionHash: waiting.actionHash ?? "",
-    nonce: waiting.nonce ?? "",
-  });
+  let now = NOW;
+  const gate = openGate({ clock: () => now });
+  const wire = { transferRef: "WIRE-9", amount: "1.00" };
+  gate.review({ tool: "send_wire", args: wire, now: NOW });
+  now = LATER;
+  const secret = gate.sessionSecret();
+  const item = gate.listPending(secret)?.[0];
+  assert.ok(item);
+  const submitted = gate.submit(secret, { id: item.id, nonce: item.nonce, decision: "approve", method: "ed25519" });
+  assert.equal(submitted.ok, false);
+  const late = gate.review({ tool: "send_wire", args: wire, now: LATER });
   assert.equal(late.status, "denied");
   assert.equal(late.reason, "expired");
   assert.equal(late.forwardArgs, null);
 });
 
 test("oversized arguments and a bad decision are refused before a forward", async () => {
-  const gate = createProxyGate();
+  const gate = openGate();
   const huge = gate.review({ tool: "issue_refund", args: { orderRef: "ORD-1001", note: "x".repeat(9000) }, now: NOW });
   assert.equal(huge.status, "denied");
   assert.equal(huge.reason, "too_large");
@@ -89,13 +77,13 @@ test("oversized arguments and a bad decision are refused before a forward", asyn
 });
 
 test("logs redact argument values and the child process is not a shell", () => {
-  const gate = createProxyGate();
+  const gate = openGate();
   const waiting = gate.review({ tool: "issue_refund", args: REFUND, now: NOW });
   const log = formatLog(waiting);
   assert.equal(log.includes("12.50"), false);
-  assert.equal(log.includes(waiting.nonce ?? "nonce-missing"), false);
+  assert.equal(log.includes(gate.sessionSecret()), false);
   assert.doesNotMatch(log, /sha256:[0-9a-f]{64}/);
-  assert.match(log, /\[redacted\]/);
+  assert.doesNotMatch(waiting.message, /sha256:[0-9a-f]{64}/);
 
   const source = readFileSync(new URL("../src/proxy.ts", import.meta.url), "utf8");
   assert.match(source, /shell: false/);
@@ -109,7 +97,7 @@ test("logs redact argument values and the child process is not a shell", () => {
 });
 
 test("default deny challenges tools that are not quiet", () => {
-  const gate = createProxyGate({ defaultDeny: true, quietTools: ["read_balance"] });
+  const gate = openGate({ defaultDeny: true, quietTools: ["read_balance"] });
   const quiet = gate.review({ tool: "read_balance", args: { accountRef: "ACCT-1" }, now: NOW });
   assert.equal(quiet.status, "approved");
   assert.equal(quiet.record?.result, "recorded");

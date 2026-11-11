@@ -1,6 +1,6 @@
 # GatePass
 
-GatePass is a free approval gate for an agent tool call. It signs a record anyone can check with one link. No account.
+GatePass is a free approval gate for a tool call. It signs a record anyone can check with one link. No account.
 
 ## Install
 
@@ -38,7 +38,7 @@ GatePass just walked through a Sample refund on this computer. Nothing was sent.
 The signer is the public sample key. Do not use it for a live payment.
 
 What happened
-1. An agent asked to refund 12.50 USD on order ORD-1001. GatePass stopped the call and asked a person to approve those exact arguments.
+1. A refund of 12.50 USD on order ORD-1001 was stopped. On a live run, a page opens on this computer and a person approves those exact arguments. This Sample run records that approval with the public sample key.
 2. The person approved. The Sample refund server ran. Nothing was sent.
 3. A second Sample refund, 4.00 USD on ORD-1002, was denied. The Sample refund server was not called.
 4. The approved record was held. A later check says Revoked. The earlier signature still matches. The authority does not stand.
@@ -62,7 +62,7 @@ npx gatepass-mcp -- node your-mcp-server.js
 
 `config` prints Claude Desktop, Cursor, VS Code, and Claude Code snippets. Cursor's field table lists `type` as required for stdio, so that snippet adds `"type": "stdio"`. These snippets were not launched in those apps.
 
-`--risky tool_a,tool_b` replaces the default risky list. `--default-deny` asks before every tool that is not named in `--quiet`. Neither flag is a detector.
+`--risky tool_a,tool_b` replaces the default risky list. A tool is also held when its input schema has a field such as amount, currency, payee, recipient, iban, or account. If any such tool is present, other tools wait too, unless they are named in `--quiet`. `--no-default-deny` lets those other tools run. Money tools still wait. `--default-deny` asks before every tool that is not named in `--quiet`.
 
 Default risky tools: `issue_refund`, `refund_order`, `transfer_funds`, `send_wire`, `create_transfer`, and `send_payment`.
 
@@ -70,14 +70,16 @@ If a command fails, the message says what went wrong and the next command to run
 
 ## What a risky call does
 
-1. The first `tools/call` does not run the tool. It returns an action hash and a nonce.
-2. Call the same tool again with the same arguments, `gatepassDecision` of `approve` or `deny`, `gatepassActionHash`, and `gatepassNonce`.
-3. Approve forwards the call only when the hash and nonce match, the challenge is under 5 minutes old, and that approval has not been used.
-4. Deny does not forward the call.
-5. A changed amount, account, or reference does not match, and the tool is not run.
-6. `gatepassDecision`, `gatepassActionHash`, and `gatepassNonce` are not sent to your server.
+1. The first `tools/call` does not run the tool. It does not return anything a caller can use to approve.
+2. GatePass opens a page on this computer, or prints the link on stderr. The link carries a secret the tool result never includes.
+3. A person approves or denies the exact arguments on that page. A passkey signs the action hash. If a passkey is not available, the key created on first run signs it. That key is stored so only this user can read it.
+4. Call the same tool again with the same arguments. Approve forwards only when that page decision matches, the challenge is under 5 minutes old, and the approval has not been used.
+5. Deny does not forward the call. A changed amount, account, or reference does not match.
+6. An approval sent on the tool call is refused and logged. The tool is not run.
 
-The proxy speaks MCP on stdin and stdout. Notes go to stderr. Argument values are not written to stderr.
+The proxy speaks MCP on stdin and stdout. The approval link goes to stderr. Argument values are not written to stderr.
+
+A live approval is signed by the passkey or the key on this computer. The public sample key is only for the Sample run above. The record says which method signed it.
 
 ## Verify
 

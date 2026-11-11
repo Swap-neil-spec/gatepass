@@ -1,3 +1,4 @@
+import { isWebAuthnProof, verifyWebAuthnAssertion } from "@gatepass/kit";
 import { canonical } from "./canonical.js";
 import { demoAuditorPublicKey, digest, safeEqual, verifyText } from "./crypto.js";
 
@@ -83,9 +84,15 @@ export function verifyRecord(value: unknown, options: { args?: Record<string, un
 
 function parseDoc(value: unknown): { record: RecordDoc | null; errors: string[] } {
   if (!isPlain(value)) return { record: null, errors: ["schema_invalid"] };
-  if (Object.keys(value).length !== KEYS.length) return { record: null, errors: ["schema_invalid"] };
+  const present = Object.keys(value);
+  if (present.length < KEYS.length || present.length > KEYS.length + 2) return { record: null, errors: ["schema_invalid"] };
   for (const key of KEYS) {
     if (!Object.hasOwn(value, key)) return { record: null, errors: ["schema_invalid"] };
+  }
+  for (const key of present) {
+    if (!KEYS.includes(key as (typeof KEYS)[number]) && key !== "signer" && key !== "proof") {
+      return { record: null, errors: ["schema_invalid"] };
+    }
   }
   if (value.v !== 1 || value.kind !== "gatepass.decision" || value.alg !== "ed25519") return { record: null, errors: ["schema_invalid"] };
   if (!text(value.id, OPAQUE_ID) || !text(value.namespaceId, LOWER_ID) || !text(value.profileId, OPAQUE_ID)) {
@@ -101,9 +108,10 @@ function parseDoc(value: unknown): { record: RecordDoc | null; errors: string[] 
     return { record: null, errors: ["schema_invalid"] };
   }
   if (!nullable(value.approverId, LOWER_ID) || !nullable(value.approverLabel, LABEL)) return { record: null, errors: ["schema_invalid"] };
-  if (!["software", "passkey_stub", "webauthn_local", "unspecified"].includes(String(value.presence))) {
+  if (!["software", "passkey_stub", "webauthn_local", "ed25519_local", "unspecified"].includes(String(value.presence))) {
     return { record: null, errors: ["schema_invalid"] };
   }
+  if (!signerShape(value)) return { record: null, errors: ["schema_invalid"] };
   if (value.revokeStatus !== "active" && value.revokeStatus !== "revoked") return { record: null, errors: ["schema_invalid"] };
   if (typeof value.result !== "string" || !RESULTS.has(value.result)) return { record: null, errors: ["schema_invalid"] };
   if (!text(value.receiptId, OPAQUE_ID) || !text(value.receiptHash, DIGEST)) return { record: null, errors: ["schema_invalid"] };
@@ -128,7 +136,22 @@ function parseDoc(value: unknown): { record: RecordDoc | null; errors: string[] 
   if (record.publicKey === demoAuditorPublicKey() && record.synthetic !== true) {
     return { record: null, errors: ["demo_key_not_synthetic"] };
   }
+  if (value.signer === "webauthn") {
+    if (!isWebAuthnProof(value.proof)) return { record: null, errors: ["schema_invalid"] };
+    const proof = verifyWebAuthnAssertion(value.proof, record.actionHash);
+    if (!proof.ok) return { record: null, errors: ["proof_invalid"] };
+  }
   return { record, errors: [] };
+}
+
+function signerShape(value: Record<string, unknown>): boolean {
+  const hasSigner = Object.hasOwn(value, "signer");
+  const hasProof = Object.hasOwn(value, "proof");
+  if (!hasSigner && !hasProof) return true;
+  if (!hasSigner || !hasProof) return false;
+  if (value.signer !== "sample" && value.signer !== "webauthn" && value.signer !== "ed25519") return false;
+  if (value.signer === "webauthn") return isWebAuthnProof(value.proof);
+  return value.proof === null;
 }
 
 interface RecordDoc {

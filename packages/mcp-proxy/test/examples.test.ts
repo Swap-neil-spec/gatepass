@@ -6,29 +6,29 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { verifyDecisionRecord } from "@gatepass/kit";
 import { payloadFromHash } from "../../../apps/verify/src/share.ts";
-import { beginApproval, explain, finishApproval, openSampleGate, verdictOf } from "../../../examples/quickstarts/gate-call.ts";
+import { createProxyGate } from "../src/gate.ts";
+import { beginApproval, explain, finishApproval, verdictOf } from "../../../examples/quickstarts/gate-call.ts";
 
 const ROOT = dirname(dirname(dirname(dirname(fileURLToPath(import.meta.url)))));
 const NOW = "2026-11-09T16:00:00.000Z";
 const ARGS = { orderRef: "ORD-1001", amount: "12.50", currency: "USD" };
 
 test("begin then finish signs the exact arguments and a changed amount does not", () => {
-  const gate = openSampleGate();
+  const gate = createProxyGate({ sample: true, listen: false, clock: () => NOW });
   const waiting = beginApproval(gate, "issue_refund", ARGS, NOW);
   assert.equal(waiting.status, "challenge");
   assert.equal(waiting.forwardArgs, null);
-  const hash = waiting.actionHash ?? "";
-  const nonce = waiting.nonce ?? "";
+  assert.doesNotMatch(waiting.message, /sha256:[0-9a-f]{64}/);
 
-  const changed = finishApproval(gate, "issue_refund", { ...ARGS, amount: "99.00" }, NOW, hash, "approve", nonce);
+  const changed = finishApproval(gate, "issue_refund", { ...ARGS, amount: "99.00" }, NOW, "approve");
   assert.equal(changed.reason, "args_mismatch");
   assert.equal(changed.forwardArgs, null);
 
-  const denied = finishApproval(gate, "issue_refund", { ...ARGS, orderRef: "ORD-1002" }, NOW, hash, "deny", nonce);
+  const denied = finishApproval(gate, "issue_refund", { ...ARGS, orderRef: "ORD-1002" }, NOW, "deny");
   assert.equal(denied.status, "denied");
   assert.equal(denied.forwardArgs, null);
 
-  const approved = finishApproval(gate, "issue_refund", ARGS, NOW, hash, "approve", nonce);
+  const approved = finishApproval(gate, "issue_refund", ARGS, NOW, "approve");
   assert.equal(approved.status, "approved");
   assert.deepEqual(approved.forwardArgs, ARGS);
   assert.match(explain(approved), /https:\/\/verify\.usegatepass\.com\/#gp=/);

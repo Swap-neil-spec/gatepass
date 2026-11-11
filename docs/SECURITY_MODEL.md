@@ -8,14 +8,16 @@ The proxy sits in front of an MCP server you already run.
 
 - If the gate throws, the call is denied. The upstream server is not asked to run the tool.
 - Risky calls bind the exact arguments with canonical JSON and a sha256 action hash. A changed amount, account, or reference does not match.
-- A challenge carries a nonce and expires after 5 minutes. An approval is single-use in that process. Restarting the process forgets unused challenges, which means an old approval cannot be replayed after a restart either, because there is no open challenge.
-- Hash and nonce checks use a constant-time compare.
-- `gatepassDecision` must be `approve` or `deny`. `gatepassActionHash` must be `sha256:` plus 64 hex characters. `gatepassNonce` must be 32 hex characters. Anything else is denied.
+- The approval page is on localhost. Its link carries a per-process secret. That secret is printed on stderr and is not placed in the tool result.
+- A challenge expires after 5 minutes. An approval is single-use in that process. Restarting the process forgets unused challenges, so an old approval cannot be replayed after a restart either.
+- Secret and nonce checks use a constant-time compare.
+- Any `gatepassDecision`, `gatepassActionHash`, `gatepassNonce`, or other `gatepass*` field on a tool call is refused and logged. The tool is not run.
 - Arguments larger than 8,192 characters, and MCP frames larger than 64 KiB, are refused.
-- Those approval fields are removed before the upstream server sees the call. Unknown `gatepass*` fields are refused.
-- Stderr does not include argument values, the nonce, or the action hash. The tool result still includes the arguments so a person can see the exact call.
+- Stderr does not include argument values or the action hash. The approval link is the exception, and it is only on stderr.
 - The child process is started with `shell: false`. The command and arguments are passed as an array. A NUL byte is refused.
-- The default risky list is a name list, not a detector. `--risky` replaces it. `--default-deny` asks before every tool that is not named in `--quiet`.
+- The default risky list is a name list. A money-shaped input schema is also held: amount, currency, payee, recipient, iban, or account, including those words as parts of a camelCase or snake_case name. If any such tool is present, other tools wait unless named in `--quiet`. `--no-default-deny` opts out of that wider hold. Money tools still wait. `--default-deny` asks before every tool that is not named in `--quiet`.
+- A live approval is signed by a passkey assertion over the action hash, or by an Ed25519 key created on first run and stored with mode 0600. The record states which method signed it. The public sample key is used only for Sample records, which are marked synthetic.
+- Signature checks use `node:crypto` Ed25519 when Node provides it, and the pure JavaScript implementation otherwise. On 11 Nov 2026, verify of a 512-byte message on this machine was 1.095 ms before the switch and 0.086 ms after. A gated call that did not need a person moved from 7.717 ms p50 to 1.083 ms p50. The earlier review on another machine measured 1.549 ms and 0.121 ms for the same two verify implementations.
 
 ## Records
 

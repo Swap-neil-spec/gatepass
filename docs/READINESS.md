@@ -31,11 +31,11 @@ Steps that were run:
 1. `npm test -w gatepass-mcp`, which runs `examples/quickstarts/gate-call.ts`.
 2. Read [docs/quickstarts/openai-agents.md](quickstarts/openai-agents.md).
 
-What happened: `beginApproval` returns a hash and a nonce. A changed amount does not forward. A matching approve forwards once. A second approve with the same nonce does not forward.
+What happened: `beginApproval` stops the call and does not hand back a usable approval secret. A changed amount does not forward. A matching approve forwards once. A second approve does not forward.
 
 Friction: `@openai/agents` is not installed here. The `needsApproval` and `state.approve` lines are from the human-in-the-loop guide checked on 9 Nov 2026. They were not executed.
 
-Fix in this tree: `finishApproval` now requires the nonce, and the quickstart says so. The gate still fails closed when the hash does not match.
+Fix in this tree: approval is recorded from the page on this computer. `finishApproval` matches the exact arguments and does not accept a copied secret. The gate still fails closed when the arguments do not match.
 
 Unverified: installing `@openai/agents` and running a refund through that SDK.
 

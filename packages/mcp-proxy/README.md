@@ -1,6 +1,6 @@
 # gatepass-mcp
 
-GatePass is a free approval gate for an agent tool call. This package wraps an MCP server you already run. Tools on the risky list wait until a person approves the exact arguments. Each finished call gets a signed record and one link to the free check page. No account.
+GatePass is a free approval gate for a tool call. This package wraps an MCP server you already run. Risky tools, and tools whose inputs move money, wait until a person approves the exact arguments on a page on this computer. Each finished call gets a signed record and one link to the free check page. No account.
 
 The npm name is `gatepass-mcp`. This package is private and is not published. Do not publish it.
 
@@ -37,24 +37,26 @@ npx gatepass-mcp config
 npx gatepass-mcp hold record.json
 npx gatepass-mcp -- node your-mcp-server.js
 npx gatepass-mcp --default-deny --quiet read_balance -- node your-mcp-server.js
+npx gatepass-mcp --no-default-deny -- node your-mcp-server.js
 ```
 
 `config` also prints Cursor, VS Code, and Claude Code. Those snippets were not launched in the apps.
 
-`--risky` replaces the default list: `issue_refund`, `refund_order`, `transfer_funds`, `send_wire`, `create_transfer`, `send_payment`. `--default-deny` asks before every tool not named in `--quiet`.
+`--risky` replaces the default list: `issue_refund`, `refund_order`, `transfer_funds`, `send_wire`, `create_transfer`, `send_payment`. A tool is also held when its schema names amount, currency, payee, recipient, iban, or account. If one of those tools is present, other tools wait too unless they are named in `--quiet`. `--no-default-deny` lets the other tools run. Money tools still wait.
 
 Every error says what went wrong and the next command.
 
 ## What a risky call does
 
-1. The first call does not run the tool. It returns an action hash and a nonce.
-2. The second call sends the same arguments plus `gatepassDecision`, `gatepassActionHash`, and `gatepassNonce`.
-3. Approve forwards only when the hash and nonce match, the challenge is under 5 minutes old, and the approval has not been used.
-4. A gate error, a bad field, or an oversized argument denies the call. It is not forwarded.
-5. Those three `gatepass` fields are removed before your server sees the call.
-6. The server process is started with the command and arguments as an array. The shell is not used.
+1. The first call does not run the tool. The tool result has no approval secret.
+2. A page opens on this computer, and the link is printed on stderr. A person approves or denies the exact arguments there.
+3. Call the same tool again with the same arguments. Approve forwards only when the page decision matches, the challenge is under 5 minutes old, and the approval has not been used.
+4. A passkey signs the action hash. The key created on first run is the fallback, stored so only this user can read it. The record says which one signed.
+5. An approval sent on the tool call is refused and logged. The tool is not run.
+6. A gate error, a bad field, or an oversized argument denies the call. It is not forwarded.
+7. The server process is started with the command and arguments as an array. The shell is not used.
 
-Argument values are not written to stderr. The tool result still shows the arguments so a person can approve the exact call.
+Argument values are not written to stderr. The approval page shows the arguments the person is signing.
 
 ## Verify
 

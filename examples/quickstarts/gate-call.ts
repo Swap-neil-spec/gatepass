@@ -1,3 +1,4 @@
+import { canonical } from "@gatepass/kit";
 import {
   createProxyGate,
   formatNote,
@@ -9,7 +10,7 @@ import {
 export type PersonDecision = "approve" | "deny";
 
 export function openSampleGate(): ProxyGate {
-  return createProxyGate();
+  return createProxyGate({ sample: true, listen: false });
 }
 
 export function beginApproval(gate: ProxyGate, tool: string, args: Record<string, unknown>, now: string): ReviewResult {
@@ -17,21 +18,50 @@ export function beginApproval(gate: ProxyGate, tool: string, args: Record<string
 }
 
 /**
- * Finish with the arguments the person actually accepted.
- * If a framework lets someone edit the arguments, pass the edited object
- * and the action hash from a new beginApproval of that object.
- * The hash from the earlier arguments will not match.
+ * Finish the call that was started, with those exact arguments.
+ * A changed amount does not match. A live proxy does not accept this on the tool call.
+ * The person approves on the page on this computer.
  */
 export function finishApproval(
   gate: ProxyGate,
   tool: string,
   args: Record<string, unknown>,
   now: string,
-  actionHash: string,
   decision: PersonDecision,
-  nonce: string,
 ): ReviewResult {
-  return gate.review({ tool, args, now, actionHash, decision, nonce });
+  const secret = gate.sessionSecret();
+  const pending = gate.listPending(secret);
+  const item = pending?.find((row) => row.tool === tool && canonical(row.clean) === canonical(args));
+  if (!item) {
+    return {
+      status: "denied",
+      reason: "args_mismatch",
+      message: `The approval does not match these arguments. ${tool} was not run.`,
+      record: null,
+      brief: null,
+      verifyUrl: null,
+      localUrl: null,
+      forwardArgs: null,
+      humanUrl: null,
+      argsText: null,
+    };
+  }
+  const submitted = gate.submit(secret, { id: item.id, nonce: item.nonce, decision, method: "sample" });
+  if (!submitted.ok) {
+    return {
+      status: "denied",
+      reason: "approval_refused",
+      message: submitted.message,
+      record: null,
+      brief: null,
+      verifyUrl: null,
+      localUrl: null,
+      forwardArgs: null,
+      humanUrl: null,
+      argsText: null,
+    };
+  }
+  return gate.review({ tool, args, now });
 }
 
 export function explain(result: ReviewResult): string {

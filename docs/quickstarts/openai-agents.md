@@ -37,7 +37,7 @@ if (result.interruptions?.length) {
 }
 ```
 
-When the run pauses, call `beginApproval` with the arguments the person is looking at and keep the action hash and the nonce. After `state.approve`, call `finishApproval` with that same hash, that nonce, and those same arguments. Then run your refund. If the arguments changed, the hash will not match and GatePass will not treat the call as approved. A second finish with the same nonce does not run the tool.
+When the run pauses, call `beginApproval` with the arguments the person is looking at. After `state.approve`, call `finishApproval` with those same arguments. Then run the refund. If the arguments changed, GatePass will not treat the call as approved. A second finish does not run the tool. On a live proxy, the person uses the page on this computer. Do not send the approval back on the tool call.
 
 `state.reject` should call `finishApproval` with `decision: "deny"`. The tool must not run.
 

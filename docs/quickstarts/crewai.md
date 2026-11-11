@@ -24,6 +24,6 @@ def require_approval(ctx: ToolCallHookContext) -> None:
         raise HookAborted(reason="arguments changed after approval", source="gatepass")
 ```
 
-That last check is the exact-args rule inside the process. It is not a Decision Record. To sign one, call the same `beginApproval` and `finishApproval` functions from [gate-call.ts](../../examples/quickstarts/gate-call.ts) with `shown`, from whatever bridge you use to reach Node. If `ctx.tool_input` changes after the yes, do not finish with the old hash.
+That last check is the exact-args rule inside the process. It is not a Decision Record. To sign one, call the same `beginApproval` and `finishApproval` functions from [gate-call.ts](../../examples/quickstarts/gate-call.ts) with `shown`, from whatever bridge you use to reach Node. If `ctx.tool_input` changes after the yes, do not finish with the earlier arguments.
 
 I did not confirm the import path `crewai.hooks` by installing the package. It is the path printed on the docs page above.

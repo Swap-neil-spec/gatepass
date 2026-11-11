@@ -38,7 +38,7 @@ const issueRefund = tool(
 );
 ```
 
-Before `interrupt`, call `beginApproval` and show that action hash and nonce with the arguments. On resume, call `finishApproval` with the arguments you will actually pass to the refund, plus that hash and nonce. The interrupt guide says a resume value can override inputs. If `amount` changed, do not reuse the old hash. Call `beginApproval` on the new arguments and approve that hash.
+Before `interrupt`, call `beginApproval` and show the arguments. On resume, call `finishApproval` with the arguments you will actually pass to the refund. The interrupt guide says a resume value can override inputs. If `amount` changed, call `beginApproval` on the new arguments. The earlier approval will not match.
 
 The docs also say not to swallow the interrupt error in `try/catch`. This repo did not run a graph.
 
@@ -46,6 +46,6 @@ The docs also say not to swallow the interrupt error in `try/catch`. This repo d
 
 The LangChain guide exports `humanInTheLoopMiddleware` and `createAgent` from `langchain`, and `MemorySaver` from `@langchain/langgraph`. Decisions include `approve`, `edit`, `reject`, and `respond`. `edit` changes the arguments before the tool runs.
 
-Use `approve` only with `finishApproval` of the original arguments. Use `edit` as a new `beginApproval` of the edited arguments, then `finishApproval` of that new hash. Use `reject` as `decision: "deny"`. Do not use `respond` as a substitute for deny on a refund. The guide says a `respond` message is treated as a successful tool result.
+Use `approve` only with `finishApproval` of the original arguments. Use `edit` as a new `beginApproval` of the edited arguments, then `finishApproval` of those edited arguments. Use `reject` as `decision: "deny"`. Do not use `respond` as a substitute for deny on a refund. The guide says a `respond` message is treated as a successful tool result.
 
 I did not confirm the middleware's TypeScript generics locally.

@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { createProxyGate, formatLog } from "./gate.js";
 import { encodeFrame, takeFrame } from "./frames.js";
 import { DEFAULT_RISKY_TOOLS, PACKAGE_NAME } from "./names.js";
-import { handleClientMessage, spawnMcpProcess } from "./proxy.js";
+import { handleClientMessage, spawnMcpProcess, toolsFromList } from "./proxy.js";
 import { configText } from "./snippet.js";
 import { toolNameOk } from "./policy.js";
 import { quickstartText } from "./quickstart.js";
@@ -40,7 +40,32 @@ export async function runCli(argv: string[]): Promise<number> {
     process.stderr.write(text.includes("Next:") ? `${text}\n` : `${text}\nNext: ${NEXT_PROXY}\n`);
     return 1;
   }
-  const gate = createProxyGate({ riskyTools: parsed.risky, quietTools: parsed.quiet, defaultDeny: parsed.defaultDeny });
+  const gate = createProxyGate({
+    riskyTools: parsed.risky,
+    quietTools: parsed.quiet,
+    defaultDeny: parsed.defaultDeny,
+    noDefaultDeny: parsed.noDefaultDeny,
+    listen: true,
+    openBrowser: process.stderr.isTTY === true,
+    keyDir: process.env.GATEPASS_HOME,
+  });
+  try {
+    await gate.ready;
+  } catch {
+    process.stderr.write("The approval page could not start on this computer.\nNext: npx gatepass-mcp --help\n");
+    upstream.close();
+    return 1;
+  }
+  const keyPath = gate.keyPath();
+  if (keyPath) process.stderr.write(`Approval key: ${keyPath}\n`);
+  try {
+    const listed = await upstream.request({ jsonrpc: "2.0", id: "gp-list", method: "tools/list", params: {} });
+    const noted = gate.noteTools(toolsFromList(listed));
+    if (noted.line) process.stderr.write(`${noted.line}\n`);
+  } catch {
+    gate.armDefaultDeny();
+    process.stderr.write("The tool list could not be read. Every tool waits for a person.\n");
+  }
   let buffer: Buffer = Buffer.alloc(0);
   let pendingFrames = 0;
   let releaseDrain = () => {};
@@ -95,6 +120,7 @@ export async function runCli(argv: string[]): Promise<number> {
   }
   if (pendingFrames > 0) await drain;
   upstream.close();
+  gate.close();
   return upstream.error ? 1 : 0;
 }
 
@@ -119,7 +145,7 @@ function holdFile(file: string): number {
 
 function usage(): string {
   return [
-    `${PACKAGE_NAME} signs a record when a person approves an agent tool call.`,
+    `${PACKAGE_NAME} signs a record when a person approves a tool call.`,
     "One command, with no flags, runs a Sample refund on this computer. Nothing is sent.",
     "",
     "Usage:",
@@ -129,6 +155,7 @@ function usage(): string {
     "  npx gatepass-mcp -- node your-mcp-server.js",
     "  npx gatepass-mcp --risky send_wire,issue_refund -- node your-mcp-server.js",
     "  npx gatepass-mcp --default-deny --quiet read_balance -- node your-mcp-server.js",
+    "  npx gatepass-mcp --no-default-deny -- node your-mcp-server.js",
     "",
     "Examples:",
     "  npx gatepass-mcp",
@@ -137,8 +164,11 @@ function usage(): string {
     "",
     `The npm name ${PACKAGE_NAME} is not published. The package is private.`,
     `Default risky tools: ${DEFAULT_RISKY_TOOLS.join(", ")}.`,
-    "--risky replaces that list. It does not add a detector.",
+    "A tool is also held when its input schema has amount, currency, payee, recipient, iban, or account.",
+    "If any such tool is present, other tools wait too, unless they are named in --quiet.",
+    "--no-default-deny lets those other tools run. Money tools still wait.",
     "--default-deny asks a person before every tool that is not named in --quiet.",
+    "Approve on the page printed to this terminal. Do not send the approval on the tool call.",
     "The child process is started with the command and arguments as an array. The shell is not used.",
   ].join("\n");
 }
@@ -148,7 +178,7 @@ type Launch =
   | { mode: "config" }
   | { mode: "hold"; file: string }
   | { mode: "quickstart" }
-  | { mode: "proxy"; command: string; args: string[]; risky: string[]; quiet: string[]; defaultDeny: boolean };
+  | { mode: "proxy"; command: string; args: string[]; risky: string[]; quiet: string[]; defaultDeny: boolean; noDefaultDeny: boolean };
 
 export function parseLaunch(argv: string[]): Launch {
   if (argv.length === 0) return { mode: "quickstart" };
@@ -176,11 +206,16 @@ export function parseLaunch(argv: string[]): Launch {
   let risky: string[] = [...DEFAULT_RISKY_TOOLS];
   let quiet: string[] = [];
   let defaultDeny = false;
+  let noDefaultDeny = false;
   let sawRisky = false;
   for (let i = 0; i < flags.length; i += 1) {
     const flag = flags[i];
     if (flag === "--default-deny") {
       defaultDeny = true;
+      continue;
+    }
+    if (flag === "--no-default-deny") {
+      noDefaultDeny = true;
       continue;
     }
     if (flag !== "--risky" && flag !== "--quiet") {
@@ -204,8 +239,11 @@ export function parseLaunch(argv: string[]): Launch {
     } else quiet = names;
     i += 1;
   }
+  if (defaultDeny && noDefaultDeny) {
+    return { mode: "help", ok: false, error: "--default-deny and --no-default-deny cannot be used together.\nNext: npx gatepass-mcp --help" };
+  }
   if (defaultDeny && !sawRisky) risky = [];
-  return { mode: "proxy", command, args: argv.slice(split + 2), risky, quiet, defaultDeny };
+  return { mode: "proxy", command, args: argv.slice(split + 2), risky, quiet, defaultDeny, noDefaultDeny };
 }
 
 const entry = process.argv[1] ?? "";

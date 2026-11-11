@@ -113,6 +113,8 @@ export async function handleClientMessage(
   }
   if (rpc.method === "tools/list") {
     const listed = await upstream.request(rpc as Record<string, unknown>);
+    const noted = gate.noteTools(toolsFromList(listed));
+    if (noted.line) log(noted.line);
     return annotateList(listed, gate);
   }
   if (rpc.method !== "tools/call") {
@@ -127,22 +129,19 @@ export async function handleClientMessage(
     return fail(id, -32602, "invalid_params");
   }
   const split = splitControl(args as Record<string, unknown>);
-  if (!split.ok) return toolError(id, split.message);
+  if (!split.ok) {
+    if (split.inBand) log("Refused an approval on the tool channel. The tool was not run.");
+    return toolError(id, split.message);
+  }
   let review: ReviewResult;
   try {
-    review = gate.review({
-      tool: name,
-      args: split.clean,
-      now: now(),
-      decision: split.decision,
-      actionHash: split.actionHash,
-      nonce: split.nonce,
-    });
+    review = gate.review({ tool: name, args: split.clean, now: now() });
   } catch {
     return toolError(id, "The gate could not sign this call. The tool was not run.\nNext: npx gatepass-mcp --help");
   }
   if (review.status !== "approved" || !review.record || !review.forwardArgs) {
     log(formatLog(review));
+    if (review.humanUrl) log(`Approve here: ${review.humanUrl}`);
     return toolResult(id, review, true);
   }
   log(formatLog(review));
@@ -171,27 +170,8 @@ function annotateList(response: Record<string, unknown>, gate: ProxyGate): Recor
     const copy = { ...(tool as Record<string, unknown>) };
     const name = copy.name;
     if (typeof name !== "string" || !gate.risky(name)) return copy;
-    const note = "GatePass: a person must approve the exact arguments before this tool runs. Call it once to get the action hash, then call it again with the same arguments plus gatepassDecision and gatepassActionHash.";
+    const note = "GatePass: a person approves the exact arguments on this computer before this tool runs. Call it again with the same arguments after that.";
     copy.description = typeof copy.description === "string" && copy.description.length > 0 ? `${copy.description} ${note}` : note;
-    const schema = copy.inputSchema;
-    if (schema && typeof schema === "object" && !Array.isArray(schema)) {
-      const schemaCopy = { ...(schema as Record<string, unknown>) };
-      const properties =
-        schemaCopy.properties && typeof schemaCopy.properties === "object" && !Array.isArray(schemaCopy.properties)
-          ? { ...(schemaCopy.properties as Record<string, unknown>) }
-          : {};
-      properties.gatepassDecision = {
-        type: "string",
-        enum: ["approve", "deny"],
-        description: "Set on the second call. approve forwards the call. deny does not.",
-      };
-      properties.gatepassActionHash = {
-        type: "string",
-        description: "The action hash from the first call. Approve only matches these arguments.",
-      };
-      schemaCopy.properties = properties;
-      copy.inputSchema = schemaCopy;
-    }
     return copy;
   });
   return { ...response, result: { ...(result as Record<string, unknown>), tools: next } };
@@ -220,40 +200,37 @@ function toolError(id: unknown, message: string): Record<string, unknown> {
   return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: message }], isError: true } };
 }
 
-const CONTROL = new Set(["gatepassDecision", "gatepassActionHash", "gatepassNonce"]);
-const HASH = /^sha256:[0-9a-f]{64}$/;
-const NONCE = /^[0-9a-f]{32}$/;
-
 export function splitControl(args: Record<string, unknown>):
-  | { ok: true; clean: Record<string, unknown>; decision?: "approve" | "deny"; actionHash?: string; nonce?: string }
-  | { ok: false; message: string } {
-  for (const key of Object.keys(args)) {
-    if (key.startsWith("gatepass") && !CONTROL.has(key)) {
-      return { ok: false, message: `Unknown field ${key}. The tool was not run.\nNext: npx gatepass-mcp --help` };
-    }
+  | { ok: true; clean: Record<string, unknown> }
+  | { ok: false; inBand: boolean; message: string } {
+  const control = Object.keys(args).filter((key) => key.startsWith("gatepass"));
+  if (control.length > 0) {
+    const approveAttempt = control.some((key) => key === "gatepassDecision" || key === "gatepassActionHash" || key === "gatepassNonce");
+    return {
+      ok: false,
+      inBand: true,
+      message: approveAttempt
+        ? "Approval does not travel on the tool call. The tool was not run.\nNext: approve on this computer, then call again with the same arguments."
+        : `Unknown field ${control[0]}. The tool was not run.\nNext: npx gatepass-mcp --help`,
+    };
   }
-  const decisionRaw = args.gatepassDecision;
-  const hashRaw = args.gatepassActionHash;
-  const nonceRaw = args.gatepassNonce;
-  const any = decisionRaw !== undefined || hashRaw !== undefined || nonceRaw !== undefined;
-  if (any) {
-    if (decisionRaw !== "approve" && decisionRaw !== "deny") {
-      return { ok: false, message: "gatepassDecision must be approve or deny. The tool was not run.\nNext: npx gatepass-mcp --help" };
-    }
-    if (typeof hashRaw !== "string" || !HASH.test(hashRaw)) {
-      return { ok: false, message: "gatepassActionHash must be sha256 and 64 hex characters. The tool was not run.\nNext: npx gatepass-mcp --help" };
-    }
-    if (typeof nonceRaw !== "string" || !NONCE.test(nonceRaw)) {
-      return { ok: false, message: "gatepassNonce must be 32 hex characters from the challenge. The tool was not run.\nNext: npx gatepass-mcp --help" };
-    }
+  return { ok: true, clean: args };
+}
+
+export function toolsFromList(response: unknown): { name: string; inputSchema?: unknown }[] {
+  if (!response || typeof response !== "object") return [];
+  const result = (response as { result?: unknown }).result;
+  if (!result || typeof result !== "object" || Array.isArray(result)) return [];
+  const tools = (result as { tools?: unknown }).tools;
+  if (!Array.isArray(tools)) return [];
+  const found: { name: string; inputSchema?: unknown }[] = [];
+  for (const tool of tools) {
+    if (!tool || typeof tool !== "object" || Array.isArray(tool)) continue;
+    const name = (tool as { name?: unknown }).name;
+    if (typeof name !== "string") continue;
+    found.push({ name, inputSchema: (tool as { inputSchema?: unknown }).inputSchema });
   }
-  const clean: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(args)) {
-    if (CONTROL.has(key)) continue;
-    clean[key] = value;
-  }
-  if (!any) return { ok: true, clean };
-  return { ok: true, clean, decision: decisionRaw, actionHash: hashRaw, nonce: nonceRaw };
+  return found;
 }
 
 function stripForward(args: Record<string, unknown>): Record<string, unknown> {

@@ -3,6 +3,7 @@ import { canonical } from "./canonical.js";
 import { digest, publicKeyHex, safeEqual, signText, verifyText } from "./crypto.js";
 import { DEMO_AUDITOR_PUBLIC_KEY } from "./keys.js";
 import { verifyPayload } from "./receipt.js";
+import { isWebAuthnProof, verifyWebAuthnAssertion, type WebAuthnProof } from "./webauthn.js";
 import {
   CASE_REF,
   DIGEST,
@@ -83,7 +84,7 @@ export interface DecisionRecordDoc {
   actionHash: string;
   approverId: string | null;
   approverLabel: string | null;
-  presence: "software" | "passkey_stub" | "webauthn_local" | "unspecified";
+  presence: "software" | "passkey_stub" | "webauthn_local" | "ed25519_local" | "unspecified";
   revokeStatus: "active" | "revoked";
   result: ReceiptResult;
   receiptId: string;
@@ -94,6 +95,8 @@ export interface DecisionRecordDoc {
   modelVersion: string | null;
   promptHash: string | null;
   outputHash: string | null;
+  signer?: "sample" | "webauthn" | "ed25519";
+  proof?: WebAuthnProof | null;
   alg: "ed25519";
   publicKey: string;
   payloadHash: string;
@@ -122,6 +125,8 @@ export function issueDecisionRecord(input: {
   modelVersion?: string | null;
   promptHash?: string | null;
   outputHash?: string | null;
+  signer?: "sample" | "webauthn" | "ed25519";
+  proof?: WebAuthnProof | null;
   auditorPrivateKey: Uint8Array;
 }): DecisionRecordDoc {
   const view = verifyPayload(input.receipt);
@@ -155,6 +160,8 @@ export function issueDecisionRecord(input: {
     modelVersion: input.modelVersion ?? null,
     promptHash: input.promptHash ?? null,
     outputHash: input.outputHash ?? null,
+    signer: input.signer,
+    proof: input.proof,
     privateKey: input.auditorPrivateKey,
   });
 }
@@ -195,6 +202,8 @@ export function revokeDecisionRecord(input: {
     modelVersion: prior.record.modelVersion,
     promptHash: prior.record.promptHash,
     outputHash: prior.record.outputHash,
+    signer: prior.record.signer,
+    proof: prior.record.proof,
     privateKey: input.auditorPrivateKey,
   });
 }
@@ -299,7 +308,7 @@ function signDoc(input: {
   actionHash: string;
   approverId: string | null;
   approverLabel: string | null;
-  presence: "software" | "passkey_stub" | "webauthn_local" | "unspecified";
+  presence: "software" | "passkey_stub" | "webauthn_local" | "ed25519_local" | "unspecified";
   revokeStatus: "active" | "revoked";
   result: ReceiptResult;
   receiptId: string;
@@ -310,6 +319,8 @@ function signDoc(input: {
   modelVersion: string | null;
   promptHash: string | null;
   outputHash: string | null;
+  signer?: "sample" | "webauthn" | "ed25519";
+  proof?: WebAuthnProof | null;
   privateKey: Uint8Array;
 }): DecisionRecordDoc {
   const publicKey = publicKeyHex(input.privateKey);
@@ -346,6 +357,7 @@ function signDoc(input: {
     outputHash: input.outputHash,
     alg: "ed25519" as const,
     publicKey,
+    ...(input.signer ? { signer: input.signer, proof: input.proof ?? null } : {}),
   };
   const payload = canonical(body);
   const doc: DecisionRecordDoc = { ...body, payloadHash: digest(payload), signature: signText(payload, input.privateKey) };
@@ -354,11 +366,21 @@ function signDoc(input: {
   return doc;
 }
 
+const OPTIONAL_KEYS = new Set(["signer", "proof"]);
+
 function parseDoc(value: unknown): { record: DecisionRecordDoc | null; errors: string[] } {
   if (!isPlainObject(value)) return { record: null, errors: ["schema_invalid"] };
-  if (Object.keys(value).length !== KEYS.length) return { record: null, errors: ["schema_invalid"] };
+  const present = Object.keys(value);
+  if (present.length < KEYS.length || present.length > KEYS.length + OPTIONAL_KEYS.size) {
+    return { record: null, errors: ["schema_invalid"] };
+  }
   for (const key of KEYS) {
     if (!Object.hasOwn(value, key)) return { record: null, errors: ["schema_invalid"] };
+  }
+  for (const key of present) {
+    if (!KEYS.includes(key as (typeof KEYS)[number]) && !OPTIONAL_KEYS.has(key)) {
+      return { record: null, errors: ["schema_invalid"] };
+    }
   }
   if (value.v !== 1 || value.kind !== "gatepass.decision" || value.alg !== "ed25519") {
     return { record: null, errors: ["schema_invalid"] };
@@ -381,10 +403,12 @@ function parseDoc(value: unknown): { record: DecisionRecordDoc | null; errors: s
     value.presence !== "software" &&
     value.presence !== "passkey_stub" &&
     value.presence !== "webauthn_local" &&
+    value.presence !== "ed25519_local" &&
     value.presence !== "unspecified"
   ) {
     return { record: null, errors: ["schema_invalid"] };
   }
+  if (!signerOk(value)) return { record: null, errors: ["schema_invalid"] };
   if (value.revokeStatus !== "active" && value.revokeStatus !== "revoked") return { record: null, errors: ["schema_invalid"] };
   if (typeof value.result !== "string" || !RESULTS.has(value.result as ReceiptResult)) return { record: null, errors: ["schema_invalid"] };
   if (typeof value.receiptId !== "string" || !OPAQUE_ID.test(value.receiptId)) return { record: null, errors: ["schema_invalid"] };
@@ -414,7 +438,30 @@ function parseDoc(value: unknown): { record: DecisionRecordDoc | null; errors: s
   if (record.publicKey === DEMO_AUDITOR_PUBLIC_KEY && record.synthetic !== true) {
     return { record: null, errors: ["demo_key_not_synthetic"] };
   }
+  if (record.signer === "sample" && (record.synthetic !== true || record.publicKey !== DEMO_AUDITOR_PUBLIC_KEY)) {
+    return { record: null, errors: ["sample_signer"] };
+  }
+  if ((record.signer === "webauthn" || record.signer === "ed25519") && (record.synthetic === true || record.publicKey === DEMO_AUDITOR_PUBLIC_KEY)) {
+    return { record: null, errors: ["sample_key"] };
+  }
+  if (record.signer === "webauthn") {
+    if (!record.proof || !isWebAuthnProof(record.proof)) return { record: null, errors: ["schema_invalid"] };
+    const proof = verifyWebAuthnAssertion(record.proof, record.actionHash);
+    if (!proof.ok) return { record: null, errors: ["proof_invalid"] };
+  } else if (record.proof != null) {
+    return { record: null, errors: ["schema_invalid"] };
+  }
   return { record, errors: [] };
+}
+
+function signerOk(value: Record<string, unknown>): boolean {
+  const hasSigner = Object.hasOwn(value, "signer");
+  const hasProof = Object.hasOwn(value, "proof");
+  if (!hasSigner && !hasProof) return true;
+  if (!hasSigner || !hasProof) return false;
+  if (value.signer !== "sample" && value.signer !== "webauthn" && value.signer !== "ed25519") return false;
+  if (value.signer === "webauthn") return isWebAuthnProof(value.proof);
+  return value.proof === null;
 }
 
 function dateOk(value: unknown): value is string {

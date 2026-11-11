@@ -8,8 +8,8 @@ export const PUBLIC_VERIFY_ORIGIN = "https://verify.usegatepass.com";
 export const LOCAL_VERIFY_ORIGIN = "http://127.0.0.1:4173";
 
 /**
- * Tool names that wait for exact-args approval.
- * This is a list, not a detector. Omit nothing risky that you add yourself.
+ * Tool names that wait for exact-argument approval.
+ * A money-shaped input schema is also held, even when the name is not listed.
  */
 export const DEFAULT_RISKY_TOOLS = [
   "issue_refund",

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parsePolicy, verifyDecisionChain, verifyDecisionRecord } from "@gatepass/kit";
 import { encodeShareToken, payloadFromHash } from "../../../apps/verify/src/share.ts";
-import { createProxyGate, formatNote } from "../src/gate.ts";
+import { formatNote } from "../src/gate.ts";
+import { decide, openGate } from "./support.ts";
 import { encodeShareToken as proxyToken } from "../src/link.ts";
 import { policyDocument } from "../src/policy.ts";
 
@@ -11,7 +12,7 @@ const REFUND = { orderRef: "ORD-1001", amount: "12.50", currency: "USD" };
 const BOUND = { ...REFUND, caseRef: "ORD-1001" };
 
 function gate() {
-  return createProxyGate();
+  return openGate();
 }
 
 test("a risky refund waits, then approves only the exact arguments", () => {
@@ -20,20 +21,17 @@ test("a risky refund waits, then approves only the exact arguments", () => {
   assert.equal(waiting.status, "challenge");
   assert.equal(waiting.record, null);
   assert.equal(waiting.forwardArgs, null);
-  assert.equal(waiting.actionHash?.startsWith("sha256:"), true);
+  assert.equal(waiting.humanUrl, null);
+  assert.doesNotMatch(waiting.message, /sha256:[0-9a-f]{64}/);
+  assert.doesNotMatch(waiting.message, /[0-9a-f]{32}/);
+  decide(proxy, "issue_refund", REFUND, "approve");
 
-  const approved = proxy.review({
-    tool: "issue_refund",
-    args: REFUND,
-    now: NOW,
-    decision: "approve",
-    actionHash: waiting.actionHash ?? "",
-    nonce: waiting.nonce ?? "",
-  });
+  const approved = proxy.review({ tool: "issue_refund", args: REFUND, now: NOW });
   assert.equal(approved.status, "approved", approved.message);
   assert.equal(approved.forwardArgs && JSON.stringify(approved.forwardArgs), JSON.stringify(REFUND));
   assert.equal(approved.record?.result, "would_have_sent");
-  assert.equal(approved.record?.synthetic, true);
+  assert.equal(approved.record?.synthetic, false);
+  assert.equal(approved.record?.signer, "ed25519");
   assert.equal(verifyDecisionRecord(approved.record).ok, true);
   assert.equal(verifyDecisionRecord(approved.record, { args: BOUND }).ok, true);
   assert.equal(verifyDecisionRecord(approved.record, { args: { ...BOUND, amount: "99.00" } }).errors.includes("args_mismatch"), true);
@@ -53,28 +51,23 @@ test("a risky refund waits, then approves only the exact arguments", () => {
 
 test("deny does not forward, and a changed hash is an exact-args mismatch", () => {
   const proxy = gate();
-  const waiting = proxy.review({ tool: "transfer_funds", args: { transferRef: "WIRE-1001", amount: "10.00" }, now: NOW });
-  const denied = proxy.review({
-    tool: "transfer_funds",
-    args: { transferRef: "WIRE-1001", amount: "10.00" },
-    now: NOW,
-    decision: "deny",
-    actionHash: waiting.actionHash ?? "",
-    nonce: waiting.nonce ?? "",
-  });
+  const wire = { transferRef: "WIRE-1001", amount: "10.00" };
+  const waiting = proxy.review({ tool: "transfer_funds", args: wire, now: NOW });
+  decide(proxy, "transfer_funds", wire, "deny");
+  const denied = proxy.review({ tool: "transfer_funds", args: wire, now: NOW });
   assert.equal(denied.status, "denied");
   assert.equal(denied.reason, "denied");
   assert.equal(denied.forwardArgs, null);
   assert.equal(denied.record?.result, "denied");
   assert.equal(verifyDecisionRecord(denied.record).ok, true);
 
-  const mismatch = proxy.review({
+  const approvedGate = gate();
+  approvedGate.review({ tool: "transfer_funds", args: wire, now: NOW });
+  decide(approvedGate, "transfer_funds", wire, "approve");
+  const mismatch = approvedGate.review({
     tool: "transfer_funds",
     args: { transferRef: "WIRE-1001", amount: "99.00" },
     now: NOW,
-    decision: "approve",
-    actionHash: waiting.actionHash ?? "",
-    nonce: waiting.nonce ?? "",
   });
   assert.equal(mismatch.status, "denied");
   assert.equal(mismatch.reason, "args_mismatch");
@@ -85,15 +78,9 @@ test("deny does not forward, and a changed hash is an exact-args mismatch", () =
 
 test("a tampered record is not Valid, and hold runs only on a Valid record", () => {
   const proxy = gate();
-  const waiting = proxy.review({ tool: "issue_refund", args: REFUND, now: NOW });
-  const approved = proxy.review({
-    tool: "issue_refund",
-    args: REFUND,
-    now: NOW,
-    decision: "approve",
-    actionHash: waiting.actionHash ?? "",
-    nonce: waiting.nonce ?? "",
-  });
+  proxy.review({ tool: "issue_refund", args: REFUND, now: NOW });
+  decide(proxy, "issue_refund", REFUND, "approve");
+  const approved = proxy.review({ tool: "issue_refund", args: REFUND, now: NOW });
   assert.equal(approved.status, "approved", approved.message);
   assert.equal(approved.record?.result, "would_have_sent");
   assert.ok(approved.record);
