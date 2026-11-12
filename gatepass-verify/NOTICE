@@ -12,3 +12,6 @@ This product includes unchanged test material from public specifications:
   https://github.com/Mihirajmera/agent-flight-recorder
 
 Keel permit fixtures in this repository were written here from the public permit profile and the published authority-envelope.v0 comparator. They are not copied from a Keel test vector.
+
+Ed25519 verification uses TweetNaCl (public domain), ported in 2014 by Dmitry Chestnykh and Devi Mandiri from TweetNaCl version 20140427.
+http://tweetnacl.cr.yp.to/

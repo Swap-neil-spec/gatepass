@@ -1,10 +1,5 @@
-import {
-  createHash,
-  createPublicKey,
-  timingSafeEqual,
-  verify,
-  type KeyObject,
-} from "node:crypto";
+import { createHash } from "node:crypto";
+import nacl from "./vendor/nacl.js";
 
 const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
 
@@ -23,14 +18,23 @@ export function bytesOf(text: string): Buffer {
 }
 
 export function base64urlEncode(data: Uint8Array): string {
-  return Buffer.from(data).toString("base64url");
+  return Buffer.from(data)
+    .toString("base64")
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
 }
 
 export function base64urlDecode(value: string): Buffer | null {
   if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
-  const buf = Buffer.from(value, "base64url");
-  if (buf.length === 0) return null;
-  return buf;
+  const padded = value + "=".repeat((4 - (value.length % 4)) % 4);
+  try {
+    const buf = Buffer.from(padded.replaceAll("-", "+").replaceAll("_", "/"), "base64");
+    if (buf.length === 0) return null;
+    return buf;
+  } catch {
+    return null;
+  }
 }
 
 /** Standard base64, no whitespace. Used by Keel revocation signatures. */
@@ -42,32 +46,16 @@ export function base64Decode(value: string): Buffer | null {
   return buf;
 }
 
-export function ed25519KeyFromRaw(raw: Uint8Array): KeyObject | null {
-  if (raw.length !== 32) return null;
-  try {
-    return createPublicKey({
-      key: Buffer.concat([ED25519_SPKI_PREFIX, Buffer.from(raw)]),
-      format: "der",
-      type: "spki",
-    });
-  } catch {
-    return null;
-  }
-}
-
 export function parsePublicKey(material: string): Uint8Array | null {
   const trimmed = material.trim();
   if (trimmed.includes("BEGIN PUBLIC KEY")) {
-    try {
-      const key = createPublicKey(trimmed);
-      const der = key.export({ format: "der", type: "spki" });
-      const buf = Buffer.from(der);
-      if (buf.length !== ED25519_SPKI_PREFIX.length + 32) return null;
-      if (!buf.subarray(0, ED25519_SPKI_PREFIX.length).equals(ED25519_SPKI_PREFIX)) return null;
-      return buf.subarray(ED25519_SPKI_PREFIX.length);
-    } catch {
-      return null;
+    const body = trimmed.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+    const der = Buffer.from(body, "base64");
+    if (der.length !== ED25519_SPKI_PREFIX.length + 32) return null;
+    for (let i = 0; i < ED25519_SPKI_PREFIX.length; i += 1) {
+      if (der[i] !== ED25519_SPKI_PREFIX[i]) return null;
     }
+    return der.subarray(ED25519_SPKI_PREFIX.length);
   }
   const raw = base64urlDecode(trimmed);
   if (!raw || raw.length !== 32) return null;
@@ -79,11 +67,13 @@ export function ed25519Verify(
   message: Uint8Array,
   signature: Uint8Array,
 ): boolean {
-  if (signature.length !== 64) return false;
-  const key = ed25519KeyFromRaw(publicKey);
-  if (!key) return false;
+  if (publicKey.length !== 32 || signature.length !== 64) return false;
   try {
-    return verify(null, message, key, signature);
+    return nacl.sign.detached.verify(
+      new Uint8Array(message),
+      new Uint8Array(signature),
+      new Uint8Array(publicKey),
+    ) === true;
   } catch {
     return false;
   }
@@ -91,7 +81,12 @@ export function ed25519Verify(
 
 export function hexEqual(left: string, right: string): boolean {
   if (!/^[0-9a-f]{64}$/.test(left) || !/^[0-9a-f]{64}$/.test(right)) return false;
-  return timingSafeEqual(Buffer.from(left, "hex"), Buffer.from(right, "hex"));
+  const a = Buffer.from(left, "hex");
+  const b = Buffer.from(right, "hex");
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a[i]! ^ b[i]!;
+  return diff === 0;
 }
 
 export function isLowerHex(value: string, chars: number): boolean {

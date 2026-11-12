@@ -32,7 +32,7 @@
   },
   "license": "Apache-2.0",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && mkdir -p dist/src/vendor && cp src/vendor/nacl.js dist/src/vendor/nacl.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint . && node scripts/check-source.mjs",
     "test": "npm run build && node --test dist/test/verify.test.js dist/test/cli.test.js",

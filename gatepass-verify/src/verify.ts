@@ -55,8 +55,9 @@ export function verify(input: string | Uint8Array, options: VerifyOptions = {}):
   try {
     const records = select(format, parsedOk ? parsed : undefined, text, options);
     return resultBase(records.map((record, index) => ({ ...record, index })));
-  } catch {
-    return resultBase([unsupported("input could not be verified")]);
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : "input could not be verified";
+    return resultBase([unsupported(detail)]);
   }
 }
 
