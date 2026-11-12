@@ -27,6 +27,14 @@ export function verdictRows(result: VerifyResult): VerdictRow[] {
   }));
 }
 
+export function formatLabel(format: string): string {
+  if (format === "keel-permit") return "Keel Permit";
+  if (format === "haps") return "HAPS";
+  if (format === "action-v1") return "ACTION-v1";
+  if (format === "afr") return "Flight recorder";
+  return "Unknown";
+}
+
 export function rowMatchesRecord(row: VerdictRow, record: RecordResult): boolean {
   return row.verdict === record.verdict && row.label === record.label && row.label === VERDICT_LABELS[record.verdict];
 }

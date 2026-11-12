@@ -8,6 +8,10 @@ import { verify, VERDICT_LABELS, type VerifyOptions, type VerifyResult } from "g
 import { mandateFromBundle } from "../src/model/mandate.js";
 import { chainState, rowMatchesRecord, verdictRows } from "../src/model/present.js";
 import { timelineFromReceipts } from "../src/model/timeline.js";
+import { Window } from "happy-dom";
+import { renderNotice, verifierMessage } from "../src/copy.js";
+import { bindTabKeys, nextTabIndex } from "../src/keys.js";
+import { bindThemeButton, THEME_KEY, resolveTheme, toggleTheme } from "../src/theme.js";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const bin = join(repo, "gatepass-verify/bin/gatepass-verify.js");
@@ -111,6 +115,10 @@ describe("mandate tree", () => {
     assert.equal(roots[0]?.children[0]?.relation, "widened");
     assert.equal(roots[0]?.children[0]?.statusLabel, "Widened beyond mandate");
     assert.equal(roots[0]?.revoked, false);
+    const added = roots[0]?.children[0]?.items.find((item) => item.value === "bank.wire");
+    assert.equal(added?.added, true);
+    const kept = roots[0]?.children[0]?.items.find((item) => item.value === "bank.transfer");
+    assert.equal(kept?.added, false);
   });
 
   it("shows revocation on the parent and the child", () => {
@@ -132,6 +140,94 @@ describe("mandate tree", () => {
     );
     assert.equal(roots[0]?.children[0]?.relation, "narrower");
     assert.equal(roots[0]?.children[0]?.relationLabel, "Narrower than parent");
+  });
+});
+
+describe("argument differences", () => {
+  it("marks child arguments that differ from the parent", () => {
+    const cards = timelineFromReceipts([
+      {
+        id: "widened",
+        raw: readJson(join(repo, "gatepass-verify/fixtures/keel/widened.json")),
+        now: "2026-06-01T00:00:00Z",
+      },
+    ]);
+    const child = cards[1];
+    assert.ok(child);
+    assert.equal(child.args.find((line) => line.name === "amount")?.changed, true);
+    assert.equal(child.args.find((line) => line.name === "destination")?.changed, true);
+  });
+});
+
+describe("theme toggle", () => {
+  it("follows a stored choice and flips it", () => {
+    assert.equal(resolveTheme(null, true), "dark");
+    assert.equal(resolveTheme("light", true), "light");
+    assert.equal(toggleTheme("light"), "dark");
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+    } as Storage;
+    const win = new Window();
+    const doc = win.document;
+    const button = doc.createElement("button");
+    bindThemeButton({
+      button: button as unknown as HTMLButtonElement,
+      doc: doc as unknown as Document,
+      storage,
+      prefersDark: () => false,
+    });
+    assert.equal(doc.documentElement.getAttribute("data-theme"), "light");
+    assert.equal(button.getAttribute("aria-label"), "Switch to dark theme");
+    button.click();
+    assert.equal(storage.getItem(THEME_KEY), "dark");
+    assert.equal(doc.documentElement.getAttribute("data-theme"), "dark");
+    assert.equal(button.textContent, "Light");
+  });
+});
+
+describe("keyboard navigation", () => {
+  it("moves between tabs with arrows, home, and end", () => {
+    assert.equal(nextTabIndex(0, "ArrowRight", 3), 1);
+    assert.equal(nextTabIndex(0, "ArrowLeft", 3), 2);
+    assert.equal(nextTabIndex(1, "Home", 3), 0);
+    assert.equal(nextTabIndex(1, "End", 3), 2);
+    assert.equal(nextTabIndex(1, "Enter", 3), null);
+    const win = new Window();
+    const doc = win.document;
+    const buttons = ["Timeline", "Mandate tree", "Verifier"].map((label) => {
+      const button = doc.createElement("button");
+      button.textContent = label;
+      doc.body.append(button);
+      return button;
+    });
+    let selected = 0;
+    bindTabKeys(buttons as unknown as HTMLButtonElement[], (index) => {
+      selected = index;
+    });
+    buttons[0]?.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    assert.equal(selected, 1);
+    buttons[1]?.dispatchEvent(new win.KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    assert.equal(selected, 2);
+  });
+});
+
+describe("empty and error states", () => {
+  it("uses helpful copy and renders it", () => {
+    assert.equal(verifierMessage("empty").title, "Nothing checked yet");
+    assert.match(verifierMessage("empty").body, /No verdict is shown/);
+    assert.match(verifierMessage("loading").body, /same checks as the command/);
+    assert.equal(verifierMessage("error", "The receipt is empty.").body, "The receipt is empty.");
+    const doc = new Window().document;
+    const empty = renderNotice(doc as unknown as Document, "empty");
+    const error = renderNotice(doc as unknown as Document, "error", "format was not recognized. Refusing to guess.");
+    assert.equal(empty.getAttribute("role"), "status");
+    assert.equal(empty.querySelector("h2")?.textContent, "Nothing checked yet");
+    assert.equal(error.getAttribute("role"), "alert");
+    assert.match(error.querySelector("p")?.textContent ?? "", /Refusing to guess/);
   });
 });
 

@@ -2,10 +2,16 @@ import { verify, type RecordResult } from "gatepass-verify";
 
 export type MandateRelation = "root" | "equal" | "narrower" | "widened";
 
+export interface ScopeItem {
+  group: string;
+  value: string;
+  added: boolean;
+}
+
 export interface MandateNode {
   id: string;
   title: string;
-  scope: string[];
+  items: ScopeItem[];
   relation: MandateRelation;
   relationLabel: string;
   revoked: boolean;
@@ -27,7 +33,8 @@ export function mandateFromBundle(raw: unknown, now: string): MandateNode[] {
     const record = result.records[index];
     const parent = typeof permit["parent_permit_id"] === "string" ? permit["parent_permit_id"] : null;
     parentOf.set(id, parent);
-    nodes.set(id, nodeFor(permit, id, record));
+    const parentPermit = parent ? permits.find((item) => item["id"] === parent) : undefined;
+    nodes.set(id, nodeFor(permit, id, record, parentPermit));
   });
 
   const roots: MandateNode[] = [];
@@ -40,10 +47,14 @@ export function mandateFromBundle(raw: unknown, now: string): MandateNode[] {
   return roots;
 }
 
-function nodeFor(permit: Record<string, unknown>, id: string, record: RecordResult | undefined): MandateNode {
+function nodeFor(
+  permit: Record<string, unknown>,
+  id: string,
+  record: RecordResult | undefined,
+  parent: Record<string, unknown> | undefined,
+): MandateNode {
   const envelope = isRecord(permit["authority_envelope"]) ? permit["authority_envelope"] : {};
-  const tools = Array.isArray(envelope["tools"]) ? envelope["tools"].map(String) : [];
-  const regions = Array.isArray(envelope["regions"]) ? envelope["regions"].map(String) : [];
+  const parentEnvelope = parent && isRecord(parent["authority_envelope"]) ? parent["authority_envelope"] : {};
   const verdict = record?.verdict ?? "malformed";
   const attenuation = record?.checks.find((check) => check.name === "attenuation")?.detail ?? "";
   const revocation = record?.checks.find((check) => check.name === "revocation")?.detail ?? "";
@@ -72,7 +83,7 @@ function nodeFor(permit: Record<string, unknown>, id: string, record: RecordResu
   return {
     id,
     title: typeof permit["action_name"] === "string" ? permit["action_name"] : "Permit",
-    scope: [`tools ${tools.join(", ") || "-"}`, `regions ${regions.join(", ") || "-"}`],
+    items: scopeItems(envelope, parentEnvelope, parent !== undefined),
     relation,
     relationLabel,
     revoked,
@@ -81,6 +92,33 @@ function nodeFor(permit: Record<string, unknown>, id: string, record: RecordResu
     statusLabel,
     children: [],
   };
+}
+
+const SCOPE_GROUPS = ["actions", "tools", "providers", "models", "data_classes", "regions"] as const;
+
+function scopeItems(
+  envelope: Record<string, unknown>,
+  parentEnvelope: Record<string, unknown>,
+  hasParent: boolean,
+): ScopeItem[] {
+  const items: ScopeItem[] = [];
+  for (const group of SCOPE_GROUPS) {
+    const values = stringList(envelope[group]);
+    const parentValues = new Set(stringList(parentEnvelope[group]));
+    for (const value of values) {
+      items.push({
+        group,
+        value,
+        added: hasParent && !parentValues.has(value),
+      });
+    }
+  }
+  return items;
+}
+
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
