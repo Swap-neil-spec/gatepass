@@ -170,7 +170,7 @@ interface LinkedPermit {
   authorityHash: string;
 }
 
-function readLinkedPermit(value: unknown): LinkedPermit | null {
+export function readLinkedPermit(value: unknown): LinkedPermit | null {
   if (!isPlain(value)) return null;
   const decision = value.decision;
   if (decision !== "allow" && decision !== "deny" && decision !== "challenge") return null;

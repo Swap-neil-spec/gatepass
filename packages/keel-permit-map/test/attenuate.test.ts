@@ -169,7 +169,17 @@ test("the CLI maps a child under a mandate and reports attenuation", async () =>
     process.stdout.write = write;
   }
   assert.equal(code, 0);
-  assert.match(lines.join(""), /Experimental map to draft-munoz-scitt-permit-profile-01\. Not an RFC\. attenuated true\./);
+  assert.equal(
+    lines.join(""),
+    [
+      "Experimental map to draft-munoz-scitt-permit-profile-01. Not an RFC.",
+      "Experimental independent comparator for draft-hulea-wimse-agent-mandate-01 and draft-nelson-agent-delegation-receipts-11 semantics.",
+      "gatepass.playbook-exact-arg.v1 attenuated true.",
+      "gatepass.local.hulea-wimse-agent-mandate-01 attenuated false. depth_exceeded not_attenuated local.constraint_missing",
+      "gatepass.local.nelson-agent-delegation-receipts-11 attenuated true.",
+      "",
+    ].join("\n"),
+  );
 
   lines.length = 0;
   const revokedPath = join(dir, "revoked.json");
@@ -184,5 +194,10 @@ test("the CLI maps a child under a mandate and reports attenuation", async () =>
     process.stdout.write = write;
   }
   assert.equal(code, 0);
-  assert.match(lines.join(""), /attenuated false\. parent_revoked/);
+  assert.match(lines.join(""), /gatepass\.playbook-exact-arg\.v1 attenuated false\. parent_revoked\n/);
+  assert.match(
+    lines.join(""),
+    /gatepass\.local\.hulea-wimse-agent-mandate-01 attenuated false\. depth_exceeded not_attenuated local\.constraint_missing revoked\n/,
+  );
+  assert.match(lines.join(""), /gatepass\.local\.nelson-agent-delegation-receipts-11 attenuated false\. ANCESTOR_REVOKED\n/);
 });

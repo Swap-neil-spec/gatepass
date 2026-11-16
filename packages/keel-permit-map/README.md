@@ -18,7 +18,7 @@ These are gaps in the draft text. This package does not guess draft field names 
 - Authority Representation has no JSON schema here. Appendix B issue 10 leaves a JSON profile open. The object at `authority_representation` belongs to the local comparator `gatepass.playbook-exact-arg.v1`.
 - Comparator Profile identifiers are not registered. Appendix B issue 9 leaves that open. `gatepass.playbook-exact-arg.v1` is local.
 - Section 3.6 requires a stable failure code and says a later revision may define a claim registry. Appendix B issue 11 says the failure-code taxonomy is still outside this draft. The codes in this package are local.
-- The draft does not say that revoking a parent invalidates a child. This map reports `parent_revoked` when the parent `decision_details.revoke_status` is `revoked` or the parent `reason` is `gatepass-revoked`. That follows Section 8.8: if the parent authority is not usable, do not report attenuation.
+- draft-munoz-scitt-permit-profile-01 does not say that revoking a parent invalidates a child. Cascade revocation is already specified in other drafts. See Attenuation across drafts. This map's `parent_revoked` code is the local playbook comparator looking at the immediate parent when `decision_details.revoke_status` is `revoked` or the parent `reason` is `gatepass-revoked`. That follows Section 8.8 of the Keel draft: if the parent authority is not usable, do not report attenuation. It is not a claim that GatePass invented cascade revocation.
 - Section 3.7 says the child must cryptographically identify its parent and that the Authority Representation must be signed or chain-committed. The draft does not say whether that identification is a hash, a COSE header, or a log index. This map stores the parent id and the SHA-256 of the parent Authority Representation. `signed_or_chain_committed` is false. There is no COSE_Sign1 and no SCITT Receipt. A Verifier that stops at that MUST would not report attenuation. The boolean `attenuated` is the local comparator result on the JSON in front of it.
 - Section 3.7 says a JSON Authority Representation SHOULD be canonicalized with RFC 8785 before hashing. This package hashes `canonical()` from `@gatepass/kit`: sorted keys, `JSON.stringify`, UTF-8. That is the JCS-inspired serializer the draft describes for older binding versions. It is not a strict RFC 8785 library. The objects hashed here contain only strings, non-negative safe integers, null, and arrays of those. Any other JSON type is rejected before the hash. This is not a claim of byte-equivalence with RFC 8785 for other inputs.
 - `binding_request_hash` is defined as a SHA-256 of canonical wire-body bytes. The draft does not say a parent with no single request may leave it null. The playbook mandate uses null so it is not read as one authorized request. Section 3.2 requires a Closure Record for `allow` with a non-null binding. A null binding does not produce a closure.
@@ -70,13 +70,58 @@ An optional closure copies `binding_request_hash` into `dispatch_request_digest_
 
 `fixtures/draft-appendix-a1.json` is the informative example in Appendix A.1 of -01. It is not a permit Keel issued, and it does not verify against a GatePass record. `fixtures/playbook-mandate.json` is the Demo BD playbook as a parent mandate, with cap `25000` and destinations `clearing` and `client_of_record`. `fixtures/playbook-mandate-revoked.json` is the same authority with the mandate revoked. The child fixtures are one exact-arg permit and three wider claims: tool `refund_order`, amount `25001`, destination `external_wire`.
 
+## Attenuation across drafts
+
+Attenuation and cascade revocation are already specified in public IETF individual drafts. This package does not originate them. The checker is an experimental independent comparator for [draft-hulea-wimse-agent-mandate-01](https://datatracker.ietf.org/doc/html/draft-hulea-wimse-agent-mandate-01) and [draft-nelson-agent-delegation-receipts-11](https://datatracker.ietf.org/doc/html/draft-nelson-agent-delegation-receipts-11) semantics. It is not an RFC. It does not check JWS, COSE, Token Status Lists, or a revocation registry. `signatures_checked` is false.
+
+[draft-hulea-wimse-agent-mandate-01](https://datatracker.ietf.org/doc/html/draft-hulea-wimse-agent-mandate-01) (C. Hulea, published 1 November 2026) Section 4.7 and Table 2 define attenuation for `eq`, `in`, `max`, `min`, `window`, `sum_max`, and `cosign_above`. An equal value is at least as strict. Section 4.8 requires `max_depth` on a sub-delegated mandate to be at most the parent's `max_depth` minus 1. The default `max_depth` is 0, which permits no further sub-delegation. Section 9.3 step 7 records `revoked` when a mandate's status value is INVALID. Ancestors are required evidence, so a revoked ancestor makes the validation outcome invalid. That draft does not use the code `ANCESTOR_REVOKED`.
+
+[draft-nelson-agent-delegation-receipts-11](https://datatracker.ietf.org/doc/html/draft-nelson-agent-delegation-receipts-11) (R. Nelson, published 9 October 2026) Section 8.5 requires a strict proper subset on literal `operation::resource` keys: every child key must appear in the parent, the child must have strictly fewer `allowedActions` entries, and every parent `deniedActions` entry must be carried. Equal scope is rejected. Section 8.6 counts depth by walking parent links. The default maximum is 3, and the example chain holds only depths 0, 1, and 2. Section 9.3 walks every ancestor and denies with `ANCESTOR_REVOKED` when any ancestor is revoked.
+
+The permit JSON keeps `gatepass.playbook-exact-arg.v1` as its lineage comparator. The draft profiles are separate evaluators over that same JSON. Their names are local: `gatepass.local.hulea-wimse-agent-mandate-01` and `gatepass.local.nelson-agent-delegation-receipts-11`.
+
+Any mapping from GatePass playbook fields onto draft fields lives in `decision_details.gatepass_local_draft_view` or in the projection below. Those keys are not draft wire fields.
+
+| GatePass field | Local projection |
+| --- | --- |
+| `tools` | Hulea `actions`. Nelson keys `use::<playbook_id>/<tool>`, one entry per tool. |
+| `destinations` | Hulea `locations`. An empty list is present and empty, so it is a subset. Nelson does not read destinations. |
+| `max_amount` | A hulea `max` constraint on `/amount`, decimal string, only when the integer is present. Null is not 0 and not unlimited. Nelson does not read amounts. Section 8.5 does not treat a tighter number as narrowing. |
+| `playbook_id`, `playbook_version` | Hulea members that must be identical. They are also inside the nelson resource key. |
+| `use`, `binding_request_hash` | Not projected. The playbook profile still checks them. Projecting them as identical hulea members would fail every exact-arg child, because `use` changes from `mandate` to `once` and the binding changes from null to a digest. |
+| omitted `max_depth` | 0, the hulea-01 default. `gatepass_local_draft_view.max_depth` overrides it. `use: once` does not get a different default. |
+| `constraints` | Table 2 predicates. `window` has no `ptr`. Amounts are decimal strings. `sum_max` also has `budget` and `period`. A parent predicate outside that list fails hulea attenuation, because the draft says no child constraint is at least as strict as an unsupported predicate. |
+| `denied_actions` | Nelson carry list, compared as `operation::resource` keys. Hulea has no `deniedActions` member. This checker does not translate a denial into a hulea constraint. |
+| `time_window` | Nelson `timeWindow` (`start` and `end`, UTC timestamps with milliseconds). It is not converted into a hulea `window` constraint. Hulea `window` stays integer `nbf` and `exp`. If only one side has `time_window`, nelson reports `window_unpaired`. If neither side has it, the checker does not invent one from `created_at`. |
+| `revoke_status: revoked` or reason `gatepass-revoked` | The only revocation input. Hulea reports `revoked` for any revoked mandate in the walked chain. Nelson reports `receipt_revoked` for the leaf and `ANCESTOR_REVOKED` for any revoked ancestor. There is no Status List Token and no registry. An active flag is not `status_unavailable`. |
+
+Each permit's `authority_hash` is checked against its representation. That is a local integrity check, not a signature check. No hulea Validation Profile is supplied, so this checker does not apply `max_chain_length`, `max_period`, or `status_required`.
+
+Two draft sentences needed a local reading. Nelson Section 8.6 says issuance rejects depth >= maxDepth, and also says verifiers deny when depth exceeds the maximum. The same section's example allows only depths 0, 1, and 2 under the default of 3, so this checker rejects walked depth >= 3. Section 8.5 says both that the comparison is on literal keys and that every `deniedActions` entry must be present. This checker compares denial keys and does not compare constraint objects on those entries. A missing ancestor is `chain_broken` for hulea (that draft's code) and `ancestor_unresolved` for nelson (Section 9.3 does not name a code for an unresolvable parent). Both fail closed.
+
+The profiles disagree on this chain in these cases. `attenuated true` means that profile reported no error.
+
+| Case | playbook | hulea-01 | nelson-11 |
+| --- | --- | --- | --- |
+| Equal tools, amount, and destinations, with explicit depth room | true | true | false, `not_strictly_narrower` |
+| Same tools, lower `max_amount`, explicit depth room | true | true | false, `not_strictly_narrower` |
+| Fewer tools, `max_amount` null, omitted depth | true | false, `depth_exceeded` and `local.constraint_missing` | true |
+| Fewer tools, amount above the parent cap, or a destination outside the parent list | false | false | true |
+| Fewer tools, equal cap, omitted `max_depth` | true | false, `depth_exceeded` | true |
+| Child drops a parent `denied_actions` entry | true | true | false, `denied_action_dropped` |
+| Active middle, revoked root | true | false, `revoked` | false, `ANCESTOR_REVOKED` |
+| Wider nelson `time_window` only | true | true | false, `window_wider` |
+| Four permits, depths 0 through 3, hulea `max_depth` 3, 2, 1, 0 | true | true | false, `CHAIN_DEPTH_EXCEEDED` |
+
+A revoked middle ancestor fails all three. The codes differ: `parent_revoked`, `revoked`, and `ANCESTOR_REVOKED`. The playbook profile does not walk past the immediate parent.
+
 ## Still stubbed
 
 No COSE_Sign1. No transparency receipt. No signed Authority Representation. No Keel wire-body canonicalization. No response-byte digests. The draft says an `allow` with a binding hash needs a paired closure before a verifier accepts it. This map checks that link only when the caller passes a closure.
 
 ```bash
 npm run keel -- map record.json --out /tmp/permit.json --closure /tmp/closure.json --parent /tmp/mandate.json
-npm run keel -- attenuate /tmp/permit.json --parent /tmp/mandate.json
+npm run keel -- attenuate /tmp/permit.json --parent /tmp/mandate.json --ancestor /tmp/root.json
 ```
 
-The line starts with `Experimental map to draft-munoz-scitt-permit-profile-01` and says `Not an RFC`.
+The first line starts with `Experimental map to draft-munoz-scitt-permit-profile-01` and says `Not an RFC`. The second line is the experimental independent comparator sentence for the two drafts above. Then one verdict line per profile.

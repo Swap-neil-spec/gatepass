@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { attenuate } from "./lineage.js";
 import { closureForPermit, decisionToPermit, type PermitShape } from "./map.js";
+import { compareProfiles } from "./profiles.js";
 
 export function run(argv: string[]): number {
   const [command, ...rest] = argv;
@@ -52,18 +52,23 @@ function attenuateCommand(argv: string[]): number {
     usage();
     return 2;
   }
-  let result;
+  let verdicts;
   try {
-    result = attenuate(readJson(childPath), readJson(parentPath));
+    const ancestors = parsed.ancestors.map((path) => readJson(path));
+    verdicts = compareProfiles(readJson(childPath), readJson(parentPath), ancestors);
   } catch (error) {
     const message = error instanceof Error ? error.message : "permit_invalid";
     process.stderr.write(`${message}\n`);
     return 1;
   }
-  const codes = result.errors.length > 0 ? ` ${result.errors.join(" ")}` : "";
   process.stdout.write(
-    `Experimental map to draft-munoz-scitt-permit-profile-01. Not an RFC. attenuated ${result.attenuated}.${codes}\n`,
+    "Experimental map to draft-munoz-scitt-permit-profile-01. Not an RFC.\n" +
+      "Experimental independent comparator for draft-hulea-wimse-agent-mandate-01 and draft-nelson-agent-delegation-receipts-11 semantics.\n",
   );
+  for (const verdict of verdicts) {
+    const codes = verdict.errors.length > 0 ? ` ${verdict.errors.join(" ")}` : "";
+    process.stdout.write(`${verdict.profile} attenuated ${verdict.attenuated}.${codes}\n`);
+  }
   return 0;
 }
 
@@ -71,9 +76,10 @@ function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8")) as unknown;
 }
 
-function flags(argv: string[]): { positionals: string[]; flags: Map<string, string> } {
+function flags(argv: string[]): { positionals: string[]; flags: Map<string, string>; ancestors: string[] } {
   const positionals: string[] = [];
   const named = new Map<string, string>();
+  const ancestors: string[] = [];
   for (let i = 0; i < argv.length; i += 1) {
     const item = argv[i] ?? "";
     if (!item.startsWith("--")) {
@@ -85,16 +91,17 @@ function flags(argv: string[]): { positionals: string[]; flags: Map<string, stri
       positionals.push(item);
       continue;
     }
-    named.set(item, value);
+    if (item === "--ancestor") ancestors.push(value);
+    else named.set(item, value);
     i += 1;
   }
-  return { positionals, flags: named };
+  return { positionals, flags: named, ancestors };
 }
 
 function usage(): void {
   process.stderr.write(
     "Usage: gatepass-keel map <decision.json> --out <permit.json> [--closure <closure.json>] [--parent <mandate.json>]\n" +
-      "       gatepass-keel attenuate <child.json> --parent <mandate.json>\n",
+      "       gatepass-keel attenuate <child.json> --parent <mandate.json> [--ancestor <permit.json> ...]\n",
   );
 }
 

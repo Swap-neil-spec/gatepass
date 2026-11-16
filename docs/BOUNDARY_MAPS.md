@@ -13,8 +13,18 @@
 | Project AIR | Containment. A sensitive tool call halts until an Auth0 or passkey step-up. | [vindicara-inc/projectair](https://github.com/vindicara-inc/projectair) |
 | GreenboardGo2.0 | A BD/RIA compliance AI harness. The 26 October 2026 release says more than 240 tools over MCP, a person signs off before anything is final, and a WORM-based 17a-4 record. | [Business Wire, 26 October 2026](https://www.businesswire.com/news/home/20261026994351/en/Greenboard-Launches-GreenboardGo2.0-the-First-AI-Harness-Built-for-SEC-FINRA-Compliance) |
 
-Keel, Kihan, Aqta ACTION-v1, and Microsoft AGT ADR 0030 ship exact-operation permits. GreenboardGo2.0 ships a BD/RIA compliance AI harness with more than 240 tools over MCP, human sign-off, and a 17a-4 record. GatePass's angle is a playbook-scoped attenuated mandate and a portable revocable Decision Record that composes into those systems. None of these names is a GatePass customer.
+Keel, Kihan, Aqta ACTION-v1, and Microsoft AGT ADR 0030 ship exact-operation permits. GreenboardGo2.0 ships a BD/RIA compliance AI harness with more than 240 tools over MCP, human sign-off, and a 17a-4 record. GatePass's angle is a playbook-scoped mandate and a portable revocable Decision Record that composes into those systems. None of these names is a GatePass customer.
 
 `@gatepass/keel-permit-map` is an experimental map to draft-munoz-scitt-permit-profile-01. It is not authorship of the draft, not an RFC, and not a COSE or SCITT implementation. The local comparator reports attenuation only for the fields it publishes. `@gatepass/aqta-action` is an experimental map onto ACTION-v1-shaped JSON, signed with the sample key. Neither package calls the network.
+
+## Attenuation across drafts
+
+Attenuation and cascade revocation are already specified in public IETF individual drafts. GatePass does not originate them. `@gatepass/keel-permit-map` runs one experimental independent comparator for [draft-hulea-wimse-agent-mandate-01](https://datatracker.ietf.org/doc/html/draft-hulea-wimse-agent-mandate-01) and [draft-nelson-agent-delegation-receipts-11](https://datatracker.ietf.org/doc/html/draft-nelson-agent-delegation-receipts-11) semantics. The field mapping is local, under `decision_details.gatepass_local_draft_view`. The package README lists where the profiles disagree.
+
+[draft-hulea-wimse-agent-mandate-01](https://datatracker.ietf.org/doc/html/draft-hulea-wimse-agent-mandate-01) (C. Hulea, published 1 November 2026) Section 4.7 and Table 2 treat an equal constraint as attenuated. Section 4.8 decrements `max_depth`. The default is 0. Section 9.3 step 7 records `revoked` when an ancestor's status value is INVALID.
+
+[draft-nelson-agent-delegation-receipts-11](https://datatracker.ietf.org/doc/html/draft-nelson-agent-delegation-receipts-11) (R. Nelson, published 9 October 2026) Section 8.5 rejects equal scope: a child must have strictly fewer `allowedActions` entries, and it must carry the parent's `deniedActions`. Section 9.3 walks every ancestor and denies with `ANCESTOR_REVOKED`.
+
+An equal-scope child is the split. The hulea-01 profile accepts it. The nelson-11 profile rejects it. A revoked middle ancestor fails both walks. The playbook profile only looks at the immediate parent. None of this is an RFC, and none of it checks a signature.
 
 `modelVersion`, `promptHash`, and `outputHash` stay designed to support recordkeeping. They are not a FINRA or SEC certification.
