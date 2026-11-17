@@ -318,19 +318,21 @@ test("S9 pay_invoice is held by its schema with no name list and no flag", async
   assert.equal(gate.risky("pay_invoice"), true);
 });
 
-test("S10 a money tool turns on default deny, and the opt-out leaves that money tool held", async () => {
+test("S10 a read is not held when a money tool is listed, and that money tool still waits", async () => {
   const held = openGate();
   const { upstream } = transport();
   const noted = await handleClientMessage({ jsonrpc: "2.0", id: 1, method: "tools/list" }, held, upstream, () => NOW, () => {});
   assert.ok(noted);
   const read = await call(held, "lookup_note", { noteId: "N-1" });
-  assert.equal(read.forwarded, false);
+  assert.equal(read.forwarded, true);
+  const money = await call(held, "pay_invoice", { amount: "10.00", currency: "USD", payee: "Northwind" });
+  assert.equal(money.forwarded, false);
   const opted = openGate({ noDefaultDeny: true });
   await handleClientMessage({ jsonrpc: "2.0", id: 1, method: "tools/list" }, opted, upstream, () => NOW, () => {});
   const quiet = await call(opted, "lookup_note", { noteId: "N-1" });
-  const money = await call(opted, "pay_invoice", { amount: "10.00", currency: "USD", payee: "Northwind" });
+  const still = await call(opted, "pay_invoice", { amount: "10.00", currency: "USD", payee: "Northwind" });
   assert.equal(quiet.forwarded, true);
-  assert.equal(money.forwarded, false);
+  assert.equal(still.forwarded, false);
 });
 
 test("the approval page has empty, error, and loading text and stays on the keyboard", async () => {

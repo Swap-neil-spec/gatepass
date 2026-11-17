@@ -227,11 +227,11 @@ async function approvePasskey(item, article) {
   }
 }
 
-async function approveLocal(item, article) {
+async function approveLocal(item, article, decision, approverId) {
   setBusy(article, "Signing with the key on this computer.");
   clearError();
   try {
-    await post("/decision", { id: item.id, nonce: item.nonce, decision: "approve", method: "ed25519" });
+    await post("/decision", { id: item.id, nonce: item.nonce, decision: decision || "approve", method: "ed25519", approverId: approverId || undefined });
     finish(article, "Approved with the key on this computer. Call the tool again with the same arguments.");
   } catch (cause) {
     showError(cause && cause.message ? cause.message : "The key on this computer could not sign this call.");
@@ -262,7 +262,7 @@ function finish(article, text) {
   note.focus();
 }
 
-function render(items, passkeyOnly) {
+function render(items, passkeyOnly, approvers) {
   list.replaceChildren();
   loading.hidden = true;
   if (!items || items.length === 0) {
@@ -289,17 +289,33 @@ function render(items, passkeyOnly) {
     actions.append(passkey);
     const note = document.createElement("p");
     if (!passkeyOnly) {
-      const local = document.createElement("button");
-      local.type = "button";
-      local.className = "secondary";
-      local.textContent = "Approve with the key on this computer";
-      local.addEventListener("click", () => { void approveLocal(item, article); });
-      actions.append(local);
+      const keys = Array.isArray(approvers) && approvers.length > 1 ? approvers : [{ id: "", label: "the key on this computer" }];
+      for (const key of keys) {
+        const local = document.createElement("button");
+        local.type = "button";
+        local.className = "secondary";
+        local.textContent = key.id ? "Approve with " + key.label : "Approve with the key on this computer";
+        local.addEventListener("click", () => { void approveLocal(item, article, "approve", key.id); });
+        actions.append(local);
+      }
     } else {
       note.textContent = "A passkey is required on this computer.";
     }
     actions.append(refuse);
+    if (item.budget) {
+      const budget = document.createElement("button");
+      budget.type = "button";
+      budget.className = "secondary";
+      budget.textContent = "Approve this call and the budget";
+      budget.addEventListener("click", () => { void approveLocal(item, article, "approve_budget"); });
+      actions.append(budget);
+    }
     article.append(heading, renderArgs(item.args));
+    if (item.required > 1) {
+      const count = document.createElement("p");
+      count.textContent = item.signed + " of " + item.required + " approvals are recorded. Each approval must use a different key.";
+      article.append(count);
+    }
     if (passkeyOnly) article.append(note);
     article.append(actions);
     list.append(article);
@@ -310,7 +326,7 @@ async function load() {
   document.body.setAttribute("aria-busy", "true");
   try {
     const body = await readJson("/s/" + secret + "/pending", { headers: { accept: "application/json" } });
-    render(body.items, body.passkeyOnly === true);
+    render(body.items, body.passkeyOnly === true, body.approvers);
     title.focus();
   } catch {
     loading.hidden = true;

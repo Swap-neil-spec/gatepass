@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
-import { basename, sep } from "node:path";
+import { homedir } from "node:os";
+import { basename, join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { createBuiltinAdapter, runConformance } from "./conformance.js";
+import { exportEvidence } from "./evidence.js";
 import { createProxyGate, formatLog } from "./gate.js";
 import { encodeFrame, takeFrame } from "./frames.js";
 import { DEFAULT_RISKY_TOOLS, PACKAGE_NAME } from "./names.js";
@@ -32,6 +35,8 @@ export async function runCli(argv: string[]): Promise<number> {
     process.stdout.write(run.text);
     return run.ok ? 0 : 1;
   }
+  if (parsed.mode === "evidence") return writeEvidence(parsed);
+  if (parsed.mode === "conformance") return runConformanceCommand(parsed.adapter);
   let upstream;
   try {
     upstream = spawnMcpProcess(parsed.command, parsed.args);
@@ -46,6 +51,7 @@ export async function runCli(argv: string[]): Promise<number> {
     defaultDeny: parsed.defaultDeny,
     noDefaultDeny: parsed.noDefaultDeny,
     passkeyOnly: parsed.passkeyOnly,
+    policyPath: parsed.policy ?? undefined,
     listen: true,
     openBrowser: process.stderr.isTTY === true,
     keyDir: process.env.GATEPASS_HOME,
@@ -56,6 +62,12 @@ export async function runCli(argv: string[]): Promise<number> {
     process.stderr.write("The approval page could not start on this computer.\nNext: npx gatepass-mcp --help\n");
     upstream.close();
     return 1;
+  }
+  const policy = gate.policyStatus();
+  if (!policy.ok) {
+    process.stderr.write(`${policy.errors.join(" ")}\nMoney, destructive, and unclassified calls wait for a person. Thresholds and budgets are off.\n`);
+  } else if (policy.errors.length > 0) {
+    process.stderr.write(`${policy.errors.join(" ")}\n`);
   }
   const log = (line: string) => process.stderr.write(`${line}\n`);
   const keyPath = gate.keyPath();
@@ -159,6 +171,9 @@ function usage(): string {
     "  npx gatepass-mcp --default-deny --quiet read_balance -- node your-mcp-server.js",
     "  npx gatepass-mcp --no-default-deny -- node your-mcp-server.js",
     "  npx gatepass-mcp --passkey-only -- node your-mcp-server.js",
+    "  npx gatepass-mcp --policy policy.json -- node your-mcp-server.js",
+    "  npx gatepass-mcp evidence --from 2026-11-01 --to 2026-11-17 --out ./evidence",
+    "  npx gatepass-mcp conformance",
     "",
     "Examples:",
     "  npx gatepass-mcp",
@@ -167,10 +182,12 @@ function usage(): string {
     "",
     `The npm name ${PACKAGE_NAME} is not published. The package is private.`,
     `Default risky tools: ${DEFAULT_RISKY_TOOLS.join(", ")}.`,
-    "A tool is also held when its input schema has amount, currency, payee, recipient, iban, or account.",
-    "If any such tool is present, other tools wait too, unless they are named in --quiet.",
-    "--no-default-deny lets those other tools run. Money tools still wait.",
-    "--default-deny asks a person before every tool that is not named in --quiet.",
+    "A tool is also held when its input schema or its arguments move money.",
+    "A read is not held. A GET, a list, a retrieve, or a readOnlyHint is a read.",
+    "A generic write is held when its path or body cannot be classified.",
+    "A destructive tool is held unless the policy sets destructiveHold to false.",
+    "--default-deny asks before every tool that is not a read and is not named in --quiet.",
+    "--policy loads thresholds, a rolling budget, and two-person amounts. A bad file fails closed.",
     "A tool the gate has not classified is held. The gate reads the tool list itself at startup and again when that list changes.",
     "--passkey-only accepts a passkey and rejects the key file. Recommended when a tool moves money. The key file stays the default.",
     "Approve on the page printed to this terminal. Do not send the approval on the tool call.",
@@ -183,7 +200,9 @@ type Launch =
   | { mode: "config" }
   | { mode: "hold"; file: string }
   | { mode: "quickstart" }
-  | { mode: "proxy"; command: string; args: string[]; risky: string[]; quiet: string[]; defaultDeny: boolean; noDefaultDeny: boolean; passkeyOnly: boolean };
+  | { mode: "evidence"; from: string; to: string; out: string; log: string }
+  | { mode: "conformance"; adapter: string | null }
+  | { mode: "proxy"; command: string; args: string[]; risky: string[]; quiet: string[]; defaultDeny: boolean; noDefaultDeny: boolean; passkeyOnly: boolean; policy: string | null };
 
 export function parseLaunch(argv: string[]): Launch {
   if (argv.length === 0) return { mode: "quickstart" };
@@ -201,6 +220,8 @@ export function parseLaunch(argv: string[]): Launch {
       ? { mode: "hold", file: argv[1] }
       : { mode: "help", ok: false, error: `hold needs the path to one record file.\nNext: ${NEXT_HOLD}` };
   }
+  if (argv[0] === "evidence") return parseEvidence(argv.slice(1));
+  if (argv[0] === "conformance") return parseConformance(argv.slice(1));
   const split = argv.indexOf("--");
   if (split === -1) {
     return { mode: "help", ok: false, error: `Unknown command ${argv[0]}.\nNext: ${NEXT_HELP}` };
@@ -213,6 +234,7 @@ export function parseLaunch(argv: string[]): Launch {
   let defaultDeny = false;
   let noDefaultDeny = false;
   let passkeyOnly = false;
+  let policy: string | null = null;
   let sawRisky = false;
   for (let i = 0; i < flags.length; i += 1) {
     const flag = flags[i];
@@ -226,6 +248,15 @@ export function parseLaunch(argv: string[]): Launch {
     }
     if (flag === "--passkey-only") {
       passkeyOnly = true;
+      continue;
+    }
+    if (flag === "--policy") {
+      const file = flags[i + 1];
+      if (!file || file.startsWith("--")) {
+        return { mode: "help", ok: false, error: `--policy needs a path to a policy file.\nNext: ${NEXT_HELP}` };
+      }
+      policy = file;
+      i += 1;
       continue;
     }
     if (flag !== "--risky" && flag !== "--quiet") {
@@ -253,7 +284,78 @@ export function parseLaunch(argv: string[]): Launch {
     return { mode: "help", ok: false, error: "--default-deny and --no-default-deny cannot be used together.\nNext: npx gatepass-mcp --help" };
   }
   if (defaultDeny && !sawRisky) risky = [];
-  return { mode: "proxy", command, args: argv.slice(split + 2), risky, quiet, defaultDeny, noDefaultDeny, passkeyOnly };
+  return { mode: "proxy", command, args: argv.slice(split + 2), risky, quiet, defaultDeny, noDefaultDeny, passkeyOnly, policy };
+}
+
+function parseEvidence(argv: string[]): Launch {
+  let from = "";
+  let to = "";
+  let out = "";
+  let log = join(process.env.GATEPASS_HOME && process.env.GATEPASS_HOME.length > 0 ? process.env.GATEPASS_HOME : join(homedir(), ".gatepass"), "records.jsonl");
+  for (let i = 0; i < argv.length; i += 1) {
+    const flag = argv[i];
+    const value = argv[i + 1];
+    if ((flag === "--from" || flag === "--to" || flag === "--out" || flag === "--log") && (!value || value.startsWith("--"))) {
+      return { mode: "help", ok: false, error: `${flag} needs a value.\nNext: npx gatepass-mcp evidence --from 2026-11-01 --to 2026-11-17 --out ./evidence` };
+    }
+    if (flag === "--from") from = value ?? "";
+    else if (flag === "--to") to = value ?? "";
+    else if (flag === "--out") out = value ?? "";
+    else if (flag === "--log") log = value ?? "";
+    else return { mode: "help", ok: false, error: `Unknown evidence flag ${flag}.\nNext: npx gatepass-mcp evidence --from 2026-11-01 --to 2026-11-17 --out ./evidence` };
+    i += 1;
+  }
+  if (!from || !to || !out) {
+    return { mode: "help", ok: false, error: "evidence needs --from, --to, and --out.\nNext: npx gatepass-mcp evidence --from 2026-11-01 --to 2026-11-17 --out ./evidence" };
+  }
+  return { mode: "evidence", from, to, out, log };
+}
+
+function parseConformance(argv: string[]): Launch {
+  if (argv.length === 0) return { mode: "conformance", adapter: null };
+  if (argv[0] === "--adapter" && argv[1] && argv.length === 2) return { mode: "conformance", adapter: argv[1] };
+  return { mode: "help", ok: false, error: "conformance takes an optional --adapter file.js.\nNext: npx gatepass-mcp conformance" };
+}
+
+function writeEvidence(parsed: { from: string; to: string; out: string; log: string }): number {
+  const packed = exportEvidence({ logFile: parsed.log, from: parsed.from, to: parsed.to, outDir: parsed.out });
+  if (!packed.ok) {
+    process.stderr.write(`${packed.message}\nNext: npx gatepass-mcp evidence --from 2026-11-01 --to 2026-11-17 --out ./evidence\n`);
+    return 1;
+  }
+  process.stdout.write(`Wrote ${parsed.out}\n${packed.summary.records} records. Policy ${packed.summary.policyVersions.join(", ") || "none"}.\n`);
+  return 0;
+}
+
+async function runConformanceCommand(adapterPath: string | null): Promise<number> {
+  let adapter = createBuiltinAdapter();
+  if (adapterPath) {
+    try {
+      const loaded = (await import(pathToFileURL(adapterPath).href)) as { createAdapter?: () => ConformanceAdapterLike };
+      if (!loaded.createAdapter) {
+        process.stderr.write("The adapter file must export createAdapter.\nNext: npx gatepass-mcp conformance\n");
+        return 1;
+      }
+      adapter = loaded.createAdapter();
+    } catch {
+      process.stderr.write(`Could not load ${adapterPath}.\nNext: npx gatepass-mcp conformance\n`);
+      return 1;
+    }
+  }
+  const report = await runConformance(adapter);
+  process.stdout.write(`${report.lines.join("\n")}\n`);
+  return report.ok ? 0 : 1;
+}
+
+interface ConformanceAdapterLike {
+  reset(home: "fresh" | "same"): Promise<void>;
+  setClock(iso: string): void;
+  listTools(tools: unknown[]): Promise<void>;
+  call(tool: string, args: Record<string, unknown>): Promise<{ forwarded: boolean; text: string; record: Record<string, unknown> | null }>;
+  approve(tool: string, args: Record<string, unknown>, choice: "call" | "budget" | "deny", key: "primary" | "secondary"): Promise<{ ok: boolean; message: string }>;
+  pendingArgs(tool: string): Promise<Record<string, unknown> | null>;
+  submitDigest(tool: string, argsDigest: string): Promise<{ ok: boolean; message: string }>;
+  verify(record: unknown, args: Record<string, unknown>): { ok: boolean; errors: string[] };
 }
 
 const entry = process.argv[1] ?? "";

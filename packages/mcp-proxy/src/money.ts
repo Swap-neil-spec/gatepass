@@ -11,12 +11,9 @@ export function moneyFieldNames(schema: unknown): string[] {
   return found;
 }
 
-export function classificationLine(found: readonly MoneyTool[], holdOthers: boolean): string {
+export function classificationLine(found: readonly MoneyTool[]): string {
   const list = found.map((item) => `${item.name} (${item.fields.join(", ")})`).join("; ");
-  const rest = holdOthers
-    ? "Other tools also wait for a person. A name in --quiet does not. --no-default-deny lets other tools run. Money tools still wait."
-    : "Other tools are not held. Money tools still wait.";
-  return `Money tools: ${list}. ${rest}`;
+  return `Money tools: ${list}. A read is not held. A write that moves money still waits. A destructive tool waits. A generic write waits when its target cannot be classified.`;
 }
 
 function walk(node: unknown, found: string[], depth: number): void {

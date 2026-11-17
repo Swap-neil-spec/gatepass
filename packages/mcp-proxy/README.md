@@ -38,11 +38,24 @@ npx gatepass-mcp hold record.json
 npx gatepass-mcp -- node your-mcp-server.js
 npx gatepass-mcp --default-deny --quiet read_balance -- node your-mcp-server.js
 npx gatepass-mcp --no-default-deny -- node your-mcp-server.js
+npx gatepass-mcp --passkey-only -- node your-mcp-server.js
+npx gatepass-mcp --policy policy.json -- node your-mcp-server.js
 ```
 
 `config` also prints Cursor, VS Code, and Claude Code. Those snippets were not launched in the apps.
 
-`--risky` replaces the default list: `issue_refund`, `refund_order`, `transfer_funds`, `send_wire`, `create_transfer`, `send_payment`. A tool is also held when its schema names amount, currency, payee, recipient, iban, or account. If one of those tools is present, other tools wait too unless they are named in `--quiet`. `--no-default-deny` lets the other tools run. Money tools still wait. A tool the gate has not classified is held. The gate reads the tool list itself at startup and when the server says the list changed. `--passkey-only` accepts a passkey and rejects the key file. Recommended when a tool moves money. The key file stays the default.
+`--risky` replaces the default list: `issue_refund`, `refund_order`, `transfer_funds`, `send_wire`, `create_transfer`, `send_payment`. A tool is also held when its schema or its arguments move money. A read is not held, including GET, list, retrieve, and `readOnlyHint`. A generic write is read from its method and path. If that target cannot be classified, the call waits. A destructive tool waits unless the policy sets `destructiveHold` to false. `--default-deny` asks before every tool that is not a read and is not named in `--quiet`. A tool the gate has not classified is held. The gate reads the tool list itself at startup and when the server says the list changed. `--passkey-only` accepts a passkey and rejects the key file. Recommended when a tool moves money. The key file stays the default.
+
+`--policy` points at a JSON file of thresholds, budgets, and two-person amounts. The default file is `policy/default.json` in this package. A file that does not parse fails closed: thresholds and budgets stay off, and consequential calls wait. One budget approval can cover later calls in its window, up to the count and the sum. Each of those calls still has its own record, and the record names the budget record. Above the configured amount, the record must carry a signature from each distinct key.
+
+```bash
+npx gatepass-mcp evidence --from 2026-11-01 --to 2026-11-17 --out ./evidence
+npx gatepass-mcp conformance
+```
+
+`evidence` writes `records.json`, `summary.json`, and `report.html` for a date range. The HTML is static. It names who approved what, the amounts, denials, revocations, and the policy version. Check a record offline with `node --import tsx packages/cli/src/main.ts verify record.json --args args.json`. Version 2 binds the hash to the original arguments. `caseRef` stays on the record and is not part of that hash. Version 1 records still verify. If you omit `caseRef`, the checker adds the value printed on the record and tries again.
+
+`conformance` runs scenarios S1 to S18. `--adapter file.js` loads `createAdapter` so another gate can run the same scenarios.
 
 Every error says what went wrong and the next command.
 

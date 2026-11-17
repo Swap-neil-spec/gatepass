@@ -33,6 +33,7 @@ test("a risky refund waits, then approves only the exact arguments", () => {
   assert.equal(approved.record?.synthetic, false);
   assert.equal(approved.record?.signer, "ed25519");
   assert.equal(verifyDecisionRecord(approved.record).ok, true);
+  assert.equal(verifyDecisionRecord(approved.record, { args: REFUND }).ok, true);
   assert.equal(verifyDecisionRecord(approved.record, { args: BOUND }).ok, true);
   assert.equal(verifyDecisionRecord(approved.record, { args: { ...BOUND, amount: "99.00" } }).errors.includes("args_mismatch"), true);
   assert.match(approved.verifyUrl ?? "", /^https:\/\/verify\.usegatepass\.com\/#gp=/);

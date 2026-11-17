@@ -96,12 +96,19 @@ test("logs redact argument values and the child process is not a shell", () => {
   assert.equal(encodeFrame({ ok: true }).includes("\n"), true);
 });
 
-test("default deny challenges tools that are not quiet", () => {
+test("default deny challenges tools that are not quiet, and a read is not held", () => {
   const gate = openGate({ defaultDeny: true, quietTools: ["read_balance"] });
-  const quiet = gate.review({ tool: "read_balance", args: { accountRef: "ACCT-1" }, now: NOW });
+  gate.noteTools([
+    { name: "read_balance", inputSchema: { type: "object", properties: { label: { type: "string" } } } },
+    { name: "lookup_note", inputSchema: { type: "object", properties: { noteId: { type: "string" } } } },
+    { name: "post_note", inputSchema: { type: "object", properties: { noteId: { type: "string" } } } },
+  ]);
+  const quiet = gate.review({ tool: "read_balance", args: { label: "main" }, now: NOW });
   assert.equal(quiet.status, "approved");
   assert.equal(quiet.record?.result, "recorded");
-  const unknown = gate.review({ tool: "lookup_note", args: { caseRef: "CASE-1001" }, now: NOW });
-  assert.equal(unknown.status, "challenge");
-  assert.equal(unknown.forwardArgs, null);
+  const read = gate.review({ tool: "lookup_note", args: { noteId: "N-1" }, now: NOW });
+  assert.equal(read.status, "approved");
+  const write = gate.review({ tool: "post_note", args: { noteId: "N-1" }, now: NOW });
+  assert.equal(write.status, "challenge");
+  assert.equal(write.forwardArgs, null);
 });

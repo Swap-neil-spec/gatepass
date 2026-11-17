@@ -257,18 +257,22 @@ export function splitControl(args: Record<string, unknown>):
   return { ok: true, clean: args };
 }
 
-export function toolsFromList(response: unknown): { name: string; inputSchema?: unknown }[] {
+export function toolsFromList(response: unknown): { name: string; inputSchema?: unknown; annotations?: unknown }[] {
   if (!response || typeof response !== "object") return [];
   const result = (response as { result?: unknown }).result;
   if (!result || typeof result !== "object" || Array.isArray(result)) return [];
   const tools = (result as { tools?: unknown }).tools;
   if (!Array.isArray(tools)) return [];
-  const found: { name: string; inputSchema?: unknown }[] = [];
+  const found: { name: string; inputSchema?: unknown; annotations?: unknown }[] = [];
   for (const tool of tools) {
     if (!tool || typeof tool !== "object" || Array.isArray(tool)) continue;
     const name = (tool as { name?: unknown }).name;
     if (typeof name !== "string") continue;
-    found.push({ name, inputSchema: (tool as { inputSchema?: unknown }).inputSchema });
+    found.push({
+      name,
+      inputSchema: (tool as { inputSchema?: unknown }).inputSchema,
+      annotations: (tool as { annotations?: unknown }).annotations,
+    });
   }
   return found;
 }

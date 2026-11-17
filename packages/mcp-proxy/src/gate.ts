@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawn as spawnProcess } from "node:child_process";
 import {
   actionHash,
+  approvalStatement,
   base64urlDecode,
   canonical,
   DEMO_APPROVER_ID,
@@ -11,6 +12,7 @@ import {
   DEMO_AUDITOR_PUBLIC_KEY,
   demoApproverKeys,
   demoPrivateKey,
+  demoPublicKey,
   digest,
   evaluate,
   isWebAuthnProof,
@@ -19,13 +21,17 @@ import {
   issuePermit,
   issueReceipt,
   parsePolicy,
+  publicKeyHex,
   revokeDecisionRecord,
   safeEqual,
+  signText,
   verifyDecisionRecord,
   verifyWebAuthnAssertion,
   webauthnChallenge,
+  type BudgetGrant,
   type DecisionRecordDoc,
   type Permit,
+  type RecordSignature,
   type WebAuthnProof,
 } from "@gatepass/kit";
 import { approverDirectory, loadApproverKey, type LocalApprover } from "./approver-key.js";
@@ -33,7 +39,12 @@ import { startApprovalServer, type ApprovalServer } from "./approval-server.js";
 import { briefFor, recordVerdict, type RoleBrief } from "./brief.js";
 import { parseAttestation } from "./cose.js";
 import { verifyUrls } from "./link.js";
-import { classificationLine, moneyFieldNames, type MoneyTool } from "./money.js";
+import { parseMajor, readAmount, type ParsedAmount } from "./amount.js";
+import { defaultCallPolicy, loadCallPolicy, readCallPolicyFile, type BudgetRule, type CallPolicy } from "./call-policy.js";
+import { classifyCall, factsFromTool, shouldHold, type CallKind, type ToolFacts } from "./classify.js";
+import { classificationLine, type MoneyTool } from "./money.js";
+import { challengeText, planCall, type LiveGrant } from "./plan.js";
+import { appendRecord, readRecordLog } from "./record-log.js";
 import {
   AGENT_ID,
   DEFAULT_RISKY_TOOLS,
@@ -61,6 +72,9 @@ export interface ProxyGateOptions {
   passkeyOnly?: boolean;
   sample?: boolean;
   keyDir?: string;
+  policyPath?: string;
+  policyText?: string;
+  approvers?: readonly NamedKey[];
   listen?: boolean;
   openBrowser?: boolean;
   clock?: () => string;
@@ -100,6 +114,12 @@ export interface HoldResult {
   localUrl: string | null;
 }
 
+export interface NamedKey {
+  id: string;
+  label: string;
+  privateKey: Uint8Array;
+}
+
 export interface PendingView {
   id: string;
   nonce: string;
@@ -108,14 +128,27 @@ export interface PendingView {
   clean: Record<string, unknown>;
   actionHash: string;
   expiresAt: string;
+  required: number;
+  signed: number;
+  budget: boolean;
+  amount: string | null;
+  currency: string | null;
+}
+
+export interface PolicyStatus {
+  ok: boolean;
+  errors: string[];
+  version: string | null;
 }
 
 export interface ProxyGate {
   risky(tool: string): boolean;
   review(input: ReviewInput): ReviewResult;
   hold(record: unknown, now: string): HoldResult;
-  noteTools(tools: readonly { name: string; inputSchema?: unknown }[]): { line: string | null };
+  noteTools(tools: readonly { name: string; inputSchema?: unknown; annotations?: unknown }[]): { line: string | null };
   armDefaultDeny(): void;
+  policyStatus(): PolicyStatus;
+  approvers(): { id: string; label: string }[];
   sessionSecret(): string;
   listPending(secret: string): PendingView[] | null;
   submit(secret: string, body: Record<string, unknown>): { ok: boolean; message: string };
@@ -127,9 +160,25 @@ export interface ProxyGate {
   keyPath(): string | null;
 }
 
-interface BoundArgs {
-  bound: Record<string, unknown>;
+interface CallMeta {
+  raw: Record<string, unknown>;
+  rawHash: string;
+  amount: ParsedAmount | null;
+  required: number;
+  signatures: RecordSignature[];
+  budgetRef: string | null;
+  budgetGrant: BudgetGrant | null;
+}
+
+interface Prepared {
   caseRef: string;
+  bound: Record<string, unknown>;
+  kind: CallKind;
+  plan: ReturnType<typeof planCall>;
+  policy: ReturnType<typeof parsePolicy>;
+  permit: Permit;
+  boundAction: ActionBody;
+  meta: CallMeta;
 }
 
 interface StoredPasskey {
@@ -139,6 +188,18 @@ interface StoredPasskey {
 }
 
 type SignerMethod = "sample" | "webauthn" | "ed25519";
+
+interface Collected {
+  approverId: string;
+  approverLabel: string;
+  publicKey: string;
+  identity: string;
+  method: SignerMethod;
+  proof: WebAuthnProof | null;
+  decidedAt: string;
+  decision: "approve" | "deny";
+  signature: string;
+}
 
 interface Pending {
   id: string;
@@ -154,6 +215,13 @@ interface Pending {
   proof: WebAuthnProof | null;
   decidedAt: string | null;
   announced: boolean;
+  required: number;
+  budget: boolean;
+  budgetRule: BudgetRule | null;
+  amount: ParsedAmount | null;
+  kind: CallKind;
+  planReason: ReturnType<typeof planCall>["reason"];
+  collected: Collected[];
 }
 
 interface ActionBody {
@@ -178,7 +246,7 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
   const open = new Map<string, Pending>();
   const byId = new Map<string, Pending>();
   const used = new Set<string>();
-  const schemas = new Map<string, string[]>();
+  const schemas = new Map<string, ToolFacts>();
   const permits = new Map<string, Permit>();
   const clock = options.clock ?? (() => new Date().toISOString());
   const sessionSecret = randomBytes(32).toString("hex");
@@ -186,13 +254,29 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
   const agentId = options.agentId ?? AGENT_ID;
   const firmId = options.firmId ?? FIRM_ID;
   const firmLabel = options.firmLabel ?? FIRM_LABEL;
-  let head: string | null = null;
-  let seq = 1;
-  let autoDeny = false;
+  const loadedPolicy = options.policyText
+    ? loadCallPolicy(options.policyText)
+    : options.policyPath
+      ? readCallPolicyFile(options.policyPath)
+      : { ok: true as const, policy: defaultCallPolicy() };
+  const callPolicy: CallPolicy | null = loadedPolicy.ok ? loadedPolicy.policy : null;
+  const policyErrors = loadedPolicy.ok ? [] : loadedPolicy.errors;
+  const ring = sample ? [] : approverRing(local, options.approvers);
+  const logFile = !sample && local ? join(local.directory, "records.jsonl") : null;
+  const stored = logFile ? readRecordLog(logFile) : null;
+  const grants: LiveGrant[] = stored?.chainOk && callPolicy ? stored.grants.filter((grant) => grant.policyDigest === callPolicy.digest) : [];
+  let head: string | null = stored?.head ?? null;
+  let seq = stored?.seq ?? 1;
+  let listFailed = false;
   let classifiedLine = "";
+  if (stored) {
+    for (const record of stored.records) {
+      if (record.amount && (record.result === "recorded" || record.result === "would_have_sent")) used.add(record.actionHash);
+    }
+  }
   const server: ApprovalServer | null = options.listen === true
     ? startApprovalServer({
-        list: (secret) => (secretOk(secret) ? { items: listOpen(), passkeyOnly } : null),
+        list: (secret) => (secretOk(secret) ? { items: listOpen(), passkeyOnly, approvers: ring.map((key) => ({ id: key.id, label: key.label })) } : null),
         passkeyIds: (secret) => (secretOk(secret) ? passkeys.map((item) => item.credentialId) : null),
         submit: (secret, body) => submit(secret, body),
         enroll: (secret, body) => enroll(secret, body),
@@ -210,27 +294,31 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
   }
 
   function risky(tool: string): boolean {
-    if (quietTools.has(tool)) return false;
-    if (defaultDeny || autoDeny) return true;
-    if (riskyTools.has(tool)) return true;
-    const fields = schemas.get(tool);
-    if (!fields) return true;
-    return fields.length > 0;
+    const facts = schemas.get(tool) ?? null;
+    const classified = classifyCall({ tool, args: {}, facts, riskyNames: riskyTools });
+    return shouldHold({
+      kind: classified.kind,
+      quiet: quietTools.has(tool),
+      defaultDeny: (defaultDeny || listFailed) && !noDefaultDeny,
+      destructiveHold: callPolicy ? callPolicy.destructiveHold : true,
+    });
   }
 
-  function noteTools(tools: readonly { name: string; inputSchema?: unknown }[]): { line: string | null } {
-    const next = new Map<string, string[]>();
+  function noteTools(tools: readonly { name: string; inputSchema?: unknown; annotations?: unknown }[]): { line: string | null } {
+    const next = new Map<string, ToolFacts>();
     const found: MoneyTool[] = [];
     for (const tool of tools) {
       if (!tool || typeof tool.name !== "string") continue;
-      const fields = moneyFieldNames(tool.inputSchema);
-      next.set(tool.name, fields);
-      if (fields.length > 0 && !quietTools.has(tool.name)) found.push({ name: tool.name, fields });
+      const facts = factsFromTool(tool);
+      next.set(tool.name, facts);
+      if ((facts.moneyFields.length > 0 || riskyTools.has(tool.name)) && !quietTools.has(tool.name)) {
+        found.push({ name: tool.name, fields: facts.moneyFields.length > 0 ? facts.moneyFields : ["name"] });
+      }
     }
     schemas.clear();
-    for (const [name, fields] of next) schemas.set(name, fields);
-    if (found.length > 0 && !noDefaultDeny) autoDeny = true;
-    const line = found.length > 0 ? classificationLine(found, autoDeny) : null;
+    for (const [name, facts] of next) schemas.set(name, facts);
+    listFailed = false;
+    const line = found.length > 0 ? classificationLine(found) : null;
     if (!line || line === classifiedLine) return { line: null };
     classifiedLine = line;
     return { line };
@@ -267,42 +355,20 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
         "This tool name cannot be recorded. Use letters, digits, and underscores, 2 to 64 characters. The tool was not run.",
       );
     }
-    let bound: BoundArgs;
+    let prepared: Prepared;
     try {
-      bound = bindArgs(input.tool, input.args);
-      canonical(bound.bound);
+      prepared = prepare(input);
     } catch {
       return plain("denied", "args_invalid", "These arguments cannot be signed. The tool was not run.");
     }
-    const day = input.now.slice(0, 10);
-    const document = policyDocument(input.tool, risky(input.tool), day);
-    const policy = parsePolicy(document);
-    const permit = permitFor(input.tool, input.now, policy);
-    const action: ActionBody = {
-      firmId,
-      firmLabel,
-      agentId,
-      agentRole: "agent",
-      agentVersion: "v1.0",
-      permitId: permit.id,
-      tool: input.tool,
-      args: bound.bound,
-    };
-    let hashed = "";
-    try {
-      hashed = actionHash(action);
-    } catch {
-      return plain("denied", "args_invalid", "These arguments cannot be signed. The tool was not run.");
-    }
-    if (!risky(input.tool)) {
-      const standing = evaluate({ now: input.now, policy, permit, action, approverKeys: approverDirectoryKeys() });
-      if (standing.outcome !== "allow") {
-        return signed(input, bound, permit, action, policy, null, null, null, "denied", "denied", standing.reason, false);
-      }
-      return signed(input, bound, permit, action, policy, null, null, null, "recorded", "approved", "standing_policy", true);
-    }
-    if (used.has(hashed)) {
+    const hashed = prepared.meta.rawHash;
+    const consequential = prepared.kind === "money" || prepared.kind === "destructive" || prepared.kind === "unclassified";
+    if (consequential && used.has(hashed)) {
       return plain("denied", "replay", "That approval was already used. The tool was not run.");
+    }
+    if (!prepared.plan.hold) {
+      const reason = prepared.plan.reason === "budget" ? "budget" : "standing_policy";
+      return signed(input, prepared, null, null, null, "recorded", "approved", reason, true);
     }
     const pending = open.get(hashed);
     const nowMs = Date.parse(input.now);
@@ -312,63 +378,120 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
       return plain("denied", "expired", "That approval expired. Start again and approve within 5 minutes. The tool was not run.");
     }
     if (pending?.state === "approved") {
-      pending.state = "used";
-      used.add(hashed);
-      open.delete(hashed);
-      return signed(
-        input,
-        bound,
-        permit,
-        action,
-        policy,
-        pending.method,
-        pending.proof,
-        pending.decidedAt,
-        "would_have_sent",
-        "approved",
-        "approved",
-        true,
-      );
+      const approved = signed(input, prepared, pending, pending.method, pending.decidedAt, "would_have_sent", "approved", "approved", true);
+      if (approved.status === "approved") {
+        pending.state = "used";
+        open.delete(hashed);
+      }
+      return approved;
     }
     if (pending?.state === "denied") {
-      pending.state = "used";
-      used.add(hashed);
-      open.delete(hashed);
-      return signed(input, bound, permit, action, policy, pending.method, null, pending.decidedAt, "denied", "denied", "denied", false);
+      const denied = signed(input, prepared, pending, pending.method, pending.decidedAt, "denied", "denied", "denied", false);
+      if (denied.record) {
+        pending.state = "used";
+        open.delete(hashed);
+      }
+      return denied;
     }
-    if (pending?.state === "open") return challenge(input, bound, pending);
+    if (pending?.state === "open") return challenge(input, prepared, pending);
     for (const other of open.values()) {
-      if (other.state === "approved" && other.tool === input.tool && other.caseRef === bound.caseRef && other.hash !== hashed) {
-        const mismatch = signed(input, bound, permit, action, policy, null, null, null, "denied", "denied", "args_mismatch", false);
-        return { ...mismatch, reason: "args_mismatch", message: `The approval does not match these arguments. ${input.tool} was not run. Record ${mismatch.record?.id ?? "none"}.` };
+      if (other.state === "approved" && other.tool === input.tool && other.caseRef === prepared.caseRef && other.hash !== hashed) {
+        const mismatch = signed(input, prepared, null, null, null, "denied", "denied", "args_mismatch", false);
+        return {
+          ...mismatch,
+          reason: "args_mismatch",
+          message: `The approval does not match these arguments. ${input.tool} was not run. Record ${mismatch.record?.id ?? "none"}.`,
+        };
       }
     }
-    const created = createPending(input.tool, input.args, bound, hashed, nowMs);
-    return challenge(input, bound, created);
+    const created = createPending(prepared, nowMs);
+    return challenge(input, prepared, created);
   }
 
-  function createPending(tool: string, clean: Record<string, unknown>, bound: BoundArgs, hashed: string, nowMs: number): Pending {
+  function prepare(input: ReviewInput): Prepared {
+    const raw = input.args;
+    canonical(raw);
+    const caseRef = caseRefFor(input.tool, raw);
+    const bound = raw.caseRef === caseRef ? raw : { ...raw, caseRef };
+    const facts = schemas.get(input.tool) ?? null;
+    const classified = classifyCall({ tool: input.tool, args: raw, facts, riskyNames: riskyTools });
+    const amountRead = readAmount(raw, classified.genericWrite);
+    const plan = planCall({
+      tool: input.tool,
+      kind: classified.kind,
+      quiet: quietTools.has(input.tool),
+      defaultDeny: (defaultDeny || listFailed) && !noDefaultDeny,
+      destructiveHold: callPolicy ? callPolicy.destructiveHold : true,
+      policy: callPolicy,
+      amount: amountRead.ok ? amountRead.amount : null,
+      amountOk: amountRead.ok,
+      nowMs: Date.parse(input.now),
+      grants,
+    });
+    const version = callPolicy?.version ?? input.now.slice(0, 10);
+    const document = policyDocument(input.tool, plan.hold, version);
+    const policy = parsePolicy(document);
+    const permit = permitFor(input.tool, input.now, policy);
+    const base = {
+      firmId,
+      firmLabel,
+      agentId,
+      agentRole: "agent" as const,
+      agentVersion: "v1.0",
+      permitId: permit.id,
+      tool: input.tool,
+    };
+    const boundAction: ActionBody = { ...base, args: bound };
+    const rawHash = actionHash({ ...base, args: raw });
+    return {
+      caseRef,
+      bound,
+      kind: classified.kind,
+      plan,
+      policy,
+      permit,
+      boundAction,
+      meta: {
+        raw,
+        rawHash,
+        amount: amountRead.ok ? amountRead.amount : null,
+        required: plan.required,
+        signatures: [],
+        budgetRef: plan.grant?.payloadHash ?? null,
+        budgetGrant: null,
+      },
+    };
+  }
+
+  function createPending(prepared: Prepared, nowMs: number): Pending {
     const pending: Pending = {
       id: randomBytes(16).toString("hex"),
       nonce: randomBytes(16).toString("hex"),
-      hash: hashed,
-      tool,
-      clean,
-      bound: bound.bound,
-      caseRef: bound.caseRef,
+      hash: prepared.meta.rawHash,
+      tool: prepared.boundAction.tool,
+      clean: prepared.meta.raw,
+      bound: prepared.bound,
+      caseRef: prepared.caseRef,
       expiresAt: nowMs + APPROVAL_WINDOW_MS,
       state: "open",
       method: null,
       proof: null,
       decidedAt: null,
       announced: false,
+      required: prepared.plan.required,
+      budget: false,
+      budgetRule: prepared.plan.budgetRule,
+      amount: prepared.meta.amount,
+      kind: prepared.kind,
+      planReason: prepared.plan.reason,
+      collected: [],
     };
-    open.set(hashed, pending);
+    open.set(prepared.meta.rawHash, pending);
     byId.set(pending.id, pending);
     return pending;
   }
 
-  function challenge(input: ReviewInput, bound: BoundArgs, pending: Pending): ReviewResult {
+  function challenge(input: ReviewInput, prepared: Prepared, pending: Pending): ReviewResult {
     const link = pageUrl();
     if (link && options.openBrowser === true && !pending.announced) {
       pending.announced = true;
@@ -377,14 +500,14 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     return {
       status: "challenge",
       reason: "needs_human",
-      message: `Needs a person. ${input.tool} was not run. Approve on this computer, then call again with the same arguments.`,
+      message: challengeText(input.tool, { hold: true, required: pending.required, budgetRule: pending.budgetRule, grant: null, reason: pending.planReason }, pending.collected.length),
       record: null,
       brief: null,
       verifyUrl: null,
       localUrl: null,
       forwardArgs: null,
       humanUrl: link,
-      argsText: JSON.stringify(bound.bound),
+      argsText: JSON.stringify(prepared.meta.raw),
     };
   }
 
@@ -393,12 +516,8 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     const id = body.id;
     const nonce = body.nonce;
     const decision = body.decision;
-    const method = body.method;
     if (typeof id !== "string" || typeof nonce !== "string") {
       return { ok: false, message: "This approval link is not valid." };
-    }
-    if (decision !== "approve" && decision !== "deny") {
-      return { ok: false, message: "Choose approve or deny." };
     }
     const pending = byId.get(id);
     if (!pending || pending.state !== "open") {
@@ -411,28 +530,65 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     if (!CLOCK.test(now) || Date.parse(now) >= pending.expiresAt) {
       return { ok: false, message: "That approval expired. Start again and approve within 5 minutes." };
     }
-    if (decision === "deny") {
-      const denyMethod: SignerMethod = sample ? "sample" : "ed25519";
-      pending.state = "denied";
-      pending.method = denyMethod;
-      pending.decidedAt = now;
-      return { ok: true, message: "Denied. The tool will not run." };
+    if (decision !== "approve" && decision !== "approve_budget" && decision !== "deny") {
+      return { ok: false, message: "Choose approve or deny." };
     }
+    if (typeof body.argsDigest === "string" && body.argsDigest !== digest(canonical(pending.clean))) {
+      return { ok: false, message: "These are not the arguments on the page. The tool was not run." };
+    }
+    if (decision === "approve_budget" && !pending.budgetRule) {
+      return { ok: false, message: "This call is not covered by a budget." };
+    }
+    const chosen = decision === "deny" ? "deny" : "approve";
+    const method = chosen === "deny" ? (sample ? "sample" : "ed25519") : body.method;
     if (method !== "webauthn" && method !== "ed25519" && method !== "sample") {
       return { ok: false, message: "Choose how to sign this approval." };
     }
-    if (passkeyOnly && method === "ed25519") {
+    if (passkeyOnly && method === "ed25519" && chosen === "approve") {
       return { ok: false, message: "This computer accepts a passkey only. The key file cannot approve." };
     }
-    if (!methodAllowed(method)) return { ok: false, message: "This approval cannot be signed that way." };
+    if (chosen === "approve" && !methodAllowed(method)) return { ok: false, message: "This approval cannot be signed that way." };
+    let proof: WebAuthnProof | null = null;
     if (method === "webauthn") {
-      const proof = proofFromAssertion(body.assertion, pending.hash);
-      if (!proof.ok) return { ok: false, message: proof.message };
-      pending.proof = proof.proof;
+      const checked = proofFromAssertion(body.assertion, pending.hash);
+      if (!checked.ok) return { ok: false, message: checked.message };
+      proof = checked.proof;
+    }
+    const key = signingKey(method, typeof body.approverId === "string" ? body.approverId : undefined);
+    if (!key) return { ok: false, message: "That approval key is not on this computer." };
+    const approverId = method === "webauthn" && proof ? passkeyApproverId(proof.credentialId) : key.id;
+    const identity = method === "webauthn" && proof ? `webauthn:${proof.publicKey}` : `ed25519:${key.publicKey}`;
+    if (pending.collected.some((item) => item.identity === identity || item.approverId === approverId)) {
+      return { ok: false, message: "This key already approved. A different key must sign." };
+    }
+    const signature = signText(
+      approvalStatement({ actionHash: pending.hash, approverId, decision: chosen, decidedAt: now }),
+      key.privateKey,
+    );
+    pending.collected.push({
+      approverId,
+      approverLabel: method === "webauthn" ? "Passkey" : key.label,
+      publicKey: key.publicKey,
+      identity,
+      method,
+      proof,
+      decidedAt: now,
+      decision: chosen,
+      signature,
+    });
+    pending.method = method;
+    pending.proof = proof;
+    pending.decidedAt = now;
+    if (chosen === "deny") {
+      pending.state = "denied";
+      pending.required = 1;
+      return { ok: true, message: "Denied. The tool will not run." };
+    }
+    if (decision === "approve_budget") pending.budget = true;
+    if (pending.collected.length < pending.required) {
+      return { ok: true, message: `${pending.collected.length} of ${pending.required} approvals are recorded. A different key must approve.` };
     }
     pending.state = "approved";
-    pending.method = method;
-    pending.decidedAt = now;
     return {
       ok: true,
       message: method === "webauthn"
@@ -513,39 +669,38 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
 
   function signed(
     input: ReviewInput,
-    bound: BoundArgs,
-    permit: Permit,
-    action: ActionBody,
-    policy: ReturnType<typeof parsePolicy>,
+    prepared: Prepared,
+    pending: Pending | null,
     method: SignerMethod | null,
-    proof: WebAuthnProof | null,
     decidedAt: string | null,
     result: "recorded" | "would_have_sent" | "denied" | "escalated",
     status: "approved" | "denied",
     reason: string,
     forward: boolean,
   ): ReviewResult {
+    const collected = pending?.collected ?? [];
+    const first = collected[0] ?? null;
     let approval: ReturnType<typeof issueApproval> | null = null;
-    if (method && decidedAt) {
-      const approver = approverFor(method);
+    if (first && decidedAt) {
+      const approver = approverFor(first);
       approval = issueApproval({
         id: nextId("ap"),
-        action,
-        permit,
+        action: prepared.boundAction,
+        permit: prepared.permit,
         approverId: approver.id,
         approverLabel: approver.label,
         decision: result === "denied" ? "deny" : "approve",
         decidedAt,
-        approvalWindowSeconds: policy.approvalWindowSeconds,
+        approvalWindowSeconds: prepared.policy.approvalWindowSeconds,
         privateKey: approver.privateKey,
       });
       const decided = evaluate({
         now: input.now,
-        policy,
-        permit,
-        action,
+        policy: prepared.policy,
+        permit: prepared.permit,
+        action: prepared.boundAction,
         approval,
-        approverKeys: approverDirectoryKeys(),
+        approverKeys: approverDirectoryKeys(collected),
       });
       if (result !== "denied" && decided.outcome !== "allow") {
         return plain("denied", decided.reason, `The approval was not accepted. ${input.tool} was not run.`);
@@ -553,18 +708,35 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     }
     const receipt = issueReceipt({
       id: nextId("rc"),
-      policy,
-      action,
-      permit,
+      policy: prepared.policy,
+      action: prepared.boundAction,
+      permit: prepared.permit,
       approval,
-      approverKeys: approverDirectoryKeys(),
+      approverKeys: approverDirectoryKeys(collected),
       now: input.now,
       result,
       prevHash: null,
       synthetic: sample,
-      caseRef: bound.caseRef,
+      caseRef: prepared.caseRef,
       auditorPrivateKey: envelopeKey(),
     });
+    const signatures = result === "recorded" ? [] : toSignatures(collected);
+    const approvalsRequired = result === "recorded" ? 0 : signatures.length === 0 ? 0 : Math.max(pending?.required ?? 1, 1);
+    let budgetRef = result === "recorded" ? prepared.meta.budgetRef : null;
+    let budgetGrant: BudgetGrant | null = null;
+    if (pending?.budget && pending.budgetRule && callPolicy && result === "would_have_sent" && decidedAt) {
+      budgetGrant = {
+        id: pending.budgetRule.id,
+        currency: pending.budgetRule.currency,
+        tools: [...pending.budgetRule.tools],
+        windowStart: decidedAt,
+        windowEnd: new Date(Date.parse(decidedAt) + pending.budgetRule.windowSeconds * 1000).toISOString(),
+        maxCount: pending.budgetRule.maxCount,
+        maxSum: pending.budgetRule.maxSum,
+        policyDigest: callPolicy.digest,
+      };
+      budgetRef = null;
+    }
     const presence = presenceFor(method, result);
     const record = issueDecisionRecord({
       id: nextId("dr"),
@@ -574,43 +746,118 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
       playbookId: PLAYBOOK_ID,
       playbookVersion: input.now.slice(0, 10),
       policyId: POLICY_ID,
-      policyVersion: input.now.slice(0, 10),
+      policyVersion: callPolicy?.version ?? input.now.slice(0, 10),
       prevHash: head,
       presence,
-      signer: method ?? undefined,
-      proof: method ? proof : undefined,
+      signer: first ? first.method : undefined,
+      proof: first ? first.proof : undefined,
+      binding: {
+        rawArgsHash: digest(canonical(prepared.meta.raw)),
+        actionHash: prepared.meta.rawHash,
+        budgetRef,
+        amount: prepared.meta.amount?.major ?? null,
+        currency: prepared.meta.amount?.currency ?? null,
+        approvalsRequired,
+        signatures,
+        budgetGrant,
+      },
       auditorPrivateKey: envelopeKey(),
     });
+    if (logFile) {
+      try {
+        appendRecord(logFile, record);
+      } catch {
+        return plain("denied", "record_store", "The decision record could not be stored. The tool was not run.");
+      }
+    }
     head = record.payloadHash;
+    if (forward && prepared.kind !== "read" && prepared.kind !== "standing") used.add(prepared.meta.rawHash);
+    if (budgetGrant) rememberGrant(record);
+    else if (forward && budgetRef && prepared.meta.amount) spend(budgetRef, prepared.meta.amount);
     const urls = verifyUrls(JSON.stringify(record));
-    const verb = status === "approved" ? (result === "recorded" ? "Recorded" : "Approved") : "Denied";
+    const verb = budgetRef
+      ? "Covered by an approved budget"
+      : status === "approved"
+        ? result === "recorded"
+          ? "Recorded"
+          : "Approved"
+        : "Denied";
     const ran = forward ? "Forwarded." : "The tool was not run.";
+    const budgetNote = budgetRef ? ` Budget record ${grants.find((grant) => grant.payloadHash === budgetRef)?.recordId ?? budgetRef}.` : "";
     return {
       status,
       reason,
-      message: `${verb}. ${input.tool}. ${ran} Record ${record.id}. Result ${record.result}. ${methodLine(record)}`,
+      message: `${verb}. ${input.tool}. ${ran} Record ${record.id}. Result ${record.result}.${budgetNote} ${methodLine(record)}`,
       record,
       brief: briefFor(record),
       verifyUrl: urls.publicUrl,
       localUrl: urls.localUrl,
       forwardArgs: forward ? stripGatepass(input.args) : null,
       humanUrl: null,
-      argsText: JSON.stringify(bound.bound),
+      argsText: JSON.stringify(prepared.meta.raw),
     };
   }
 
-  function approverFor(method: SignerMethod): { id: string; label: string; privateKey: Uint8Array } {
-    if (method === "sample") {
+  function approverFor(collected: Collected): { id: string; label: string; privateKey: Uint8Array } {
+    if (collected.method === "sample") {
       return { id: DEMO_APPROVER_ID, label: DEMO_APPROVER_LABEL, privateKey: demoPrivateKey("approver") };
     }
-    if (!local) throw new Error("approver_key");
-    if (method === "webauthn") return { id: "passkey", label: "Passkey", privateKey: local.privateKey };
-    return { id: local.id, label: local.label, privateKey: local.privateKey };
+    const key = ring.find((item) => publicKeyHex(item.privateKey) === collected.publicKey);
+    if (!key) throw new Error("approver_key");
+    return { id: collected.approverId, label: collected.approverLabel, privateKey: key.privateKey };
   }
 
-  function approverDirectoryKeys(): Record<string, string> {
-    if (sample || !local) return demoApproverKeys();
-    return { local_key: local.publicKey, passkey: local.publicKey };
+  function signingKey(method: SignerMethod, approverId?: string): { id: string; label: string; privateKey: Uint8Array; publicKey: string } | null {
+    if (method === "sample") {
+      return { id: DEMO_APPROVER_ID, label: DEMO_APPROVER_LABEL, privateKey: demoPrivateKey("approver"), publicKey: demoPublicKey("approver") };
+    }
+    if (method === "webauthn") {
+      if (!local) return null;
+      return { id: local.id, label: local.label, privateKey: local.privateKey, publicKey: local.publicKey };
+    }
+    const wanted = approverId ?? local?.id;
+    if (!wanted) return null;
+    const found = ring.find((item) => item.id === wanted);
+    if (!found) return null;
+    return { id: found.id, label: found.label, privateKey: found.privateKey, publicKey: publicKeyHex(found.privateKey) };
+  }
+
+  function rememberGrant(record: DecisionRecordDoc): void {
+    const grant = record.budgetGrant;
+    if (!grant) return;
+    const maxMinor = parseMajor(grant.maxSum);
+    const spent = record.amount ? parseMajor(record.amount) : 0n;
+    if (maxMinor === null || spent === null) return;
+    grants.push({
+      payloadHash: record.payloadHash,
+      recordId: record.id,
+      policyDigest: grant.policyDigest,
+      currency: grant.currency,
+      tools: [...grant.tools],
+      windowStart: grant.windowStart,
+      windowEnd: grant.windowEnd,
+      maxCount: grant.maxCount,
+      maxSum: grant.maxSum,
+      maxMinor,
+      spentCount: 1,
+      spentMinor: spent,
+      revoked: false,
+    });
+  }
+
+  function spend(payloadHash: string, amount: ParsedAmount): void {
+    const grant = grants.find((item) => item.payloadHash === payloadHash);
+    if (!grant) return;
+    grant.spentCount += 1;
+    grant.spentMinor += amount.minor;
+  }
+
+  function approverDirectoryKeys(collected: readonly Collected[] = []): Record<string, string> {
+    if (sample) return demoApproverKeys();
+    const keys: Record<string, string> = {};
+    for (const key of ring) keys[key.id] = publicKeyHex(key.privateKey);
+    for (const item of collected) keys[item.approverId] = item.publicKey;
+    return keys;
   }
 
   function envelopeKey(): Uint8Array {
@@ -648,7 +895,16 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     const key = sampleRecord ? demoPrivateKey("auditor") : local?.privateKey;
     if (!key) return holdNo("Hold could not sign this record. This record was not changed.");
     const revoked = revokeDecisionRecord({ id: nextId("dr"), prior: prior.record, at: now, auditorPrivateKey: key });
+    if (logFile) {
+      try {
+        appendRecord(logFile, revoked);
+      } catch {
+        return holdNo("Hold could not store the record. This record was not changed.");
+      }
+    }
     if (head === prior.record.payloadHash) head = revoked.payloadHash;
+    const live = grants.find((grant) => grant.payloadHash === prior.record?.payloadHash);
+    if (live) live.revoked = true;
     const urls = verifyUrls(JSON.stringify(revoked));
     return {
       ok: true,
@@ -682,7 +938,14 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     hold,
     noteTools,
     armDefaultDeny() {
-      autoDeny = true;
+      listFailed = true;
+    },
+    policyStatus() {
+      const chain = stored && !stored.chainOk ? ["The record log is not a single chain. Budgets are off."] : [];
+      return { ok: callPolicy !== null, errors: [...policyErrors, ...chain], version: callPolicy?.version ?? null };
+    },
+    approvers() {
+      return ring.map((key) => ({ id: key.id, label: key.label }));
     },
     sessionSecret() {
       return sessionSecret;
@@ -738,10 +1001,15 @@ function viewOf(pending: Pending): PendingView {
     id: pending.id,
     nonce: pending.nonce,
     tool: pending.tool,
-    args: pending.bound,
+    args: pending.clean,
     clean: pending.clean,
     actionHash: pending.hash,
     expiresAt: new Date(pending.expiresAt).toISOString(),
+    required: pending.required,
+    signed: pending.collected.length,
+    budget: pending.budgetRule !== null && pending.required <= 1,
+    amount: pending.amount?.major ?? null,
+    currency: pending.amount?.currency ?? null,
   };
 }
 
@@ -787,17 +1055,59 @@ function stripGatepass(args: Record<string, unknown>): Record<string, unknown> {
   return clean;
 }
 
-function bindArgs(tool: string, args: Record<string, unknown>): BoundArgs {
+function caseRefFor(tool: string, args: Record<string, unknown>): string {
   for (const key of REF_KEYS) {
     const value = args[key];
-    if (typeof value === "string" && CASE_REF.test(value)) {
-      if (key === "caseRef") return { bound: args, caseRef: value };
-      return { bound: { ...args, caseRef: value }, caseRef: value };
-    }
+    if (typeof value === "string" && CASE_REF.test(value)) return value;
   }
   const hex = digest(canonical({ tool, args })).slice(7, 15).toUpperCase();
-  const caseRef = `GP-${hex}`;
-  return { bound: { ...args, caseRef }, caseRef };
+  return `GP-${hex}`;
+}
+
+function toSignatures(collected: readonly Collected[]): RecordSignature[] {
+  return collected.map((item) => ({
+    approverId: item.approverId,
+    approverLabel: item.approverLabel,
+    decidedAt: item.decidedAt,
+    decision: item.decision,
+    signer: item.method,
+    alg: "ed25519" as const,
+    publicKey: item.publicKey,
+    signature: item.signature,
+    proof: item.proof,
+  }));
+}
+
+function passkeyApproverId(credentialId: string): string {
+  return `pk_${digest(credentialId).slice(7, 23)}`;
+}
+
+function approverRing(local: LocalApprover | null, extra: readonly NamedKey[] | undefined): NamedKey[] {
+  const ring: NamedKey[] = [];
+  if (local) ring.push({ id: local.id, label: local.label, privateKey: local.privateKey });
+  for (const key of extra ?? []) ring.push(key);
+  if (local) ring.push(...loadExtraKeys(local.directory));
+  return ring;
+}
+
+function loadExtraKeys(directory: string): NamedKey[] {
+  const folder = join(directory, "approvers");
+  let names: string[] = [];
+  try {
+    names = readdirSync(folder);
+  } catch {
+    return [];
+  }
+  const keys: NamedKey[] = [];
+  for (const name of names) {
+    if (!/^[a-z0-9_-]{3,64}\.key$/.test(name)) continue;
+    const id = name.slice(0, -4);
+    const bytes = new Uint8Array(readFileSync(join(folder, name)));
+    if (bytes.length !== 32) continue;
+    const label = id.replaceAll("_", " ").replace(/^./, (char) => char.toUpperCase());
+    keys.push({ id, label: label.length >= 2 ? label : "Second key", privateKey: bytes });
+  }
+  return keys;
 }
 
 function shift(iso: string, ms: number): string {

@@ -62,7 +62,16 @@ npx gatepass-mcp -- node your-mcp-server.js
 
 `config` prints Claude Desktop, Cursor, VS Code, and Claude Code snippets. Cursor's field table lists `type` as required for stdio, so that snippet adds `"type": "stdio"`. These snippets were not launched in those apps.
 
-`--risky tool_a,tool_b` replaces the default risky list. A tool is also held when its input schema has a field such as amount, currency, payee, recipient, iban, or account. If any such tool is present, other tools wait too, unless they are named in `--quiet`. `--no-default-deny` lets those other tools run. Money tools still wait. `--default-deny` asks before every tool that is not named in `--quiet`. A tool the gate has not classified is held. The gate reads the tool list itself when it starts, and again when that list changes. `--passkey-only` accepts a passkey and rejects the key file. That is the recommended setting when a tool moves money. The key file stays the default, so the first command stays one step.
+`--risky tool_a,tool_b` replaces the default risky list. A tool is also held when its schema or its arguments move money: amount, currency, payee, recipient, iban, account, or a write to refunds, payouts, transfers, charges, payment intents, or a bank account. A read is not held. That includes GET, list, retrieve, and a `readOnlyHint` annotation. A generic write such as `stripe_api_write` is classified from the method and path. If that target cannot be classified, the call waits. A destructive tool, by `destructiveHint` or by a name such as `delete_repo` or `drop_table`, waits unless the policy turns that off. `--default-deny` asks before every tool that is not a read and is not named in `--quiet`. A tool the gate has not classified is held. The gate reads the tool list itself when it starts, and again when that list changes. `--passkey-only` accepts a passkey and rejects the key file. That is the recommended setting when a tool moves money. The key file stays the default, so the first command stays one step.
+
+`--policy policy.json` loads thresholds, a rolling budget, and the amount that needs two different keys. The file is checked before any call. If it cannot be parsed, money and destructive calls wait, and thresholds and budgets stay off. A budget approval is a separate choice on the approval page. Later calls inside that window each get their own record, and that record points at the budget record. An amount at or above the policy line needs that many distinct keys. The same key cannot sign twice.
+
+```bash
+npx gatepass-mcp evidence --from 2026-11-01 --to 2026-11-17 --out ./evidence
+npx gatepass-mcp conformance
+```
+
+`evidence` writes `records.json`, `summary.json`, and `report.html` for the dates you name. The HTML lists who approved what, the amounts, the denials, the revocations, and the policy version in force. `conformance` runs scenarios S1 to S18 against this gate. Another gate can run the same scenarios by exporting `createAdapter` from a module and passing `--adapter that-file.js`.
 
 Default risky tools: `issue_refund`, `refund_order`, `transfer_funds`, `send_wire`, `create_transfer`, and `send_payment`.
 
@@ -84,6 +93,20 @@ A live approval is signed by the passkey or the key on this computer. The public
 ## Verify
 
 The link is `https://verify.usegatepass.com/#gp=` plus the record. The check runs in the browser. The fragment is not sent to a server. No account.
+
+To check a record against the original tool arguments, with no network:
+
+From a checkout:
+
+```bash
+node --import tsx packages/cli/src/main.ts verify record.json --args args.json
+```
+
+Version 2 records bind `rawArgsHash` and `argsHash` to the canonical JSON of those arguments. `caseRef` is metadata on the record. It is not part of the argument hash. Pass the arguments the tool was called with. Do not add `caseRef` yourself.
+
+A version 1 record hashed the arguments after the gate copied `caseRef` into them. The checker still accepts those records. If the arguments you pass omit `caseRef`, it tries once more with the `caseRef` already printed on the record.
+
+The action hash is the SHA-256 of canonical JSON for `{ "v": 1, "firmId", "agentId", "permitId", "tool", "args" }`. `args` is the same object used for `rawArgsHash` on a version 2 record.
 
 Valid means the signature matches and the record is not revoked. Invalid means the signature does not match, the link cannot be read, or the record is outside its time. Held means a person held a Valid record, and the next check says Revoked. Revoked means the signature still matches and the authority does not stand.
 

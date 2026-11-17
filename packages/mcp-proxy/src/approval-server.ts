@@ -6,7 +6,7 @@ const MAX_BODY = 64 * 1024;
 const SECRET = /^[0-9a-f]{64}$/;
 
 export interface ApprovalApi {
-  list(secret: string): { items: unknown[]; passkeyOnly: boolean } | null;
+  list(secret: string): { items: unknown[]; passkeyOnly: boolean; approvers?: { id: string; label: string }[] } | null;
   passkeyIds(secret: string): string[] | null;
   submit(secret: string, body: Record<string, unknown>): { ok: boolean; message: string };
   enroll(secret: string, body: Record<string, unknown>): { ok: boolean; message: string };
@@ -73,7 +73,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, api: ApprovalAp
       json(res, 404, { ok: false, message: "This approval link is not valid." });
       return;
     }
-    json(res, 200, { ok: true, items: pending.items, passkeyOnly: pending.passkeyOnly });
+    json(res, 200, { ok: true, items: pending.items, passkeyOnly: pending.passkeyOnly, approvers: pending.approvers ?? [] });
     return;
   }
   if (req.method === "GET" && tail === "/passkeys") {
