@@ -1,54 +1,17 @@
-import { verify } from "gatepass-verify";
 import { isPaletteShortcut, pushToast, shortcutHint, startSection, useCaseById, useCaseSection } from "@gatepass/ui";
-import actionAllowed from "../../../gatepass-verify/fixtures/action/published/001-allowed.json";
-import actionBlocked from "../../../gatepass-verify/fixtures/action/published/002-blocked.json";
-import flight from "../../../gatepass-verify/fixtures/afr/published/flight.jsonl?raw";
-import flightKey from "../../../gatepass-verify/fixtures/afr/published/signing.pub?raw";
-import hapsExpired from "../../../gatepass-verify/fixtures/haps/expired.json";
-import hapsValid from "../../../gatepass-verify/fixtures/haps/valid.json";
-import denied from "../../../gatepass-verify/fixtures/keel/denied.json";
-import equal from "../../../gatepass-verify/fixtures/keel/equal.json";
-import expired from "../../../gatepass-verify/fixtures/keel/expired.json";
-import narrow from "../../../gatepass-verify/fixtures/keel/narrow.json";
-import pending from "../../../gatepass-verify/fixtures/keel/pending.json";
-import revoked from "../../../gatepass-verify/fixtures/keel/revoked-parent.json";
-import tampered from "../../../gatepass-verify/fixtures/keel/tampered-binding.json";
-import widened from "../../../gatepass-verify/fixtures/keel/widened.json";
+import { renderNotice } from "./copy.js";
 import { clear } from "./dom.js";
 import { bindTabKeys } from "./keys.js";
-import { mandateFromBundle, type MandateNode } from "./model/mandate.js";
-import { chainState } from "./model/present.js";
-import { timelineFromReceipts, type GateCard, type TimelineSource } from "./model/timeline.js";
 import { openPalette } from "./palette-dom.js";
 import { paletteCommands, type PaletteCommand } from "./palette.js";
 import { formatRoute, makeRoute, parseRoute, sameRoute, type AppRoute } from "./route.js";
+import { renderTabs } from "./tabs.js";
 import { bindThemeButton, paintThemeButton, THEME_KEY } from "./theme.js";
-import { recordDomId, renderMandate, renderTabs, renderTimeline, renderVerifier, type VerifierPhase } from "./view.js";
+import { verifierForm } from "./verifier-form.js";
+import type { Library } from "./library.js";
+import type { VerifierPhase } from "./view.js";
 
-const KEEL_NOW = "2026-06-01T00:00:00Z";
-const HAPS_FRESH = "2026-01-09T00:01:00Z";
-const HAPS_LATE = "2026-01-09T00:03:00Z";
-
-const timelineSources: TimelineSource[] = [
-  { id: "haps-fresh", raw: hapsValid, now: HAPS_FRESH },
-  { id: "haps-late", raw: hapsExpired, now: HAPS_LATE },
-  { id: "pending", raw: pending, now: KEEL_NOW },
-  { id: "denied", raw: denied, now: KEEL_NOW },
-  { id: "narrow", raw: narrow, now: KEEL_NOW },
-  { id: "blocked", raw: actionBlocked, now: KEEL_NOW },
-  { id: "allowed", raw: actionAllowed, now: KEEL_NOW },
-  { id: "revoked", raw: revoked, now: KEEL_NOW },
-  { id: "widened", raw: widened, now: KEEL_NOW },
-  { id: "tampered", raw: tampered, now: KEEL_NOW },
-  { id: "expired", raw: expired, now: KEEL_NOW },
-];
-
-const trees = [
-  { id: "narrow", label: "Narrow child", raw: narrow },
-  { id: "equal", label: "Equal child", raw: equal },
-  { id: "widened", label: "Widened child", raw: widened },
-  { id: "revoked", label: "Revoked parent", raw: revoked },
-];
+type CheckModule = typeof import("./check.js");
 
 const tabs = [
   { id: "start", label: "Start" },
@@ -61,11 +24,30 @@ const app = document.querySelector("#app");
 if (!app || !(app instanceof HTMLElement)) throw new Error("missing app");
 const root = app;
 
-const cards = timelineFromReceipts(timelineSources);
 let route = parseRoute(location.hash);
 let phase: VerifierPhase = { name: "empty" };
 let draft = "";
 let focusId: string | null = null;
+let library: Library | null = null;
+let checkModule: CheckModule | null = null;
+let libraryTask: Promise<Library> | null = null;
+let checkTask: Promise<CheckModule> | null = null;
+
+function loadCheck(): Promise<CheckModule> {
+  checkTask ??= import("./check.js");
+  return checkTask.then((mod) => {
+    checkModule = mod;
+    return mod;
+  });
+}
+
+function loadLibrary(): Promise<Library> {
+  libraryTask ??= import("./library.js").then((mod) => mod.loadLibrary());
+  return libraryTask.then((value) => {
+    library = value;
+    return value;
+  });
+}
 
 const themeButton = document.querySelector("#theme-toggle");
 if (themeButton instanceof HTMLButtonElement) {
@@ -95,8 +77,7 @@ document.querySelector("#command-button")?.addEventListener("click", () => {
   showPalette();
 });
 document.querySelector("#check-sample")?.addEventListener("click", () => {
-  draft = flight;
-  void runText(flight, "the sample log", { keys: { afr: flightKey } });
+  void checkSample();
 });
 
 window.addEventListener("keydown", (event) => {
@@ -185,8 +166,8 @@ function paint(): void {
   document.documentElement.setAttribute("data-route", route.view === "start" ? "start" : "inner");
   const startCta = document.querySelector("#start-cta");
   if (startCta instanceof HTMLElement) startCta.hidden = route.view !== "start";
-  if (route.view === "timeline" && route.record) {
-    const card = document.getElementById(recordDomId(route.record));
+  if (route.view === "timeline" && route.record && library) {
+    const card = document.getElementById(libraryRecordId(route.record));
     const details = card?.querySelector("details");
     if (details) details.open = true;
     card?.scrollIntoView({ block: "start" });
@@ -201,35 +182,57 @@ function panel(): HTMLElement {
   if (route.view === "start") return startSection(document);
   if (route.view === "usecase") {
     return useCaseSection(document, useCaseById(route.usecase), () => {
-      draft = flight;
-      void runText(flight, "the sample log", { keys: { afr: flightKey } });
+      void checkSample();
     });
   }
-  if (route.view === "mandate") {
-    const chosen = trees.find((tree) => tree.id === route.tree);
-    const nodes: MandateNode[] = chosen ? mandateFromBundle(chosen.raw, KEEL_NOW) : [];
-    return renderMandate(document, trees, route.tree, nodes, (id) => {
-      go({ view: "mandate", tree: id, record: null });
-    });
+  if (route.view === "mandate" || route.view === "timeline") {
+    if (!library) {
+      void loadLibrary().then(() => {
+        if (route.view === "mandate" || route.view === "timeline") paint();
+      });
+      return renderNotice(document, "loading");
+    }
+    if (route.view === "mandate") {
+      const chosen = library.trees.find((tree) => tree.id === route.tree);
+      const nodes = chosen ? library.mandateFromBundle(chosen.raw, "2026-06-01T00:00:00Z") : [];
+      return library.renderMandate(document, library.trees, route.tree, nodes, (id) => {
+        go({ view: "mandate", tree: id, record: null });
+      });
+    }
+    return library.renderTimeline(document, library.cards, library.rawFor, recordLink, route.record);
   }
-  if (route.view === "verifier") {
-    return renderVerifier(document, phase, draft, {
-      onDraft: (value) => {
-        draft = value;
-      },
-      onFile: (file) => {
-        void readFile(file);
-      },
-      onVerify: () => {
-        void runText(draft, "the local clock");
-      },
-      onSample: () => {
-        draft = flight;
-        void runText(flight, "the sample log", { keys: { afr: flightKey } });
-      },
-    });
+  return verifierPanel();
+}
+
+function verifierPanel(): HTMLElement {
+  const handlers = {
+    onDraft: (value: string) => {
+      draft = value;
+    },
+    onFile: (file: File) => {
+      void readFile(file);
+    },
+    onVerify: () => {
+      void runText(draft, "the local clock");
+    },
+    onSample: () => {
+      void checkSample();
+    },
+  };
+  if (!checkModule || phase.name === "empty") {
+    const panelNode = document.createElement("section");
+    panelNode.className = "gp-panel";
+    panelNode.id = "panel-verifier";
+    panelNode.setAttribute("role", "tabpanel");
+    panelNode.setAttribute("aria-labelledby", "tab-verifier");
+    panelNode.tabIndex = 0;
+    panelNode.append(verifierForm(document, draft, handlers));
+    if (phase.name === "loading" || phase.name === "error") {
+      panelNode.append(renderNotice(document, phase.name === "error" ? "error" : "loading", phase.message));
+    }
+    return panelNode;
   }
-  return renderTimeline(document, cards, rawForCard, recordLink, route.record);
+  return checkModule.renderVerifier(document, phase, draft, handlers);
 }
 
 function go(partial: Partial<AppRoute> & Pick<AppRoute, "view">, mode: "push" | "replace" = "push"): void {
@@ -245,12 +248,8 @@ function go(partial: Partial<AppRoute> & Pick<AppRoute, "view">, mode: "push" | 
   paint();
 }
 
-function rawForCard(card: GateCard): unknown {
-  const source = timelineSources.find((item) => card.id === item.id || card.id.startsWith(`${item.id}:`));
-  if (!source || !isRecord(source.raw) || !Array.isArray(source.raw["permits"])) return source?.raw ?? null;
-  const permitId = card.id.slice(source.id.length + 1);
-  const permit = source.raw["permits"].find((item) => isRecord(item) && item["id"] === permitId);
-  return permit ?? source.raw;
+function libraryRecordId(id: string): string {
+  return `record-${id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 }
 
 function recordLink(id: string): string {
@@ -261,6 +260,9 @@ function recordLink(id: string): string {
 
 function showPalette(): void {
   if (document.querySelector(".gp-palette")) return;
+  void loadCheck();
+  void loadLibrary();
+  const cards = library?.cards ?? [];
   const commands = paletteCommands(cards.map((card) => ({
     id: card.id,
     title: card.title,
@@ -287,10 +289,8 @@ async function runCommand(command: PaletteCommand): Promise<void> {
     }
     await runText(draft, "the local clock");
   } else if (command.id === "paste") await pasteAndVerify();
-  else if (command.id === "sample") {
-    draft = flight;
-    await runText(flight, "the sample log", { keys: { afr: flightKey } });
-  } else if (command.id === "theme") {
+  else if (command.id === "sample") await checkSample();
+  else if (command.id === "theme") {
     if (themeButton instanceof HTMLButtonElement) themeButton.click();
   } else if (command.id === "copy-link") {
     const link = new URL(location.href);
@@ -305,8 +305,15 @@ async function runCommand(command: PaletteCommand): Promise<void> {
   else if (command.id === "evidence") location.href = "./evidence.html";
   else if (command.id.startsWith("record:")) {
     const id = command.id.slice("record:".length);
+    await loadLibrary();
     go({ view: "timeline", tree: route.tree, record: id });
   }
+}
+
+async function checkSample(): Promise<void> {
+  const mod = await loadCheck();
+  draft = mod.flight;
+  await runText(mod.flight, "the sample log", { keys: { afr: mod.flightKey } });
 }
 
 async function pasteAndVerify(): Promise<void> {
@@ -355,6 +362,7 @@ async function runText(
     else history.replaceState(null, "", url);
   }
   paint();
+  const mod = await loadCheck();
   await new Promise((resolve) => {
     window.setTimeout(resolve, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160);
   });
@@ -363,7 +371,7 @@ async function runText(
     paint();
     return;
   }
-  const result = verify(text, options.keys ? { keys: options.keys } : {});
+  const result = mod.verify(text, options.keys ? { keys: options.keys } : {});
   if (result.error) {
     phase = { name: "error", message: result.error.message };
     paint();
@@ -374,13 +382,9 @@ async function runText(
     paint();
     return;
   }
-  phase = { name: "result", result, chain: chainState(result), when, submitted: text };
+  phase = { name: "result", result, chain: mod.chainState(result), when, submitted: text };
   focusId = "panel-verifier";
   paint();
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 if (!location.hash) history.replaceState(null, "", `${location.pathname}${location.search}#start`);

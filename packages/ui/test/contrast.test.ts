@@ -38,6 +38,7 @@ describe("tokens", () => {
     assert.match(css, /prefers-reduced-motion:\s*reduce/);
     assert.match(css, /--gp-motion-fast:\s*0ms/);
     assert.match(css, /font-variant-numeric:\s*tabular-nums/);
-    assert.match(css, /JetBrains Mono/);
+    assert.match(css, /ui-sans-serif/);
+    assert.match(css, /ui-monospace/);
   });
 });

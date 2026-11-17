@@ -40,8 +40,7 @@ Text on backgrounds, chips, and input borders is checked against WCAG 2.2 AA. Th
 
 ## Type
 
-Sans: Inter, then the system UI font.
-Mono: JetBrains Mono, then the system monospace font.
+Sans and mono are the system UI fonts. No font file is downloaded.
 
 The scale is 12, 13, 14, 15, 17, 20, 28, 36, and 44.
 
