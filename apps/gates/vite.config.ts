@@ -41,5 +41,12 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        approval: fileURLToPath(new URL("./approval.html", import.meta.url)),
+        evidence: fileURLToPath(new URL("./evidence.html", import.meta.url)),
+      },
+    },
   },
 });

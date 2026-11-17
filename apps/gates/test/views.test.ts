@@ -218,7 +218,7 @@ describe("keyboard navigation", () => {
 describe("empty and error states", () => {
   it("uses helpful copy and renders it", () => {
     assert.equal(verifierMessage("empty").title, "Nothing checked yet");
-    assert.match(verifierMessage("empty").body, /No verdict is shown/);
+    assert.match(verifierMessage("empty").body, /No result is shown/);
     assert.match(verifierMessage("loading").body, /same checks as the command/);
     assert.equal(verifierMessage("error", "The receipt is empty.").body, "The receipt is empty.");
     const doc = new Window().document;

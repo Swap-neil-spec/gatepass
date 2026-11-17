@@ -7,9 +7,10 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/views.test.js"
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js"
   },
   "dependencies": {
+    "@gatepass/ui": "file:../../packages/ui",
     "gatepass-verify": "file:../../gatepass-verify"
   },
   "devDependencies": {

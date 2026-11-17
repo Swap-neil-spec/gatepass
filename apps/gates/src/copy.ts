@@ -1,6 +1,6 @@
 export const EMPTY_TITLE = "Nothing checked yet";
 export const EMPTY_BODY =
-  "Drop a receipt file or paste its text, then choose Verify. No verdict is shown until you do.";
+  "Paste a record, or use Check the sample record. No result is shown until you do.";
 export const LOADING_TITLE = "Checking";
 export const LOADING_BODY = "Reading the receipt and running the same checks as the command.";
 export const ERROR_TITLE = "Could not verify";
@@ -24,7 +24,7 @@ export function renderNotice(
 ): HTMLElement {
   const message = verifierMessage(phase, detail);
   const root = doc.createElement("div");
-  root.className = `state state-${phase}`;
+  root.className = `state state-${phase} gp-state gp-state-${phase}`;
   root.setAttribute("role", phase === "error" ? "alert" : "status");
   root.setAttribute("aria-busy", phase === "loading" ? "true" : "false");
   const title = doc.createElement("h2");
