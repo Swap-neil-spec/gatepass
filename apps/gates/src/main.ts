@@ -1,77 +1,56 @@
-import { verify, type VerifyResult } from "gatepass-verify";
-import actionAllowed from "../../../gatepass-verify/fixtures/action/published/001-allowed.json";
-import actionBlocked from "../../../gatepass-verify/fixtures/action/published/002-blocked.json";
-import flight from "../../../gatepass-verify/fixtures/afr/published/flight.jsonl?raw";
-import flightKey from "../../../gatepass-verify/fixtures/afr/published/signing.pub?raw";
-import hapsExpired from "../../../gatepass-verify/fixtures/haps/expired.json";
-import hapsValid from "../../../gatepass-verify/fixtures/haps/valid.json";
-import denied from "../../../gatepass-verify/fixtures/keel/denied.json";
-import equal from "../../../gatepass-verify/fixtures/keel/equal.json";
-import expired from "../../../gatepass-verify/fixtures/keel/expired.json";
-import narrow from "../../../gatepass-verify/fixtures/keel/narrow.json";
-import pending from "../../../gatepass-verify/fixtures/keel/pending.json";
-import revoked from "../../../gatepass-verify/fixtures/keel/revoked-parent.json";
-import tampered from "../../../gatepass-verify/fixtures/keel/tampered-binding.json";
-import widened from "../../../gatepass-verify/fixtures/keel/widened.json";
+import { isPaletteShortcut, pushToast, shortcutHint, startSection, useCaseById, useCaseSection } from "@gatepass/ui";
 import { renderNotice } from "./copy.js";
-import { clear, clipMiddle, el, icon, statusIcon } from "./dom.js";
+import { clear } from "./dom.js";
 import { bindTabKeys } from "./keys.js";
-import { mandateFromBundle, type MandateNode, type ScopeItem } from "./model/mandate.js";
-import { chainState, formatLabel, verdictRows, type ChainState } from "./model/present.js";
-import { timelineFromReceipts, type ArgLine, type GateCard, type TimelineSource } from "./model/timeline.js";
+import { openPalette } from "./palette-dom.js";
+import { paletteCommands, type PaletteCommand } from "./palette.js";
+import { formatRoute, makeRoute, parseRoute, sameRoute, type AppRoute } from "./route.js";
+import { renderTabs } from "./tabs.js";
 import { bindThemeButton, paintThemeButton, THEME_KEY } from "./theme.js";
+import { verifierForm } from "./verifier-form.js";
+import type { Library } from "./library.js";
+import type { VerifierPhase } from "./view.js";
 
-const KEEL_NOW = "2026-06-01T00:00:00Z";
-const HAPS_FRESH = "2026-01-09T00:01:00Z";
-const HAPS_LATE = "2026-01-09T00:03:00Z";
-
-const timelineSources: TimelineSource[] = [
-  { id: "haps-fresh", raw: hapsValid, now: HAPS_FRESH },
-  { id: "haps-late", raw: hapsExpired, now: HAPS_LATE },
-  { id: "pending", raw: pending, now: KEEL_NOW },
-  { id: "denied", raw: denied, now: KEEL_NOW },
-  { id: "narrow", raw: narrow, now: KEEL_NOW },
-  { id: "blocked", raw: actionBlocked, now: KEEL_NOW },
-  { id: "allowed", raw: actionAllowed, now: KEEL_NOW },
-  { id: "revoked", raw: revoked, now: KEEL_NOW },
-  { id: "widened", raw: widened, now: KEEL_NOW },
-  { id: "tampered", raw: tampered, now: KEEL_NOW },
-  { id: "expired", raw: expired, now: KEEL_NOW },
-];
-
-const trees = [
-  { id: "narrow", label: "Narrow child", raw: narrow },
-  { id: "equal", label: "Equal child", raw: equal },
-  { id: "widened", label: "Widened child", raw: widened },
-  { id: "revoked", label: "Revoked parent", raw: revoked },
-];
-
-type Phase =
-  | { name: "empty" }
-  | { name: "loading" }
-  | { name: "error"; message: string }
-  | { name: "result"; result: VerifyResult; chain: ChainState; when: string };
-
-const main = document.querySelector("main");
-if (!main) throw new Error("missing main");
-const root = main;
-
-const cards = timelineFromReceipts(timelineSources);
-let treeId = "widened";
-let phase: Phase = { name: "empty" };
-let view = "timeline";
-let draft = "";
+type CheckModule = typeof import("./check.js");
 
 const tabs = [
+  { id: "start", label: "Start" },
   { id: "timeline", label: "Timeline" },
-  { id: "mandate", label: "Mandate tree" },
-  { id: "verifier", label: "Verifier" },
+  { id: "mandate", label: "Permissions" },
+  { id: "verifier", label: "Check" },
 ];
 
-const themeSlot = document.querySelector("#theme-slot");
-if (themeSlot) {
-  const themeButton = el("button", { type: "button", class: "btn", id: "theme-toggle" }, "Theme");
-  themeSlot.append(themeButton);
+const app = document.querySelector("#app");
+if (!app || !(app instanceof HTMLElement)) throw new Error("missing app");
+const root = app;
+
+let route = parseRoute(location.hash);
+let phase: VerifierPhase = { name: "empty" };
+let draft = "";
+let focusId: string | null = null;
+let library: Library | null = null;
+let checkModule: CheckModule | null = null;
+let libraryTask: Promise<Library> | null = null;
+let checkTask: Promise<CheckModule> | null = null;
+
+function loadCheck(): Promise<CheckModule> {
+  checkTask ??= import("./check.js");
+  return checkTask.then((mod) => {
+    checkModule = mod;
+    return mod;
+  });
+}
+
+function loadLibrary(): Promise<Library> {
+  libraryTask ??= import("./library.js").then((mod) => mod.loadLibrary());
+  return libraryTask.then((value) => {
+    library = value;
+    return value;
+  });
+}
+
+const themeButton = document.querySelector("#theme-toggle");
+if (themeButton instanceof HTMLButtonElement) {
   const themeOptions = {
     button: themeButton,
     doc: document,
@@ -91,334 +70,273 @@ if (themeSlot) {
   });
 }
 
+const commandKbd = document.querySelector("#command-kbd");
+if (commandKbd) commandKbd.textContent = shortcutHint(navigator.platform);
+
+document.querySelector("#command-button")?.addEventListener("click", () => {
+  showPalette();
+});
+document.querySelector("#check-sample")?.addEventListener("click", () => {
+  void checkSample();
+});
+
+window.addEventListener("keydown", (event) => {
+  if (!isPaletteShortcut(event)) return;
+  event.preventDefault();
+  showPalette();
+});
+
+window.addEventListener("popstate", () => {
+  route = parseRoute(location.hash);
+  paint();
+});
+
+window.addEventListener("hashchange", () => {
+  const next = parseRoute(location.hash);
+  if (sameRoute(next, route)) return;
+  route = next;
+  paint();
+});
+
+  document.addEventListener("paste", (event) => {
+  const target = event.target;
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+  const text = event.clipboardData?.getData("text/plain") ?? "";
+  if (!text.trim()) return;
+  event.preventDefault();
+  draft = text;
+  void runText(text, "the local clock");
+});
+
+let dragDepth = 0;
+document.addEventListener("dragenter", (event) => {
+  if (!hasFiles(event)) return;
+  dragDepth += 1;
+  document.body.classList.add("is-dropping");
+});
+document.addEventListener("dragover", (event) => {
+  if (!hasFiles(event)) return;
+  event.preventDefault();
+});
+document.addEventListener("dragleave", () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) document.body.classList.remove("is-dropping");
+});
+document.addEventListener("drop", (event) => {
+  dragDepth = 0;
+  document.body.classList.remove("is-dropping");
+  const chosen = event.dataTransfer?.files?.[0];
+  if (!chosen) return;
+  event.preventDefault();
+  void readFile(chosen);
+});
+
+function hasFiles(event: DragEvent): boolean {
+  return [...(event.dataTransfer?.types ?? [])].includes("Files");
+}
+
 function paint(): void {
   clear(root);
-  root.append(
-    el("div", { class: "page" },
-      el("p", { class: "banner" }, icon("file"), "Sample data. These receipts are fixtures, not live approvals."),
-      el("h1", {}, "Gates"),
-      el("p", { class: "lede" }, "Consent gates and decision gates, checked with the same verdicts as the command."),
-      tabList(),
-      panel(),
-    ),
-  );
-}
-
-function tabList(): HTMLElement {
-  const list = el("div", { class: "tabs", role: "tablist", "aria-label": "Gate views" });
-  const buttons: HTMLButtonElement[] = [];
-  for (const tab of tabs) {
-    const selected = view === tab.id;
-    const button = el("button", {
-      type: "button",
-      class: "tab",
-      role: "tab",
-      id: `tab-${tab.id}`,
-      "aria-controls": `panel-${tab.id}`,
-      "aria-selected": selected ? "true" : "false",
-      tabindex: selected ? "0" : "-1",
-    }, tab.label);
-    button.addEventListener("click", () => selectTab(tab.id));
-    buttons.push(button);
-    list.append(button);
-  }
-  bindTabKeys(buttons, (index) => {
-    const tab = tabs[index];
-    if (tab) selectTab(tab.id);
+  const tabCurrent = route.view === "usecase" ? "start" : route.view;
+  const tabList = renderTabs(document, tabs, tabCurrent, (id) => {
+    if (id === "start" || id === "timeline" || id === "mandate" || id === "verifier") {
+      focusId = `tab-${id}`;
+      go({ view: id });
+    }
   });
-  return list;
-}
-
-function selectTab(id: string): void {
-  view = id;
-  paint();
-  document.getElementById(`tab-${id}`)?.focus();
+  bindTabKeys([...tabList.querySelectorAll<HTMLButtonElement>('[role="tab"]')], (index) => {
+    const tab = tabs[index];
+    if (!tab) return;
+    if (tab.id === "start" || tab.id === "timeline" || tab.id === "mandate" || tab.id === "verifier") {
+      focusId = `tab-${tab.id}`;
+      go({ view: tab.id });
+    }
+  });
+  const body = panel();
+  if (!body.id) body.id = `panel-${tabCurrent}`;
+  root.append(tabList, body);
+  const titles: Record<AppRoute["view"], string> = {
+    start: "Start",
+    timeline: "Timeline",
+    mandate: "Permissions",
+    verifier: "Check a record",
+    usecase: useCaseById(route.usecase).title,
+  };
+  document.title = `${titles[route.view]} · Gates`;
+  document.documentElement.setAttribute("data-route", route.view === "start" ? "start" : "inner");
+  const startCta = document.querySelector("#start-cta");
+  if (startCta instanceof HTMLElement) startCta.hidden = route.view !== "start";
+  if (route.view === "timeline" && route.record && library) {
+    const card = document.getElementById(libraryRecordId(route.record));
+    const details = card?.querySelector("details");
+    if (details) details.open = true;
+    card?.scrollIntoView({ block: "start" });
+  }
+  if (focusId) {
+    document.getElementById(focusId)?.focus();
+    focusId = null;
+  }
 }
 
 function panel(): HTMLElement {
-  if (view === "mandate") return mandatePanel();
-  if (view === "verifier") return verifierPanel();
-  return timelinePanel();
-}
-
-function timelinePanel(): HTMLElement {
-  const panelNode = el("section", {
-    class: "panel",
-    id: "panel-timeline",
-    role: "tabpanel",
-    "aria-labelledby": "tab-timeline",
-    tabindex: "0",
-  });
-  if (cards.length === 0) {
-    panelNode.append(stateBlock("empty"));
-    return panelNode;
-  }
-  const list = el("ol", { class: "rail" });
-  for (const card of cards) list.append(railItem(card));
-  panelNode.append(list);
-  return panelNode;
-}
-
-function railItem(card: GateCard): HTMLElement {
-  const mark = el("div", { class: "rail-mark" },
-    el("span", { class: "rail-line" }),
-    el("span", { class: `rail-dot tone-${card.status}` }),
-  );
-  if (card.cascade) mark.append(el("span", { class: "rail-caption" }, "Revocation"));
-  const item = el("li", { class: card.cascade ? "rail-item is-cascade" : "rail-item" }, mark, gateCard(card));
-  return item;
-}
-
-function gateCard(card: GateCard): HTMLElement {
-  return el(
-    "article",
-    { class: "card" },
-    el("div", { class: "card-top" },
-      el("div", {}, el("p", { class: "kind" }, card.kindLabel), el("h2", {}, card.title)),
-      status(card.status, card.statusLabel),
-    ),
-    el("dl", { class: "who" }, el("dt", {}, card.whoLabel), el("dd", {}, identity(card.who, "Copy approver"))),
-    el("dl", { class: "when" }, el("dt", {}, "Checked at"), el("dd", { class: "mono" }, card.checkedAt)),
-    argTable(card.args),
-    el("p", { class: "note" }, `Verifier: ${card.verdictLabel}. ${card.note}`),
-  );
-}
-
-function argTable(args: ArgLine[]): HTMLElement {
-  const table = el("div", { class: "arg-table" });
-  for (const line of args) {
-    const row = el("div", { class: line.changed ? "arg-row is-changed" : "arg-row" },
-      el("span", { class: "arg-key" }, line.name),
-      el("span", { class: "arg-val" }, line.value),
-    );
-    if (line.changed) row.append(el("span", { class: "flag" }, icon("widen"), "Changed"));
-    else row.append(el("span", {}));
-    table.append(row);
-  }
-  return table;
-}
-
-function mandatePanel(): HTMLElement {
-  const panelNode = el("section", {
-    class: "panel",
-    id: "panel-mandate",
-    role: "tabpanel",
-    "aria-labelledby": "tab-mandate",
-    tabindex: "0",
-  });
-  const row = el("div", { class: "filters", role: "group", "aria-label": "Sample mandates" });
-  for (const tree of trees) {
-    const button = el("button", {
-      type: "button",
-      class: "btn",
-      "aria-pressed": tree.id === treeId ? "true" : "false",
-    }, tree.label);
-    button.addEventListener("click", () => {
-      treeId = tree.id;
-      paint();
+  if (route.view === "start") return startSection(document);
+  if (route.view === "usecase") {
+    return useCaseSection(document, useCaseById(route.usecase), () => {
+      void checkSample();
     });
-    row.append(button);
   }
-  const chosen = trees.find((tree) => tree.id === treeId);
-  panelNode.append(row);
-  if (!chosen) {
-    panelNode.append(stateBlock("empty"));
-    return panelNode;
-  }
-  const roots = mandateFromBundle(chosen.raw, KEEL_NOW);
-  const forest = el("div", { class: "tree" });
-  if (roots.length === 0) forest.append(stateBlock("empty"));
-  for (const node of roots) forest.append(mandateNode(node));
-  panelNode.append(forest);
-  return panelNode;
-}
-
-function mandateNode(node: MandateNode): HTMLElement {
-  const classes = ["node"];
-  if (node.relation === "widened") classes.push("node-widened");
-  if (node.revoked) classes.push("node-revoked");
-  const tone = node.relation === "widened" ? "widened" : node.revoked ? "revoked" : node.expired ? "expired" : "approved";
-  const box = el("article", { class: classes.join(" ") },
-    el("div", { class: "node-top" },
-      el("div", { class: "record-id" },
-        el("p", { class: "kind" }, node.relation === "root" ? "Parent" : "Child"),
-        el("h2", {}, node.title),
-        identity(node.id, "Copy permit id"),
-      ),
-      status(tone, node.statusLabel),
-    ),
-    scopeGroups(node.items),
-    el("p", { class: "note" }, node.relationLabel),
-  );
-  if (node.children.length > 0) {
-    const cascading = node.children.some((child) => child.cascade || child.revoked);
-    const kids = el("div", { class: cascading ? "children is-cascade" : "children" });
-    if (cascading) kids.append(el("p", { class: "cascade-label" }, icon("ban"), "Revocation"));
-    for (const child of node.children) kids.append(mandateNode(child));
-    box.append(kids);
-  }
-  return box;
-}
-
-function scopeGroups(items: ScopeItem[]): HTMLElement {
-  const wrap = el("div", { class: "groups" });
-  const groups = new Map<string, ScopeItem[]>();
-  for (const item of items) {
-    const list = groups.get(item.group) ?? [];
-    list.push(item);
-    groups.set(item.group, list);
-  }
-  for (const [group, list] of groups) {
-    const chips = el("div", { class: "chips" });
-    for (const item of list) {
-      const chip = el("span", { class: item.added ? "chip chip-added" : "chip" }, item.value);
-      if (item.added) chip.prepend(icon("plus"));
-      if (item.added) chip.append(el("span", {}, "Added"));
-      chips.append(chip);
+  if (route.view === "mandate" || route.view === "timeline") {
+    if (!library) {
+      void loadLibrary().then(() => {
+        if (route.view === "mandate" || route.view === "timeline") paint();
+      });
+      return renderNotice(document, "loading");
     }
-    wrap.append(el("div", { class: "group" }, el("p", { class: "group-label" }, group.replaceAll("_", " ")), chips));
+    if (route.view === "mandate") {
+      const chosen = library.trees.find((tree) => tree.id === route.tree);
+      const nodes = chosen ? library.mandateFromBundle(chosen.raw, "2026-06-01T00:00:00Z") : [];
+      return library.renderMandate(document, library.trees, route.tree, nodes, (id) => {
+        go({ view: "mandate", tree: id, record: null });
+      });
+    }
+    return library.renderTimeline(document, library.cards, library.rawFor, recordLink, route.record);
   }
-  return wrap;
+  return verifierPanel();
 }
 
 function verifierPanel(): HTMLElement {
-  const panelNode = el("section", {
-    class: "panel",
-    id: "panel-verifier",
-    role: "tabpanel",
-    "aria-labelledby": "tab-verifier",
-    tabindex: "0",
+  const handlers = {
+    onDraft: (value: string) => {
+      draft = value;
+    },
+    onFile: (file: File) => {
+      void readFile(file);
+    },
+    onVerify: () => {
+      void runText(draft, "the local clock");
+    },
+    onSample: () => {
+      void checkSample();
+    },
+  };
+  if (!checkModule || phase.name === "empty") {
+    const panelNode = document.createElement("section");
+    panelNode.className = "gp-panel";
+    panelNode.id = "panel-verifier";
+    panelNode.setAttribute("role", "tabpanel");
+    panelNode.setAttribute("aria-labelledby", "tab-verifier");
+    panelNode.tabIndex = 0;
+    panelNode.append(verifierForm(document, draft, handlers));
+    if (phase.name === "loading" || phase.name === "error") {
+      panelNode.append(renderNotice(document, phase.name === "error" ? "error" : "loading", phase.message));
+    }
+    return panelNode;
+  }
+  return checkModule.renderVerifier(document, phase, draft, handlers);
+}
+
+function go(partial: Partial<AppRoute> & Pick<AppRoute, "view">, mode: "push" | "replace" = "push"): void {
+  const next = makeRoute({ tree: route.tree, usecase: route.usecase, ...partial });
+  const changed = !sameRoute(next, route);
+  route = next;
+  const hash = formatRoute(route);
+  if (location.hash !== hash) {
+    const url = `${location.pathname}${location.search}${hash}`;
+    if (mode === "push" && changed) history.pushState(null, "", url);
+    else history.replaceState(null, "", url);
+  }
+  paint();
+}
+
+function libraryRecordId(id: string): string {
+  return `record-${id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+}
+
+function recordLink(id: string): string {
+  const url = new URL(location.href);
+  url.hash = formatRoute(makeRoute({ view: "timeline", tree: route.tree, usecase: route.usecase, record: id }));
+  return url.toString();
+}
+
+function showPalette(): void {
+  if (document.querySelector(".gp-palette")) return;
+  void loadCheck();
+  void loadLibrary();
+  const cards = library?.cards ?? [];
+  const commands = paletteCommands(cards.map((card) => ({
+    id: card.id,
+    title: card.title,
+    statusLabel: card.status === "approved" ? "Valid" : card.statusLabel,
+  })));
+  openPalette(document, commands, (command) => {
+    void runCommand(command);
   });
-  const input = el("textarea", { id: "receipt" }) as HTMLTextAreaElement;
-  input.value = draft;
-  input.addEventListener("input", () => {
-    draft = input.value;
-  });
-  const file = document.createElement("input");
-  file.type = "file";
-  file.id = "receipt-file";
-  file.className = "visually-hidden";
-  file.tabIndex = -1;
-  file.accept = "application/json,.json,.jsonl,text/plain";
-  file.addEventListener("change", () => {
-    const chosen = file.files?.[0];
-    if (!chosen) return;
-    void readFile(chosen);
-  });
-  const choose = el("button", { type: "button", class: "btn" }, icon("file"), "Choose file");
-  choose.addEventListener("click", () => file.click());
-  const verifyButton = el("button", { type: "button", class: "btn btn-primary" }, "Verify");
-  verifyButton.addEventListener("click", () => {
-    void runText(draft, "the local clock");
-  });
-  const sample = el("button", { type: "button", class: "btn" }, "Check sample flight log");
-  sample.addEventListener("click", () => {
-    draft = flight;
-    void runText(flight, "the sample log", { keys: { afr: flightKey } });
-  });
-  const drop = el("div", { class: "drop" });
-  drop.addEventListener("dragover", (event) => {
-    event.preventDefault();
-    drop.classList.add("is-hot");
-  });
-  drop.addEventListener("dragleave", () => drop.classList.remove("is-hot"));
-  drop.addEventListener("drop", (event) => {
-    event.preventDefault();
-    drop.classList.remove("is-hot");
-    const chosen = event.dataTransfer?.files?.[0];
-    if (!chosen) {
-      phase = { name: "error", message: "The drop did not include a file." };
-      paint();
+}
+
+async function runCommand(command: PaletteCommand): Promise<void> {
+  if (command.id === "start") go({ view: "start" });
+  else if (command.id === "timeline") go({ view: "timeline", tree: route.tree, record: null });
+  else if (command.id.startsWith("use:")) go({ view: "usecase", usecase: command.id.slice("use:".length) });
+  else if (command.id === "mandate") go({ view: "mandate", tree: route.tree || "widened", record: null });
+  else if (command.id === "mandate:widened") go({ view: "mandate", tree: "widened", record: null });
+  else if (command.id === "mandate:revoked") go({ view: "mandate", tree: "revoked", record: null });
+  else if (command.id === "verifier") go({ view: "verifier", tree: route.tree, record: null });
+  else if (command.id === "verify") {
+    if (draft.trim().length === 0) {
+      focusId = "receipt";
+      go({ view: "verifier", tree: route.tree, record: null });
       return;
     }
-    void readFile(chosen);
-  });
-  drop.append(
-    el("p", { class: "kind" }, "Receipt"),
-    el("p", {}, "Drop a file here, or choose one. Checking stays in this browser."),
-    choose,
-    file,
-    el("label", { class: "field", for: "receipt" }, el("span", {}, "Paste receipt"), input),
-    el("div", { class: "row" }, verifyButton, sample),
-  );
-  panelNode.append(drop, phaseBlock());
-  return panelNode;
-}
-
-function phaseBlock(): HTMLElement {
-  if (phase.name === "empty" || phase.name === "loading") return stateBlock(phase.name);
-  if (phase.name === "error") return stateBlock("error", phase.message);
-  return resultBlock(phase.result, phase.chain, phase.when);
-}
-
-function resultBlock(result: VerifyResult, chain: ChainState, when: string): HTMLElement {
-  const rows = verdictRows(result);
-  const passed = rows.filter((row) => row.passed).length;
-  const list = el("div", { class: "results" });
-  list.append(
-    el("div", { class: "card" },
-      el("div", { class: "result-top" },
-        el("div", {}, el("p", { class: "kind" }, "Summary"), el("h2", {}, "Results")),
-        status(chain.state, chain.label),
-      ),
-      el("p", { class: "summary-counts" }, `${passed} passed, ${rows.length - passed} failed, ${rows.length} records. Checked at ${when}.`),
-    ),
-  );
-  for (const row of rows) {
-    const mark = row.passed ? "Pass" : "Fail";
-    list.append(
-      el("article", { class: "card" },
-        el("div", { class: "result-top" },
-          el("div", { class: "record-id" },
-            el("p", { class: "kind" }, formatLabel(row.format)),
-            el("h3", {}, clipMiddle(row.id)),
-            identity(row.id, "Copy record id"),
-          ),
-          status(row.passed ? "approved" : "tampered", row.label),
-        ),
-        el("p", { class: row.passed ? "passfail pass" : "passfail fail" }, statusIcon(row.passed ? "approved" : "denied"), mark),
-        el("p", { class: "note" }, row.summary),
-      ),
-    );
+    await runText(draft, "the local clock");
+  } else if (command.id === "paste") await pasteAndVerify();
+  else if (command.id === "sample") await checkSample();
+  else if (command.id === "theme") {
+    if (themeButton instanceof HTMLButtonElement) themeButton.click();
+  } else if (command.id === "copy-link") {
+    const link = new URL(location.href);
+    link.hash = formatRoute(route);
+    try {
+      await navigator.clipboard.writeText(link.toString());
+      pushToast(document, "Copied");
+    } catch {
+      pushToast(document, "Copy failed");
+    }
+  } else if (command.id === "approval") location.href = "./approval.html";
+  else if (command.id === "evidence") location.href = "./evidence.html";
+  else if (command.id.startsWith("record:")) {
+    const id = command.id.slice("record:".length);
+    await loadLibrary();
+    go({ view: "timeline", tree: route.tree, record: id });
   }
-  return list;
 }
 
-function stateBlock(phaseName: "empty" | "loading" | "error", detail?: string): HTMLElement {
-  const notice = renderNotice(document, phaseName, detail);
-  const title = notice.querySelector("h2");
-  if (title) title.prepend(statusIcon(phaseName));
-  return notice;
+async function checkSample(): Promise<void> {
+  const mod = await loadCheck();
+  draft = mod.flight;
+  await runText(mod.flight, "the sample log", { keys: { afr: mod.flightKey } });
 }
 
-function status(tone: string, label: string): HTMLElement {
-  return el("span", { class: `status status-${tone}` }, statusIcon(tone), el("span", {}, label));
-}
-
-function identity(value: string, label: string): HTMLElement {
-  const text = el("span", { class: "clip mono", title: value }, clipMiddle(value));
-  const button = el("button", { type: "button", class: "copy", "aria-label": label }, "Copy");
-  button.addEventListener("click", () => {
-    void copyValue(value, button);
-  });
-  return el("div", { class: "identity" }, text, button);
-}
-
-async function copyValue(value: string, button: HTMLButtonElement): Promise<void> {
+async function pasteAndVerify(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(value);
-    button.textContent = "Copied";
+    const text = await navigator.clipboard.readText();
+    if (!text.trim()) {
+      pushToast(document, "Clipboard is empty");
+      focusId = "receipt";
+      go({ view: "verifier", tree: route.tree, record: null });
+      return;
+    }
+    draft = text;
+    await runText(text, "the local clock");
   } catch {
-    button.textContent = "Copy failed";
+    pushToast(document, "Clipboard is not available. Paste into the receipt field.");
+    focusId = "receipt";
+    go({ view: "verifier", tree: route.tree, record: null });
   }
-  window.setTimeout(() => {
-    button.textContent = "Copy";
-  }, 1400);
 }
 
 async function readFile(file: File): Promise<void> {
   phase = { name: "loading" };
-  paint();
+  go({ view: "verifier", tree: route.tree, record: null });
   try {
     const text = await file.text();
     draft = text;
@@ -434,17 +352,26 @@ async function runText(
   when: string,
   options: { keys?: Record<string, string> } = {},
 ): Promise<void> {
-  phase = { name: "loading" };
+  const entering = route.view !== "verifier";
+  route = makeRoute({ view: "verifier", tree: route.tree, usecase: route.usecase });
+  phase = { name: "loading", submitted: text };
+  const hash = formatRoute(route);
+  if (location.hash !== hash) {
+    const url = `${location.pathname}${location.search}${hash}`;
+    if (entering) history.pushState(null, "", url);
+    else history.replaceState(null, "", url);
+  }
   paint();
+  const mod = await loadCheck();
   await new Promise((resolve) => {
     window.setTimeout(resolve, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160);
   });
   if (text.trim().length === 0) {
-    phase = { name: "error", message: "The receipt is empty. Paste the file text or choose a file." };
+    phase = { name: "error", message: "The record is empty. Paste one, choose a file, or use Check the sample record." };
     paint();
     return;
   }
-  const result = verify(text, options.keys ? { keys: options.keys } : {});
+  const result = mod.verify(text, options.keys ? { keys: options.keys } : {});
   if (result.error) {
     phase = { name: "error", message: result.error.message };
     paint();
@@ -455,8 +382,11 @@ async function runText(
     paint();
     return;
   }
-  phase = { name: "result", result, chain: chainState(result), when };
+  phase = { name: "result", result, chain: mod.chainState(result), when, submitted: text };
+  focusId = "panel-verifier";
   paint();
 }
 
+if (!location.hash) history.replaceState(null, "", `${location.pathname}${location.search}#start`);
+route = parseRoute(location.hash);
 paint();

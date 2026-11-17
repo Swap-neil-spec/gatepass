@@ -14,7 +14,7 @@ export function bindTabKeys(buttons: HTMLButtonElement[], onSelect: (index: numb
       if (next === null) return;
       event.preventDefault();
       onSelect(next);
-      buttons[next]?.focus();
+      if (buttons[next]?.isConnected) buttons[next]?.focus();
     });
   });
 }
