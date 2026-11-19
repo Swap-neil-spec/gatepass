@@ -8,7 +8,7 @@ Local proof for 2 November: [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md). The ch
 
 Permit what an agent may do. Approve the exact action. Issue a signed receipt a counterparty can check without trusting the vendor. Revoke the authority in one act.
 
-HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. The HAPS copy is an experimental v0.4 fixture, not conformance. The Keel and Aqta packages are experimental maps, not an RFC and not a certification. See [docs/HAPS.md](docs/HAPS.md), [docs/BOUNDARY_MAPS.md](docs/BOUNDARY_MAPS.md), and [docs/DEMO_60S.md](docs/DEMO_60S.md). Sources: [HAPS](https://github.com/iProov/HAPS), [withHuman](https://withhuman.ai/blog/introducing-withhuman), [draft-munoz-scitt-permit-profile-01](https://datatracker.ietf.org/doc/html/draft-munoz-scitt-permit-profile-01), [ACTION-v1](https://github.com/Aqta-ai/attestation-spec/blob/main/spec/ACTION-v1.md).
+HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. The HAPS copy is an experimental v0.4 fixture, not conformance. The Keel and Aqta packages are experimental maps, not an RFC and not a certification. Asqav and AER-1 already publish cross-format receipt checks. GatePass is not the first or the only verifier of that kind, and it did not invent attenuation, cascade revocation, or offline receipts. See [docs/HAPS.md](docs/HAPS.md), [docs/BOUNDARY_MAPS.md](docs/BOUNDARY_MAPS.md), [docs/IMPLEMENTATION_REPORT.md](docs/IMPLEMENTATION_REPORT.md), and [docs/DEMO_60S.md](docs/DEMO_60S.md). Sources: [HAPS](https://github.com/iProov/HAPS), [withHuman](https://withhuman.ai/blog/introducing-withhuman), [draft-munoz-scitt-permit-profile-01](https://datatracker.ietf.org/doc/html/draft-munoz-scitt-permit-profile-01), [ACTION-v1](https://github.com/Aqta-ai/attestation-spec/blob/main/spec/ACTION-v1.md).
 
 I am Swapnil (Neil) Gaikwad. Two wedges hit the same wall. Tier is the lead: ACAT status and account-opening exceptions for small broker-dealers and RIAs. Keystone is the same flow on contractor cash, and it is not in this repo. GatePass is the layer under both.
 
@@ -97,6 +97,7 @@ The name GatePass is also used by visitor products. I have not claimed a tradema
 - [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md)
 - [docs/HAPS.md](docs/HAPS.md)
 - [docs/BOUNDARY_MAPS.md](docs/BOUNDARY_MAPS.md)
+- [docs/IMPLEMENTATION_REPORT.md](docs/IMPLEMENTATION_REPORT.md)
 - [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md)
 - [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md)
 - [docs/DEMO_60S.md](docs/DEMO_60S.md)

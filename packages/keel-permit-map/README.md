@@ -72,13 +72,15 @@ An optional closure copies `binding_request_hash` into `dispatch_request_digest_
 
 ## Attenuation across drafts
 
-Attenuation and cascade revocation are already specified in public IETF individual drafts. This package does not originate them. The checker is an experimental independent comparator for [draft-hulea-wimse-agent-mandate-01](https://datatracker.ietf.org/doc/html/draft-hulea-wimse-agent-mandate-01) and [draft-nelson-agent-delegation-receipts-11](https://datatracker.ietf.org/doc/html/draft-nelson-agent-delegation-receipts-11) semantics. It is not an RFC. It does not check JWS, COSE, Token Status Lists, or a revocation registry. `signatures_checked` is false.
+Attenuation and cascade revocation are already specified in public IETF individual drafts. This package does not originate them, and it did not invent offline receipts. Asqav and AER-1 already publish cross-format receipt checks. This checker is not the only one. It is an experimental independent comparator for [draft-hulea-wimse-agent-mandate-01](https://datatracker.ietf.org/doc/html/draft-hulea-wimse-agent-mandate-01), [draft-nelson-agent-delegation-receipts-11](https://datatracker.ietf.org/doc/html/draft-nelson-agent-delegation-receipts-11), and [draft-hamr-oauth-agent-delegation-04](https://datatracker.ietf.org/doc/html/draft-hamr-oauth-agent-delegation-04) semantics. It is not an RFC. It does not check JWS, COSE, Token Status Lists, or a revocation registry. `signatures_checked` is false.
 
 [draft-hulea-wimse-agent-mandate-01](https://datatracker.ietf.org/doc/html/draft-hulea-wimse-agent-mandate-01) (C. Hulea, published 1 November 2026) Section 4.7 and Table 2 define attenuation for `eq`, `in`, `max`, `min`, `window`, `sum_max`, and `cosign_above`. An equal value is at least as strict. Section 4.8 requires `max_depth` on a sub-delegated mandate to be at most the parent's `max_depth` minus 1. The default `max_depth` is 0, which permits no further sub-delegation. Section 9.3 step 7 records `revoked` when a mandate's status value is INVALID. Ancestors are required evidence, so a revoked ancestor makes the validation outcome invalid. That draft does not use the code `ANCESTOR_REVOKED`.
 
 [draft-nelson-agent-delegation-receipts-11](https://datatracker.ietf.org/doc/html/draft-nelson-agent-delegation-receipts-11) (R. Nelson, published 9 October 2026) Section 8.5 requires a strict proper subset on literal `operation::resource` keys: every child key must appear in the parent, the child must have strictly fewer `allowedActions` entries, and every parent `deniedActions` entry must be carried. Equal scope is rejected. Section 8.6 counts depth by walking parent links. The default maximum is 3, and the example chain holds only depths 0, 1, and 2. Section 9.3 walks every ancestor and denies with `ANCESTOR_REVOKED` when any ancestor is revoked.
 
-The permit JSON keeps `gatepass.playbook-exact-arg.v1` as its lineage comparator. The draft profiles are separate evaluators over that same JSON. Their names are local: `gatepass.local.hulea-wimse-agent-mandate-01` and `gatepass.local.nelson-agent-delegation-receipts-11`.
+[draft-hamr-oauth-agent-delegation-04](https://datatracker.ietf.org/doc/html/draft-hamr-oauth-agent-delegation-04) (A. Hassan, published 15 November 2026) Section 6 compares scope by exact set containment. An equal set is contained. Section 7 requires that containment, floor non-relaxation, and expiry non-extension on every adjacent pair, and a configured maximum chain length counted here as links. Section 8 ranks `actionClass` as r < w < x and compares `rBudget`, `wBudget`, and `xBudget` as maxima. Section 10.2 keeps the spent count in the verifier, not in the link. Section 17 defines no revocation. The local name is `gatepass.local.hamr-oauth-agent-delegation-04`.
+
+The permit JSON keeps `gatepass.playbook-exact-arg.v1` as its lineage comparator. The draft profiles are separate evaluators over that same JSON. Their names are local: `gatepass.local.hulea-wimse-agent-mandate-01`, `gatepass.local.nelson-agent-delegation-receipts-11`, and `gatepass.local.hamr-oauth-agent-delegation-04`.
 
 Any mapping from GatePass playbook fields onto draft fields lives in `decision_details.gatepass_local_draft_view` or in the projection below. Those keys are not draft wire fields.
 
@@ -92,7 +94,12 @@ Any mapping from GatePass playbook fields onto draft fields lives in `decision_d
 | omitted `max_depth` | 0, the hulea-01 default. `gatepass_local_draft_view.max_depth` overrides it. `use: once` does not get a different default. |
 | `constraints` | Table 2 predicates. `window` has no `ptr`. Amounts are decimal strings. `sum_max` also has `budget` and `period`. A parent predicate outside that list fails hulea attenuation, because the draft says no child constraint is at least as strict as an unsupported predicate. |
 | `denied_actions` | Nelson carry list, compared as `operation::resource` keys. Hulea has no `deniedActions` member. This checker does not translate a denial into a hulea constraint. |
-| `time_window` | Nelson `timeWindow` (`start` and `end`, UTC timestamps with milliseconds). It is not converted into a hulea `window` constraint. Hulea `window` stays integer `nbf` and `exp`. If only one side has `time_window`, nelson reports `window_unpaired`. If neither side has it, the checker does not invent one from `created_at`. |
+| `time_window` | Nelson `timeWindow` (`start` and `end`, UTC timestamps with milliseconds). It is not converted into a hulea `window` constraint or a hamr expiry. Hulea `window` stays integer `nbf` and `exp`. If only one side has `time_window`, nelson reports `window_unpaired`. If neither side has it, the checker does not invent one from `created_at`. |
+| omitted `scope` | Hamr capability strings. Each `tools` entry is one opaque string. Prefixes are not containment (Section 6). An explicit `scope` array replaces that projection. |
+| `expires_at` | Hamr expiry, Unix seconds. Absent on every link means this permit is not claiming a hamr expiry, and rule 3 is not applied. If any link has it, a link without it is `expiry_missing` (Section 11 item 3). A later child is `expiry_extended` (Section 7 rule 3). It is not a hulea `window` and not a nelson `timeWindow`. |
+| `floors` | Hamr Section 8 axes only. An unknown name is `unknown_axis`. A parent axis the child leaves out is `floor_omitted`. `P<n>Y` is `n` times 365 days (Section 8.1). `1Y` and `365D` are equal. |
+| `max_chain_links` | Verifier configuration on the leaf view, not a floor. Section 7 requires a configured maximum and publishes none, so an omitted cap is not applied and is not a claim that the MUST is met. A chain with more links than the cap returns only `chain_depth_exceeded` (Section 13 step 2, before content). |
+| `revoke_status` for hamr | Not a hamr failure. Section 17 says this profile defines no revocation. |
 | `revoke_status: revoked` or reason `gatepass-revoked` | The only revocation input. Hulea reports `revoked` for any revoked mandate in the walked chain. Nelson reports `receipt_revoked` for the leaf and `ANCESTOR_REVOKED` for any revoked ancestor. There is no Status List Token and no registry. An active flag is not `status_unavailable`. |
 
 Each permit's `authority_hash` is checked against its representation. That is a local integrity check, not a signature check. No hulea Validation Profile is supplied, so this checker does not apply `max_chain_length`, `max_period`, or `status_required`.
@@ -101,19 +108,23 @@ Two draft sentences needed a local reading. Nelson Section 8.6 says issuance rej
 
 The profiles disagree on this chain in these cases. `attenuated true` means that profile reported no error.
 
-| Case | playbook | hulea-01 | nelson-11 |
-| --- | --- | --- | --- |
-| Equal tools, amount, and destinations, with explicit depth room | true | true | false, `not_strictly_narrower` |
-| Same tools, lower `max_amount`, explicit depth room | true | true | false, `not_strictly_narrower` |
-| Fewer tools, `max_amount` null, omitted depth | true | false, `depth_exceeded` and `local.constraint_missing` | true |
-| Fewer tools, amount above the parent cap, or a destination outside the parent list | false | false | true |
-| Fewer tools, equal cap, omitted `max_depth` | true | false, `depth_exceeded` | true |
-| Child drops a parent `denied_actions` entry | true | true | false, `denied_action_dropped` |
-| Active middle, revoked root | true | false, `revoked` | false, `ANCESTOR_REVOKED` |
-| Wider nelson `time_window` only | true | true | false, `window_wider` |
-| Four permits, depths 0 through 3, hulea `max_depth` 3, 2, 1, 0 | true | true | false, `CHAIN_DEPTH_EXCEEDED` |
+| Case | playbook | hulea-01 | nelson-11 | hamr-04 |
+| --- | --- | --- | --- | --- |
+| Equal tools, amount, and destinations, with explicit depth room | true | true | false, `not_strictly_narrower` | true |
+| Same tools, lower `max_amount`, explicit depth room | true | true | false, `not_strictly_narrower` | true |
+| Fewer tools, `max_amount` null, omitted depth | true | false, `depth_exceeded` and `local.constraint_missing` | true | true |
+| Fewer tools, amount above the parent cap, or a destination outside the parent list | false | false | true | true |
+| Fewer tools, equal cap, omitted `max_depth` | true | false, `depth_exceeded` | true | true |
+| Child drops a parent `denied_actions` entry | true | true | false, `denied_action_dropped` | true |
+| Active middle, revoked root | true | false, `revoked` | false, `ANCESTOR_REVOKED` | true |
+| Wider nelson `time_window` only | true | true | false, `window_wider` | true |
+| Four permits, depths 0 through 3, hulea `max_depth` 3, 2, 1, 0 | true | true | false, `CHAIN_DEPTH_EXCEEDED` | true, until `max_chain_links` is set lower than 4 |
+| Fewer tools, `tenureMin` loosened from `P1Y` to `P364D` | true | true | true | false, `floor_loosened` |
+| Fewer tools, child `expires_at` later than the parent | true | true | true | false, `expiry_extended` |
+| Equal tools, `actionClass` raised from `w` to `x` | true | true | false, `not_strictly_narrower` | false, `action_class_raised` |
+| Tool `draft` under parent scope `draft_status` | true | true | true | false, `scope_wider` |
 
-A revoked middle ancestor fails all three. The codes differ: `parent_revoked`, `revoked`, and `ANCESTOR_REVOKED`. The playbook profile does not walk past the immediate parent.
+A revoked middle ancestor fails the playbook profile, hulea-01, and nelson-11. The codes differ: `parent_revoked`, `revoked`, and `ANCESTOR_REVOKED`. Hamr-04 does not fail that chain when the tool scope is a subset, because Section 17 defines no revocation. The playbook profile does not walk past the immediate parent.
 
 ## Still stubbed
 
@@ -124,4 +135,4 @@ npm run keel -- map record.json --out /tmp/permit.json --closure /tmp/closure.js
 npm run keel -- attenuate /tmp/permit.json --parent /tmp/mandate.json --ancestor /tmp/root.json
 ```
 
-The first line starts with `Experimental map to draft-munoz-scitt-permit-profile-01` and says `Not an RFC`. The second line is the experimental independent comparator sentence for the two drafts above. Then one verdict line per profile.
+The first line starts with `Experimental map to draft-munoz-scitt-permit-profile-01` and says `Not an RFC`. The second line is the experimental independent comparator sentence for the three drafts above. Then one verdict line per profile.

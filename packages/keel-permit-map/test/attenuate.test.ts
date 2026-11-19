@@ -173,10 +173,11 @@ test("the CLI maps a child under a mandate and reports attenuation", async () =>
     lines.join(""),
     [
       "Experimental map to draft-munoz-scitt-permit-profile-01. Not an RFC.",
-      "Experimental independent comparator for draft-hulea-wimse-agent-mandate-01 and draft-nelson-agent-delegation-receipts-11 semantics.",
+      "Experimental independent comparator for draft-hulea-wimse-agent-mandate-01, draft-nelson-agent-delegation-receipts-11, and draft-hamr-oauth-agent-delegation-04 semantics.",
       "gatepass.playbook-exact-arg.v1 attenuated true.",
       "gatepass.local.hulea-wimse-agent-mandate-01 attenuated false. depth_exceeded not_attenuated local.constraint_missing",
       "gatepass.local.nelson-agent-delegation-receipts-11 attenuated true.",
+      "gatepass.local.hamr-oauth-agent-delegation-04 attenuated true.",
       "",
     ].join("\n"),
   );

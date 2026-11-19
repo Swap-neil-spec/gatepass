@@ -11,6 +11,10 @@ export interface DraftView {
   constraints?: Record<string, unknown>[];
   denied_actions?: { operation: string; resource: string }[];
   time_window?: { start: string; end: string } | null;
+  scope?: string[];
+  expires_at?: number | string;
+  floors?: Record<string, unknown>;
+  max_chain_links?: number | string;
 }
 
 export type ViewedPermit = PermitShape & {

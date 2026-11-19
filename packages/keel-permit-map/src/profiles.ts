@@ -1,3 +1,4 @@
+import { emptyHamr, hamrChainErrors, readHamr, type HamrLink, type HamrRequest, type HamrState } from "./hamr.js";
 import {
   attenuate,
   authorityHash,
@@ -16,6 +17,7 @@ import {
  */
 export const HULEA_PROFILE = "gatepass.local.hulea-wimse-agent-mandate-01";
 export const NELSON_PROFILE = "gatepass.local.nelson-agent-delegation-receipts-11";
+export const HAMR_PROFILE = "gatepass.local.hamr-oauth-agent-delegation-04";
 
 /** draft-nelson-agent-delegation-receipts-11 Section 8.6 default. Depth >= this fails. */
 export const NELSON_MAX_CHAIN_DEPTH = 3;
@@ -27,7 +29,25 @@ const PTR = /^\/[A-Za-z0-9_]+(?:\/[A-Za-z0-9_]+)*$/;
 const BUDGET = /^[A-Za-z0-9_-]{1,80}$/;
 const ACTION_TOKEN = /^[A-Za-z0-9_./:*+-]{1,200}$/;
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-const LOCAL_VIEW_KEYS = ["constraints", "denied_actions", "max_depth", "time_window"] as const;
+const LOCAL_VIEW_KEYS = [
+  "constraints",
+  "denied_actions",
+  "expires_at",
+  "floors",
+  "max_chain_links",
+  "max_depth",
+  "scope",
+  "time_window",
+] as const;
+
+export interface CompareOptions {
+  /** Unix seconds. Hamr Section 13 step 9. The expiry instant itself has not passed. */
+  now?: number;
+  /** Overrides the leaf view. Hamr Section 7 maximum, counted as links. */
+  maxChainLinks?: number;
+  /** Verifier-held count. Not read from a link. Hamr Section 10.2 and Section 13 step 11. */
+  hamrRequest?: HamrRequest;
+}
 
 export interface ProfileVerdict {
   profile: string;
@@ -61,6 +81,7 @@ interface LocalView {
   constraints: Constraint[];
   denied: ActionRef[];
   window: TimeWindow | null;
+  hamr: HamrState;
 }
 
 interface Projected {
@@ -72,6 +93,8 @@ interface Projected {
   constraints: Constraint[];
   denied: ActionRef[];
   window: TimeWindow | null;
+  hamr: HamrState;
+  hamrScope: string[];
 }
 
 interface Node {
@@ -83,7 +106,12 @@ interface Node {
   viewOk: boolean;
 }
 
-export function compareProfiles(child: unknown, parent: unknown, ancestors: unknown[] = []): ProfileVerdict[] {
+export function compareProfiles(
+  child: unknown,
+  parent: unknown,
+  ancestors: unknown[] = [],
+  options: CompareOptions = {},
+): ProfileVerdict[] {
   const playbook = attenuate(child, parent);
   const loaded = loadNodes([child, parent, ...ancestors]);
   return [
@@ -96,6 +124,7 @@ export function compareProfiles(child: unknown, parent: unknown, ancestors: unkn
     },
     verdict(HULEA_PROFILE, huleaErrors(child, loaded)),
     verdict(NELSON_PROFILE, nelsonErrors(child, loaded)),
+    verdict(HAMR_PROFILE, hamrErrors(child, loaded, options)),
   ];
 }
 
@@ -147,6 +176,44 @@ function nelsonErrors(child: unknown, loaded: Loaded): string[] {
   if (walked.chain[0]?.revoked) push(errors, "receipt_revoked");
   if (walked.chain.slice(1).some((node) => node.revoked)) push(errors, "ANCESTOR_REVOKED");
   return errors;
+}
+
+function hamrErrors(child: unknown, loaded: Loaded, options: CompareOptions): string[] {
+  if (loaded.duplicate) return ["local.duplicate_id"];
+  const leaf = leafNode(child, loaded);
+  if (!leaf) return ["evidence_insufficient"];
+  const walked = walk(leaf, loaded.byId);
+  const leafHamr = walked.chain[0]?.projected?.hamr;
+  const configured = options.maxChainLinks ?? leafHamr?.maxChainLinks ?? null;
+  const configInvalid = options.maxChainLinks === undefined && leafHamr?.maxChainLinksInvalid === true;
+  if (!walked.broken && configured !== null && !configInvalid && walked.chain.length > configured) {
+    return ["chain_depth_exceeded"];
+  }
+  const errors: string[] = [];
+  if (walked.chain.some((node) => !node.hashOk)) push(errors, "local.hash_mismatch");
+  if (walked.chain.some((node) => !node.viewOk)) push(errors, "malformed");
+  if (configInvalid) push(errors, "depth_config_invalid");
+  const links: Array<HamrLink | null> = walked.chain.map((node) => (node.projected ? toHamrLink(node.projected) : null));
+  const chain = hamrChainErrors(links, {
+    broken: walked.broken,
+    ...(options.now !== undefined ? { now: options.now } : {}),
+    ...(options.hamrRequest ? { request: options.hamrRequest } : {}),
+  });
+  for (const code of chain) push(errors, code);
+  return errors;
+}
+
+function toHamrLink(projected: Projected): HamrLink {
+  return {
+    scope: projected.hamrScope,
+    scopeInvalid: projected.hamr.scopeInvalid,
+    expiresAt: projected.hamr.expiresAt,
+    expiresState: projected.hamr.expiresState,
+    floors: projected.hamr.floors,
+    declaredAxes: projected.hamr.declaredAxes,
+    unknownAxes: projected.hamr.unknownAxes,
+    floorsInvalid: projected.hamr.floorsInvalid,
+  };
 }
 
 function compareHuleaHop(child: Projected, parent: Projected, errors: string[]): void {
@@ -310,6 +377,8 @@ function project(representation: AuthorityRepresentation, local: LocalView): Pro
     constraints,
     denied: local.denied,
     window: local.window,
+    hamr: local.hamr,
+    hamrScope: local.hamr.scopeInvalid ? [] : (local.hamr.scope ?? representation.tools),
   };
 }
 
@@ -317,7 +386,7 @@ function readLocalView(value: unknown): { ok: true; view: LocalView } | { ok: fa
   if (!isPlain(value) || !isPlain(value.decision_details)) return { ok: false };
   const bag = value.decision_details.gatepass_local_draft_view;
   if (bag === undefined) {
-    return { ok: true, view: { maxDepth: 0, constraints: [], denied: [], window: null } };
+    return { ok: true, view: { maxDepth: 0, constraints: [], denied: [], window: null, hamr: emptyHamr() } };
   }
   if (!isPlain(bag)) return { ok: false };
   const keys = Object.keys(bag);
@@ -330,7 +399,7 @@ function readLocalView(value: unknown): { ok: true; view: LocalView } | { ok: fa
   if (!denied) return { ok: false };
   const window = readTimeWindow(bag.time_window);
   if (window === undefined) return { ok: false };
-  return { ok: true, view: { maxDepth, constraints, denied, window } };
+  return { ok: true, view: { maxDepth, constraints, denied, window, hamr: readHamr(bag) } };
 }
 
 function readDepth(value: unknown): number | null {

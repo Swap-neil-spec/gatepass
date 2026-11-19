@@ -63,7 +63,7 @@ function attenuateCommand(argv: string[]): number {
   }
   process.stdout.write(
     "Experimental map to draft-munoz-scitt-permit-profile-01. Not an RFC.\n" +
-      "Experimental independent comparator for draft-hulea-wimse-agent-mandate-01 and draft-nelson-agent-delegation-receipts-11 semantics.\n",
+      "Experimental independent comparator for draft-hulea-wimse-agent-mandate-01, draft-nelson-agent-delegation-receipts-11, and draft-hamr-oauth-agent-delegation-04 semantics.\n",
   );
   for (const verdict of verdicts) {
     const codes = verdict.errors.length > 0 ? ` ${verdict.errors.join(" ")}` : "";
