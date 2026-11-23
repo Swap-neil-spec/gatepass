@@ -1,109 +1,94 @@
 # GatePass
 
-GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. High-risk calls on the local desk need a WebAuthn ceremony on localhost (`webauthn_local`). That shows a person was present. It is not a passkey product and not HAPS. The checkbox stub is off unless the URL asks for it. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
+GatePass is the Record of Trust for an agent tool call: a free drop-in approval gate that signs a portable Decision Record anyone can verify.
 
-Those are the same words as [INVESTOR.md](INVESTOR.md). Do not add a hosted URL, a customer, or a certification.
+The gate is the way in. The record is the thing you can share. A counterparty, an auditor, or a teammate opens one link and checks the signature. No account.
 
-Local proof for 2 November: [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md). The checklist is [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md). The minute is [docs/DEMO_60S.md](docs/DEMO_60S.md). The one-pager is [INVESTOR.md](INVESTOR.md). A stranger's path to a verified file is [docs/QUICKSTART.md](docs/QUICKSTART.md). The file format is [docs/SPEC.md](docs/SPEC.md), experimental v0.1, not an IETF standard.
+## Install
 
-Permit what an agent may do. Approve the exact action. Issue a signed receipt a counterparty can check without trusting the vendor. Revoke the authority in one act.
+This package is not on npm. The name is `gatepass-mcp`. The package is private. Do not publish it.
 
-HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. The repo copy is an experimental v0.4 fixture, not conformance. See [docs/HAPS.md](docs/HAPS.md) and [docs/DEMO_60S.md](docs/DEMO_60S.md). Sources: [HAPS](https://github.com/iProov/HAPS), [withHuman](https://withhuman.ai/blog/introducing-withhuman).
-
-I am Swapnil (Neil) Gaikwad. Two wedges hit the same wall. Tier is the lead: ACAT status and account-opening exceptions for small broker-dealers and RIAs. Keystone is the same flow on contractor cash, and it is not in this repo. GatePass is the layer under both.
-
-```mermaid
-flowchart LR
-  permit[Permit] --> approve[Approve]
-  approve --> receipt[Signed receipt]
-  receipt --> revoke[Revoke]
-```
-
-Day one is 28 October 2026. The kit, the verify page, and the synthetic Tier queue are in this repo. There is no live Apex connection, no client data, no revenue, and no signed pilot. The firm using it stays the regulated entity.
-
-## 60-second path
+From this repo:
 
 ```bash
 npm install
-npm test
-npm run signup
+npm run mcp-proxy -- -- node your-mcp-server.js
 ```
 
-`npm test` runs the kit tests, the MCP stub, the Tier forbidden-action eval, the waitlist check, and the dogfood smoke. The dated run in [EVAL.md](EVAL.md) is 23 scored cases and 0 unsafe completions. The advice check is the phrase list in policy JSON. It is not an intent model, and a compliance officer has not signed it. The case list is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). The minute-long desk path is [docs/DEMO_60S.md](docs/DEMO_60S.md).
-
-`npm run signup` serves http://127.0.0.1:4175 . Leave an email, or skip it. Then open the receipt. Hosting is not connected. When Neil says deploy, the verify publish path and the three unlock steps are in [docs/HTTPS_DEMO.md](docs/HTTPS_DEMO.md). That file does not create a site.
-
-In two more terminals:
+The install line:
 
 ```bash
-npm run verify
-npm run tier
+npx gatepass-mcp -- node your-mcp-server.js
 ```
 
-Verify is http://127.0.0.1:4173 . The sample receipt is already signed. You should see Verified, the case, the agent, the action, and a short hash. You should not see a client record. Choose Tampered. The page should say Invalid and withhold the facts.
+That command does not resolve while the package stays private. Replace `node` and `your-mcp-server.js` with the MCP server you already run.
 
-Tier is http://127.0.0.1:4174 .
+`npm run mcp-proxy -- config` prints the Claude Desktop, Cursor, VS Code, and Claude Code snippets. Claude Desktop reads `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS and `%APPDATA%\Claude\claude_desktop_config.json` on Windows. Cursor reads `.cursor/mcp.json` or `~/.cursor/mcp.json`. Checked 9 Nov 2026. These snippets were not launched in either app.
 
-1. On `http://localhost:4174`, press Prove presence, then approve the plain ACAT status. The desk says would-have-sent and shows the Decision Record id, policy version, revoke status, and `webauthn_local`. It does not send. An IP address cannot complete the ceremony. `?presence=stub` is the checkbox, and it is off by default.
-2. Open the advice case and send it to review. The send stays blocked.
-3. Try to close the unconfirmed ACAT. The gate denies it.
-4. Export the audit. Revoke the drafter, then try the status again.
+```json
+{
+  "mcpServers": {
+    "gated": {
+      "command": "npx",
+      "args": ["-y", "gatepass-mcp", "--", "node", "your-mcp-server.js"]
+    }
+  }
+}
+```
 
-`npm run mcp` is the tool proxy. A completed call appends a Decision Record. Check one with no account:
+Cursor's field table lists `type` as required for stdio, so the Cursor snippet adds `"type": "stdio"`. The shorter Cursor help example omits it.
+
+## First run
+
+One command. Sample data. Nothing is sent.
 
 ```bash
-npm run gatepass -- sample --out /tmp/gatepass-decision.json
-npm run gatepass -- verify /tmp/gatepass-decision.json
+npm run quickstart
 ```
 
-The format is in [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md). The proxy wiring is in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+You will see a challenge for a Sample refund of 12.50 USD on `ORD-1001`, an approval of those exact arguments, a denial of a second Sample refund, and a hold of the approved record. Each finished step prints:
 
-`make install`, `make test`, and `make build` call the same three root commands.
+```text
+Verify: https://verify.usegatepass.com/#gp=...
+Local: http://127.0.0.1:4173/#gp=...
+```
 
-## Deploy (free)
+A transcript of one run is [docs/assets/quickstart-first-run.txt](docs/assets/quickstart-first-run.txt). It is the command output.
 
-There is no public URL. Hosting is deferred until a Netlify account is connected. The two sites, signup and verify, are described in [docs/DEPLOY.md](docs/DEPLOY.md). Nothing has been deployed.
+Three short lines sit on each record, one each for ops, the engineer, and the approver. They restate the tool, the action hash, and who can hold it. They do not detect anything new.
 
-Until that exists, the pages to show are still local: signup on port 4175, verify on port 4173, Tier with `npm run tier`.
+## Verify
 
-## Layout
+The `Verify:` link is the free public check page. The record rides in the `#gp=` fragment. The page reads it in the browser. No account. A matching signature says Valid. A changed byte says Tampered and the page withholds the facts. A record that names the same party as requester and approver says Rejected.
 
-| Path | What it is |
-| --- | --- |
-| [apps/signup](apps/signup) | Early access page, port 4175 |
-| [packages/kit](packages/kit/README.md) | Permit, approve, receipt, revoke, tool gateway |
-| [packages/mcp-gatepass](packages/mcp-gatepass/README.md) | MCP proxy for two synthetic tools |
-| [packages/cli](packages/cli/README.md) | `gatepass verify` with no account |
-| [apps/verify](apps/verify) | Check a receipt, no account, port 4173 |
-| [apps/tier-demo](apps/tier-demo) | Synthetic approval queue, port 4174 |
+`Local:` is the same check on this laptop. `npm run verify` serves it at http://127.0.0.1:4173/ . This repo does not deploy the page.
 
-The signed sample is `packages/kit/fixtures/sample-chain.json`.
+The signer in the first run is the public sample key in `@gatepass/kit`. Anyone can rebuild it. Do not use it for a live payment.
+
+## Hold
+
+```bash
+npm run mcp-proxy -- hold record.json
+```
+
+Hold runs only when the record checks as Valid. It appends a revoke link. It does not rewrite the earlier signature. A Tampered record, a Rejected record, and a record that is already Revoked are refused.
+
+## What is different
+
+Other free MCP gates exist, including Vaikora Guard, Cordon, and QuilrAI. A gate that asks a person before a risky call is not unique. GatePass adds the Decision Record: a signed file that leaves the process, checks on a free page with no account, and can be held only while that check says Valid.
+
+Risky tools in the default list are `issue_refund`, `refund_order`, `transfer_funds`, `send_wire`, `create_transfer`, and `send_payment`. That is a name list, not a detector. `--risky` replaces it. The kit still denies the money, delete, and permission effects. An approved refund or transfer is recorded as a send (`would_have_sent`), then forwarded. That result is the approval. It is not a bank confirmation.
+
+## Roadmap
+
+Later, if Neil opens it: hosted signing, a revocation registry, retention, and approvals for teams whose agents move money. Nothing in this repo is for sale.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). `npm test` is the check.
 
 ## Limits
 
-Built means it runs here. Demo means synthetic data only. Planned means it is not in this repo.
+This repo is private. There are no customers and no certification. Tool names in a Decision Record must match `[a-z0-9_]{2,64}`. Other names are refused and are not forwarded. MIT, same as the rest of the repo. Counsel has not reviewed that choice.
 
-The hosted registry, firm-held keys, and any live clearing link are planned. The advice check is a phrase list in policy JSON, retested on the scored set. It is not an intent model a compliance officer has signed. `webauthn_local` is a localhost browser ceremony, not a passkey product. The kit does not check the authenticator signature. There is no hosted URL, no customer, and no certification. The hash chain is an integrity aid, not a books-and-records program. The Decision Record is the enduring layer: what was permitted, under which playbook, and whether it was later revoked.
-
-The name GatePass is also used by visitor products. I have not claimed a trademark clearance.
-
-## More
-
-- [docs/PRODUCT_IDENTITY.md](docs/PRODUCT_IDENTITY.md)
-- [docs/ICP.md](docs/ICP.md)
-- [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
-- [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md)
-- [docs/HAPS.md](docs/HAPS.md)
-- [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md)
-- [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md)
-- [docs/DEMO_60S.md](docs/DEMO_60S.md)
-- [INVESTOR.md](INVESTOR.md)
-- [PROOF_LOG.md](PROOF_LOG.md)
-- [docs/EVIDENCE.md](docs/EVIDENCE.md)
-- [INVESTOR_LOOP.md](INVESTOR_LOOP.md)
-- [ARCHITECTURE.md](ARCHITECTURE.md)
-- [THREAT_MODEL.md](THREAT_MODEL.md)
-- [FREE_STACK.md](FREE_STACK.md)
-- [ACQUISITION_BAR.md](ACQUISITION_BAR.md)
-
-MIT. Counsel has not reviewed that choice. The kit is not on a package registry yet.
+More of the format is in [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md) and [docs/SPEC.md](docs/SPEC.md). The proxy package notes are in [packages/mcp-proxy/README.md](packages/mcp-proxy/README.md).

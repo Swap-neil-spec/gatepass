@@ -1,7 +1,5 @@
 import { encodeFrame, takeFrame } from "./frames.js";
 
-const SAMPLE_NOTE = "Sample. Nothing was sent.";
-
 export function runSampleTool(name: string, args: Record<string, unknown>): { text: string; isError: boolean } {
   if (name === "issue_refund") {
     return {
@@ -9,7 +7,7 @@ export function runSampleTool(name: string, args: Record<string, unknown>): { te
       text: JSON.stringify({
         sample: true,
         sent: false,
-        note: `Sample refund. ${SAMPLE_NOTE}`,
+        note: "Sample refund. Nothing was sent.",
         args,
       }),
     };
@@ -20,7 +18,7 @@ export function runSampleTool(name: string, args: Record<string, unknown>): { te
       text: JSON.stringify({
         sample: true,
         balance: "0.00",
-        note: `Sample balance. ${SAMPLE_NOTE}`,
+        note: "Sample balance. Nothing was sent.",
         args,
       }),
     };

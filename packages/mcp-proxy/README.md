@@ -6,6 +6,16 @@ GatePass is the Record of Trust for an agent tool call. This package wraps an MC
 
 Other free MCP gates exist. The difference here is the portable record: a signed file that leaves the process, checks on that page, and can be held only while the check says Valid.
 
+## First run
+
+One command. Sample data. Nothing is sent.
+
+```bash
+npm run quickstart
+```
+
+That script runs from the repo root. It challenges a Sample refund, approves those exact arguments, denies a second Sample refund, and holds the approved record. Each finished step prints a `Verify:` link.
+
 ## Run it from this repo
 
 ```bash

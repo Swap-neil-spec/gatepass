@@ -25,9 +25,12 @@ export function recordVerdict(value: unknown): RecordVerdict {
 
 export function briefFor(record: DecisionRecordDoc): RoleBrief {
   const verdict = recordVerdict(record);
-  const approver = record.approverLabel ?? "standing policy";
+  const approver = record.approverLabel ?? (record.result === "recorded" ? "standing policy" : "none on this record");
+  const ops = record.result === "denied" && verdict === "Valid"
+    ? `Ops: ${record.tool} on ${record.caseRef} was denied. The file still checks as Valid, which means the signature holds. The tool did not run.`
+    : `Ops: ${record.tool} on ${record.caseRef} checks as ${verdict}. Result ${record.result}. Only the signed arguments are covered.`;
   return {
-    ops: `Ops: ${record.tool} on ${record.caseRef} checks as ${verdict}. Result ${record.result}. Only the signed arguments are covered.`,
+    ops,
     engineer: `Engineer: action hash ${record.actionHash}. A changed argument does not match this record.`,
     approver: `Approver: ${approver}. Hold runs only while the check says Valid.`,
   };
