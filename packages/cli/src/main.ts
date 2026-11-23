@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
+import { isAer1Receipt, readAer1 } from "@gatepass/aer1";
 import { createGateway, readHapsFixture, verifyDecisionChain, verifyDecisionRecord, verifyPayload, writeHapsFixture, type DecisionRecordDoc } from "@gatepass/kit";
 
 const require = createRequire(import.meta.url);
@@ -63,6 +64,27 @@ function verify(argv: string[]): number {
   }
   const args = argsPath ? (JSON.parse(readFileSync(argsPath, "utf8")) as Record<string, unknown>) : undefined;
   const hapsOut = flag(argv, "--haps-out");
+  if (isAer1Receipt(parsed)) {
+    const read = readAer1(parsed, {
+      raw: readFileSync(file, "utf8"),
+      expectedId: flag(argv, "--expected-id"),
+      requireActive,
+    });
+    if (read.errors.includes("same_party")) {
+      process.stdout.write("Rejected. same_party. The requester and the approver are the same party. This record is not valid.\n");
+      return 1;
+    }
+    if (!read.ok || read.structural !== "pass") {
+      process.stdout.write(`Invalid. ${read.errors.join(", ") || read.reason}. Facts withheld.\n`);
+      return 1;
+    }
+    const legacy = read.legacy ? " Legacy acceptance. Not a plain pass under schema 0.4." : "";
+    const decision = read.decision?.record
+      ? ` Decision ${read.decision.record.id}. Tool ${read.decision.record.tool}. Result ${read.decision.record.result}. Revoke status ${read.decision.record.revokeStatus}.`
+      : " No GatePass decision record in the canonical bytes. Playbook and revoke are not in this file.";
+    process.stdout.write(`Verified. AER-1 commitment matches. id_verdict ${read.idVerdict}.${legacy}${decision} Sample key.\n`);
+    return 0;
+  }
   if (isDoc(parsed)) {
     const check = verifyDecisionRecord(parsed, { args, requireActive });
     if (check.ok && check.record && hapsOut) {

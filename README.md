@@ -58,6 +58,22 @@ npm run gatepass -- verify /tmp/gatepass-decision.json
 
 The format is in [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md). The proxy wiring is in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
+## Stripe enforces the limit; GatePass gives you the receipt your auditor can verify offline
+
+Stripe Treasury's public preview lets an agent transfer funds, convert currencies, and pay vendors within limits set on Stripe. Those limits stay on Stripe. This repo does not call Stripe, does not hold a Stripe key, and does not claim a partnership, a customer, or production use.
+
+`@gatepass/stripe-treasury` is a fixture adapter. A playbook mandate sets an amount cap, a currency, a destination allowlist, and an expiry. Each outbound transfer, payout, vendor payment, or currency conversion needs an exact-argument permit derived from that mandate. Amount, destination, and currency drift are rejected. The Decision Record is what `gatepass verify` checks with no account. Revocation is a later link.
+
+```bash
+npm run treasury -- demo --out /tmp/gatepass-treasury
+npm run gatepass -- verify /tmp/gatepass-treasury/outbound_transfer.json
+npm run gatepass -- verify /tmp/gatepass-treasury/revoked.json --require-active
+```
+
+The request bodies follow Stripe's public REST docs and are labeled illustrative where the agent tool's argument schema is not published. The note is [packages/stripe-treasury/README.md](packages/stripe-treasury/README.md).
+
+`@gatepass/aer1` exports a Decision Record as an AER-1 receipt and imports an AER-1 receipt into `gatepass verify`. The corpus table is [docs/AER1.md](docs/AER1.md). It is not the AER-1 reference runner. AER-1 already publishes that runner.
+
 `make install`, `make test`, and `make build` call the same three root commands.
 
 ## Deploy (free)
@@ -76,6 +92,8 @@ Until that exists, the pages to show are still local: signup on port 4175, verif
 | [packages/cli](packages/cli/README.md) | `gatepass verify` with no account |
 | [packages/keel-permit-map](packages/keel-permit-map/README.md) | Experimental Keel Permit-shaped map. Not an RFC |
 | [packages/aqta-action](packages/aqta-action/README.md) | Experimental ACTION-v1-shaped map. Sample key |
+| [packages/stripe-treasury](packages/stripe-treasury/README.md) | Fixture-only Stripe-shaped money movement. No Stripe key |
+| [packages/aer1](packages/aer1/README.md) | Decision Record export and AER-1 import. Not the reference runner |
 | [apps/verify](apps/verify) | Check a receipt, no account, port 4173 |
 | [apps/tier-demo](apps/tier-demo) | Synthetic approval queue, port 4174 |
 

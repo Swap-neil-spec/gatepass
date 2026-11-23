@@ -1,0 +1,20 @@
+{
+  "name": "@gatepass/stripe-treasury",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Fixture-only wrapper for Stripe-shaped Treasury calls. No Stripe key, no network, no partnership.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "treasury": "node --import tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@gatepass/kit": "*"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}

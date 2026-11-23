@@ -1,4 +1,5 @@
 node_modules/
+packages/aer1/.corpus-cache/
 dist/
 build/
 .env
