@@ -31,7 +31,7 @@ export function siteHeader(current: "home" | "verify" | "mars" | "trust" | "sign
     menu.setAttribute("aria-expanded", String(open));
     menu.textContent = open ? "Close" : "Menu";
   });
-  const access = h("a", "btn btn-primary btn-sm", ["Request access"], { href: "https://signup.usegatepass.com" });
+  const access = h("a", current === "home" ? "btn btn-ghost btn-sm" : "btn btn-primary btn-sm", ["Request access"], { href: "https://signup.usegatepass.com" });
   if (current === "signup") access.setAttribute("aria-current", "page");
   const skip = h("a", "skip-link", ["Skip to content"], { href: "#content" });
   return h("header", "topbar site-header", [

@@ -40,7 +40,7 @@ npm run verify
 Tier is http://127.0.0.1:4174 . Verify is http://127.0.0.1:4173 . Use two terminals for the two servers.
 
 1. On `http://localhost:4174`, press **Prove presence**, then Approve. The banner names the record id, policy `2026-10-28`, revoke `active`, and presence `webauthn_local`. The alert says would-have-sent. `127.0.0.1` cannot complete the ceremony.
-2. Copy the JSON in that banner (`#decision-record-json`). On verify, choose Paste, paste it, and press Check receipt. The word is **Valid**. The line is `Verified. Arguments bound. Not revoked.`
+2. Copy the JSON in that banner (`#decision-record-json`). On verify, choose Paste, paste it, and press Check this link. The word is **Valid**. The line is `Verified. Arguments bound. Not revoked.`
 3. Change one field in that JSON, for example `result`, and check it again. The word is **Tampered**. The facts are withheld.
 4. Back on Tier, revoke drafter-02 and confirm. Paste the new record (`#latest-decision-record-json`). The word is **Revoked**.
 5. On verify, choose **Rejected**. The word is **Rejected**. The line says the requester and the approver are the same party. The sample ids are both `drafter-02`. A matching signature does not make that approval valid.

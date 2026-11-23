@@ -84,6 +84,31 @@ header.site-header {
   padding: var(--sp-8) 0 var(--sp-7);
 }
 
+.install-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 8px;
+  max-width: 520px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.install-line code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.install-line .btn {
+  min-height: 44px;
+  flex: none;
+}
+
 .hero-copy h1 {
   margin: 0 0 16px;
   max-width: 14ch;
@@ -412,6 +437,15 @@ html[data-theme="dark"] .heal-actions button[aria-pressed="true"] {
   .section { padding: var(--sp-7) 0; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .record,
+  .steps button {
+    transition: none;
+    animation: none;
+  }
+}
+
 @media (max-width: 640px) {
   .wrap { width: min(100% - 32px, var(--container)); }
   .site-header { flex-wrap: wrap; row-gap: 10px; }
@@ -419,6 +453,8 @@ html[data-theme="dark"] .heal-actions button[aria-pressed="true"] {
   .grid-3,
   .loop { grid-template-columns: 1fr; }
   .hero-copy h1 { font-size: 34px; }
+  .install-line { flex-direction: column; align-items: stretch; padding: 12px; }
+  .install-line .btn { width: 100%; }
 }
 
 .skip-link {

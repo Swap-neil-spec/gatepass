@@ -25,6 +25,10 @@ GatePass is still permit, approve, signed receipt, revoke. The Decision Record s
 
 `kind` is `gatepass.decision`. Extra fields fail the check. A changed byte fails the signature, and the verifier withholds the facts.
 
+Version 2 adds `rawArgsHash`, `budgetRef`, `amount`, `currency`, `approvalsRequired`, `signatures`, and `budgetGrant`. `argsHash` and `rawArgsHash` are the same value: the SHA-256 of the canonical original arguments. `caseRef` is not part of that object. `signatures` lists every approver. Each signature is over the action hash, the approver id, the decision, and the time. Two signatures with the same key fail the check. `budgetRef` is the payload hash of the budget record that covered the call, or null. `budgetGrant` is set on the record that opened a budget.
+
+Version 1 records remain valid. They have no `rawArgsHash`. Their argument hash includes `caseRef` inside the arguments. The checker accepts the original arguments for a version 1 record by adding the `caseRef` printed on the record when it is missing.
+
 ## Kit
 
 `issueDecisionRecord` signs one record from a receipt that already verifies. `verifyDecisionRecord` checks the signature, then the parties. Pass `args` and a different object returns `args_mismatch`. Pass `namespaceId` and the wrong desk returns `namespace_mismatch`. Pass `requireActive` and a revoked record returns `revoked`.

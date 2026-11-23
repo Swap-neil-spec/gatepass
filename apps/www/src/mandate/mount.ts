@@ -244,7 +244,7 @@ export function mountMandate(
       });
       row.append(tamper);
     }
-    const copy = el("button", { type: "button", class: "btn btn-primary btn-sm", "data-focuskey": "copy-link" });
+    const copy = el("button", { type: "button", class: "btn btn-secondary btn-sm", "data-focuskey": "copy-link" });
     copy.textContent = "Copy link";
     copy.addEventListener("click", () => {
       const payload = source().sharePayload;

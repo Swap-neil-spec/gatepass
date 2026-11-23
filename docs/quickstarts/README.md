@@ -4,7 +4,7 @@ These notes show where a person approves a tool call, and where that approval ha
 
 The shared call is [examples/quickstarts/gate-call.ts](../../examples/quickstarts/gate-call.ts). It is typechecked and tested. It does not import a framework SDK.
 
-`beginApproval` returns the action hash and does not run the tool. `finishApproval` approves or denies only when that hash matches the arguments you pass. If a framework lets someone edit the arguments, call `beginApproval` again on the edited object. The old hash will not match.
+`beginApproval` stops the call. It does not run the tool, and it does not return a secret a caller can use to approve. `finishApproval` records a Sample decision only for the exact arguments that were started, and only once. The challenge expires after 5 minutes. If the arguments change, finish does not match. On a live proxy, the person approves on the page on this computer. An approval sent on the tool call is refused.
 
 | Guide | What was checked on 9 Nov 2026 | Installed here |
 | --- | --- | --- |

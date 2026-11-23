@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { runCli } from "../dist/cli.js";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const result = spawnSync(process.execPath, ["--import", "tsx", join(here, "../src/cli.ts"), ...process.argv.slice(2)], {
-  stdio: "inherit",
-});
-process.exit(result.status === null ? 1 : result.status);
+runCli(process.argv.slice(2)).then(
+  (code) => {
+    process.exit(code);
+  },
+  () => {
+    process.stderr.write("gatepass-mcp failed.\nNext: npx gatepass-mcp --help\n");
+    process.exit(1);
+  },
+);

@@ -15,7 +15,7 @@ npm run gatepass -- verify /tmp/gatepass-decision.json
 - [ ] `npm install` finished on Node 20.
 - [ ] `npm run gatepass -- sample --out /tmp/gatepass-decision.json` wrote a file.
 - [ ] `npm run gatepass -- verify /tmp/gatepass-decision.json` printed `Verified`.
-- [ ] `npm run verify`, then Paste that file, then Check receipt. The word is Valid.
+- [ ] `npm run verify`, then Paste that file, then Check this link. The word is Valid.
 - [ ] Change one field, for example `result`, and check again. The word is Tampered.
 - [ ] Optional. The format is [SPEC.md](SPEC.md), experimental v0.1. It is not an IETF standard.
 - [ ] Optional. `npm run verifier -- /tmp/gatepass-decision.json` prints `Valid`. That command is the embeddable checker, `@gatepass/verifier`. It is not published to npm.
