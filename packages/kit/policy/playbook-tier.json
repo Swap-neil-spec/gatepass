@@ -1,10 +1,10 @@
 {
-  "id": "pb_demo_bd_ops",
-  "name": "Demo BD ops",
+  "id": "pb_sample_desk_ops",
+  "name": "Sample desk ops",
   "version": "2026-10-29",
-  "policyId": "tier-synthetic-v1",
+  "policyId": "tier-sample-v1",
   "retention": "json_csv",
-  "notes": "Synthetic Demo BD playbook for ops. Not legal advice. Assign the same id to another agent to reuse it.",
+  "notes": "Sample desk playbook for ops. Not legal advice. Assign the same id to another agent to reuse it.",
   "approverIds": ["ops_j_rivera"],
   "tools": [
     { "name": "read_case", "risk": "low", "scope": "always" },

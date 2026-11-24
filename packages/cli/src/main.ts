@@ -9,16 +9,16 @@ const NOW = "2026-10-28T18:02:14.000Z";
 
 export function run(argv: string[]): number | Promise<number> {
   const [command, ...rest] = argv;
-  if (command === "sample") return sample(rest);
+  if (command === "sample" || command === "--sample") return sample(rest);
   if (command === "verify") return verify(rest);
-  process.stderr.write("Usage: gatepass sample --out <file>\n       gatepass verify <record.json> [--args <args.json>] [--require-active]\n");
+  process.stderr.write("Usage: gatepass-verify --sample [--out <file>]\n       gatepass-verify verify <record.json> [--args <args.json>] [--require-active]\n");
   return 2;
 }
 
 function sample(argv: string[]): Promise<number> {
   const out = flag(argv, "--out");
-  const gateway = createGateway({ policy, playbook, namespace: "ns_demo_bd" });
-  gateway.assignPlaybook("drafter-02", "pb_demo_bd_ops");
+  const gateway = createGateway({ policy, playbook, namespace: "ns_sample_desk" });
+  gateway.assignPlaybook("drafter-02", "pb_sample_desk_ops");
   return gateway
     .invoke({
       agentId: "drafter-02",

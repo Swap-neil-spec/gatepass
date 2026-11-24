@@ -7,7 +7,8 @@ import {
   buildSamePartyDecision,
   readHapsFixture,
   verifyDecisionRecord,
-  SAMPLE_FIRM_LABEL,
+  publicSampleFirm,
+  publicSamplePlaybook,
   verifyPayload,
   type DecisionCheck,
   type DecisionRecordDoc,
@@ -799,11 +800,11 @@ function humanResult(value: string): string {
 }
 
 function publicFirm(label: string): string {
-  return label === SAMPLE_FIRM_LABEL ? "Sample" : label;
+  return publicSampleFirm(label);
 }
 
 function publicPlaybook(id: string, version: string): string {
-  return id === "pb_demo_bd_ops" ? `Sample ${version}` : `${id} ${version}`;
+  return publicSamplePlaybook(id, version) ?? `${id} ${version}`;
 }
 
 function shortHash(value: string): string {

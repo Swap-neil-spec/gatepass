@@ -70,11 +70,11 @@ test("an unassigned agent and a revoked agent do not run the tool", async () => 
 test("profile assign, search, and soft forget stay in one namespace", async () => {
   const gateway = createDemoSession();
   const profile = await callDemoTool(gateway, "get_governance_profile", { agentId: "drafter-02" });
-  assert.match(profile.text, /gp_ns_demo_bd/);
+  assert.match(profile.text, /gp_ns_sample_desk/);
   assert.match(profile.text, /"seated":true/);
-  const assigned = await callDemoTool(gateway, "assign_playbook", { agentId: "drafter-03", playbookId: "pb_demo_bd_ops" });
+  const assigned = await callDemoTool(gateway, "assign_playbook", { agentId: "drafter-03", playbookId: "pb_sample_desk_ops" });
   assert.equal(assigned.isError, false);
-  assert.match(assigned.text, /Profile gp_ns_demo_bd/);
+  assert.match(assigned.text, /Profile gp_ns_sample_desk/);
   const drafted = await callDemoTool(gateway, "draft_status_update", {
     agentId: "drafter-03",
     caseRef: "ACAT-1182",

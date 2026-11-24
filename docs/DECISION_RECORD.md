@@ -62,8 +62,8 @@ SEC Rule 17a-4 is a books-and-records rule for broker-dealers. FINRA Rule 3110 i
 ## Check one
 
 ```bash
-node --import tsx packages/cli/src/main.ts sample --out /tmp/gatepass-decision.json
-node --import tsx packages/cli/src/main.ts verify /tmp/gatepass-decision.json
+npx gatepass-verify --sample
+npx gatepass-verify verify record.json --args args.json
 ```
 
-The verify page at port 4173 has a Decision record tab for the synthetic sample, and Paste accepts the same JSON.
+The verify page at port 4173 has a Decision record tab for the sample, and Paste accepts the same JSON.

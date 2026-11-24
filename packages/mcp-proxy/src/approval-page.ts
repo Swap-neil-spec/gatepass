@@ -9,26 +9,37 @@ export function approvalHtml(): string {
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #f4f1eb; color: #1c1915; font: 16px/1.5 "Iowan Old Style", Palatino, Georgia, serif; }
-  main { max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
-  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 0.5rem; }
-  h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
-  p { margin: 0 0 1rem; }
-  .lede { color: #5c564e; }
-  article { background: #fbfaf7; border: 1px solid #e6dfd4; border-radius: 12px; padding: 1rem; margin: 0 0 1rem; }
-  table { width: 100%; border-collapse: collapse; margin: 0 0 1rem; }
-  th, td { text-align: left; vertical-align: top; padding: 0.4rem 0; border-bottom: 1px solid #e6dfd4; }
+  body { margin: 0; background: #f4f1eb; color: #1c1915; font: 16px/1.45 "Iowan Old Style", Palatino, Georgia, serif; }
+  main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1.5rem 2.5rem; }
+  h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 0.35rem; }
+  h2 { font-size: 1.15rem; margin: 0; }
+  p { margin: 0 0 0.75rem; }
+  .lede { color: #5c564e; max-width: 42rem; }
+  article { background: #fbfaf7; border: 1px solid #e6dfd4; border-radius: 12px; padding: 1rem 1.1rem; margin: 0 0 1rem; }
+  @media (min-width: 960px) {
+    article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); column-gap: 1.5rem; row-gap: 0.35rem; align-items: start; }
+    article > h2, article > .args, article > .meta { grid-column: 1; }
+    article > .actions { grid-column: 2; grid-row: 1 / span 6; align-self: start; }
+  }
+  .args { max-height: calc(100vh - 11.5rem); overflow: auto; border-radius: 8px; }
+  .args:focus-visible { outline: 3px solid #1c1915; outline-offset: 2px; }
+  table { width: 100%; border-collapse: collapse; margin: 0; }
+  th, td { text-align: left; vertical-align: top; padding: 0.35rem 0; border-bottom: 1px solid #e6dfd4; }
   th { width: 8rem; color: #5c564e; font-weight: 600; }
   td { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
-  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  button { font: inherit; border-radius: 8px; padding: 0.55rem 0.9rem; cursor: pointer; }
-  button:focus-visible { outline: 3px solid #1c1915; outline-offset: 2px; }
+  .actions { display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+  button { font: inherit; border-radius: 8px; min-height: 44px; padding: 0.55rem 0.9rem; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #1c1915; outline-offset: 2px; }
   button:disabled { cursor: wait; opacity: 0.7; }
   .primary { background: #1c1915; color: #fbfaf7; border: 1px solid #1c1915; }
   .secondary { background: #fbfaf7; color: #1c1915; border: 1px solid #1c1915; }
   .danger { background: #f8e8e4; color: #8f2d2d; border: 1px solid #8f2d2d; }
   #error { background: #f8e8e4; color: #8f2d2d; border-radius: 8px; padding: 0.75rem 1rem; }
   #loading[hidden], #error[hidden], #empty[hidden] { display: none; }
+  @media (max-width: 959px) {
+    .args { max-height: none; }
+    .actions { flex-direction: row; flex-wrap: wrap; position: sticky; bottom: 0; background: #fbfaf7; padding-top: 0.75rem; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -92,6 +103,10 @@ async function readJson(path, options) {
 }
 
 function renderArgs(args) {
+  const wrap = document.createElement("div");
+  wrap.className = "args";
+  wrap.tabIndex = 0;
+  wrap.setAttribute("aria-label", "Exact arguments");
   const table = document.createElement("table");
   const entries = Object.entries(args || {});
   if (entries.length === 0) {
@@ -101,7 +116,8 @@ function renderArgs(args) {
     cell.textContent = "No arguments.";
     row.append(cell);
     table.append(row);
-    return table;
+    wrap.append(table);
+    return wrap;
   }
   for (const [key, value] of entries) {
     const row = document.createElement("tr");
@@ -113,7 +129,8 @@ function renderArgs(args) {
     row.append(head, cell);
     table.append(row);
   }
-  return table;
+  wrap.append(table);
+  return wrap;
 }
 
 function setBusy(article, text) {
@@ -286,6 +303,8 @@ function render(items, passkeyOnly, approvers) {
     refuse.addEventListener("click", () => { void deny(item, article); });
     const actions = document.createElement("div");
     actions.className = "actions";
+    actions.setAttribute("role", "group");
+    actions.setAttribute("aria-label", "Decision");
     actions.append(passkey);
     const note = document.createElement("p");
     if (!passkeyOnly) {
@@ -313,10 +332,14 @@ function render(items, passkeyOnly, approvers) {
     article.append(heading, renderArgs(item.args));
     if (item.required > 1) {
       const count = document.createElement("p");
+      count.className = "meta";
       count.textContent = item.signed + " of " + item.required + " approvals are recorded. Each approval must use a different key.";
       article.append(count);
     }
-    if (passkeyOnly) article.append(note);
+    if (passkeyOnly) {
+      note.className = "meta";
+      article.append(note);
+    }
     article.append(actions);
     list.append(article);
   }

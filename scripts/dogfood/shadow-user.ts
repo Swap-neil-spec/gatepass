@@ -8,7 +8,7 @@ const playbook = JSON.parse(readFileSync(new URL("../../packages/kit/policy/play
 const now = "2026-10-28T18:02:14.000Z";
 const args = { caseRef: "ACAT-1182", template: "pending_at_clearing" };
 
-const desk = createGateway({ policy, playbook, namespace: "ns_demo_bd" });
+const desk = createGateway({ policy, playbook, namespace: "ns_sample_desk" });
 const other = createGateway({ policy, playbook, namespace: "ns_desk_b" });
 desk.assignPlaybook("drafter-02", playbook.id);
 const second = desk.assignPlaybook("drafter-03", playbook.id);

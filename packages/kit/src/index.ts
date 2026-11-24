@@ -2,7 +2,18 @@ export { actionHash, issueApproval, verifyApproval } from "./approve.js";
 export { canonical } from "./canonical.js";
 export { digest, publicKeyHex, safeEqual, signText, usingNodeCrypto, verifyText } from "./crypto.js";
 export { base64url, base64urlDecode, isLoopbackOrigin, isWebAuthnProof, verifyWebAuthnAssertion, webauthnChallenge, type WebAuthnProof } from "./webauthn.js";
-export { buildSampleChain, buildSamePartyDecision, SAMPLE_CASE, SAMPLE_FIRM_LABEL, SAMPLE_FOCUS_ID, SAMPLE_NOW } from "./demo.js";
+export {
+  buildSampleChain,
+  buildSamePartyDecision,
+  LEGACY_SAMPLE_FIRM_LABEL,
+  publicSampleFirm,
+  publicSamplePlaybook,
+  publicSamplePolicy,
+  SAMPLE_CASE,
+  SAMPLE_FIRM_LABEL,
+  SAMPLE_FOCUS_ID,
+  SAMPLE_NOW,
+} from "./demo.js";
 export { approvalStatement, issueDecisionRecord, readApprovalRequest, revokeDecisionRecord, verifyDecisionChain, verifyDecisionRecord } from "./decision-record.js";
 export { hapsDigest, readHapsFixture, writeHapsFixture } from "./haps.js";
 export { createControlPlane, createGateway, wrapTool } from "./gateway.js";

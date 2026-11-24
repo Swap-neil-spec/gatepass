@@ -348,7 +348,10 @@ test("the approval page has empty, error, and loading text and stays on the keyb
   assert.match(script, /Approve with a passkey/);
   assert.match(script, /Approve with the key on this computer/);
   assert.match(script, /Deny/);
+  assert.match(script, /Exact arguments/);
+  assert.match(script, /aria-label", "Decision"/);
   assert.match(html, /prefers-reduced-motion/);
+  assert.match(html, /grid-template-columns/);
   assert.match(html, /<main/);
   assert.match(html, /<h1/);
   assert.equal(html.includes("\u2014"), false);

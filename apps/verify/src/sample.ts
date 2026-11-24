@@ -27,9 +27,9 @@ export function sharedSampleDecision(): DecisionRecordDoc {
   decisionCache = issueDecisionRecord({
     id: "dr_sample_acat",
     receipt,
-    namespaceId: "ns_demo_bd",
-    profileId: "gp_ns_demo_bd",
-    playbookId: "pb_demo_bd_ops",
+    namespaceId: "ns_sample_desk",
+    profileId: "gp_ns_sample_desk",
+    playbookId: "pb_sample_desk_ops",
     playbookVersion: "2026-10-29",
     policyId: tierPolicy.id,
     policyVersion: tierPolicy.version,

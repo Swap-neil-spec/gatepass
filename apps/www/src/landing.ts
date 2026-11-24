@@ -18,7 +18,7 @@ import { mountMandate } from "./mandate/mount.js";
 import { MARS_STILLS, stillFigure } from "./stills.js";
 
 const VALID_SAMPLE_URL = GOLDEN_VERIFY_URL;
-const INSTALL_LINE = "npx gatepass-mcp";
+const INSTALL_LINE = "npx gatepass-verify --sample";
 
 const policy = tierPolicy as { id: string; version: string };
 const sample = buildSampleChain(tierPolicy);
@@ -28,9 +28,9 @@ if (!receipt) throw new Error("missing sample receipt");
 const validRecord = issueDecisionRecord({
   id: "dr_sample_acat",
   receipt,
-  namespaceId: "ns_demo_bd",
-  profileId: "gp_ns_demo_bd",
-  playbookId: "pb_demo_bd_ops",
+  namespaceId: "ns_sample_desk",
+  profileId: "gp_ns_sample_desk",
+  playbookId: "pb_sample_desk_ops",
   playbookVersion: "2026-10-29",
   policyId: policy.id,
   policyVersion: policy.version,
@@ -59,6 +59,7 @@ app.append(
   siteHeader("home"),
   h("main", "", [
     h("div", "wrap", [hero()]),
+    h("section", "section", [h("div", "wrap hero-next", [recordHost])]),
     mandateSection(),
     h("section", "section band", [h("div", "wrap", [wedge(), loop()])]),
     h("section", "section", [h("div", "wrap", [gap(), how(), cadence()])]),
@@ -101,21 +102,17 @@ function mandateSection(): HTMLElement {
 }
 
 function hero(): HTMLElement {
-  return h("div", "hero-grid", [
-    h("div", "hero-copy", [
-      h("p", "kicker", ["Agent Action Receipts"]),
-      h("h1", "", ["Every agent action, with a verifiable receipt."]),
-      h("p", "lede", ["GatePass asks a person before a risky tool call, then signs a record anyone can check. No account."]),
-      h("p", "lede", ["Receipt everything. Interrupt rarely."]),
-      installLine(),
-      h("p", "caption", ["Not on npm yet. The package is private. Copying the line does not install it today."]),
-      h("p", "note", [
-        h("a", "", ["See a real record"], { href: VALID_SAMPLE_URL }),
-        " · ",
-        h("a", "", ["Request access"], { href: "https://signup.usegatepass.com" }),
-      ]),
+  return h("div", "hero-first", [
+    h("p", "kicker", ["GatePass"]),
+    h("h1", "", ["Check the exact call before it runs."]),
+    h("p", "lede", ["One command prints a sample record and a link anyone can check. Nothing is sent. No account."]),
+    installLine(),
+    h("p", "caption", ["Not on npm yet. The package is private. Copying the line does not install it today."]),
+    h("p", "note", [
+      h("a", "text-link", ["Request access"], { href: "https://signup.usegatepass.com" }),
+      " · ",
+      h("a", "text-link", ["See a real record"], { href: VALID_SAMPLE_URL }),
     ]),
-    recordHost,
   ]);
 }
 

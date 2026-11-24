@@ -31,6 +31,25 @@ test("verify names a sample key", async () => {
   assert.equal(text.includes("\u2014"), false);
 });
 
+test("--sample is the installed command", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gatepass-flag-"));
+  const file = join(dir, "decision.json");
+  assert.equal(await run(["--sample", "--out", file]), 0);
+  const doc = JSON.parse(readFileSync(file, "utf8")) as {
+    kind: string;
+    namespaceId: string;
+    policyId: string;
+    playbookId: string;
+    firmId: string;
+  };
+  assert.equal(doc.kind, "gatepass.decision");
+  assert.equal(doc.namespaceId, "ns_sample_desk");
+  assert.equal(doc.policyId, "tier-sample-v1");
+  const shown = [doc.namespaceId, doc.policyId, doc.playbookId, doc.firmId].join(" ");
+  assert.equal(/\bdemo\b/i.test(shown), false);
+  assert.equal(/synthetic/i.test(shown), false);
+});
+
 test("sample writes a record the verify command accepts", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gatepass-"));
   const file = join(dir, "decision.json");
