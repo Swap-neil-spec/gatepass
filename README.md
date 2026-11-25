@@ -1,6 +1,43 @@
 # GatePass
 
-GatePass is a free approval gate for a tool call. It signs a record anyone can check with one link. No account.
+What you approved is what ran, and anyone can check it later.
+
+GatePass signs the exact tool call a person approved: the arguments, the resolved path, and the tool definition. A later check says whether that is the call that ran. Ed25519 or a passkey signature over plain JSON. No blockchain and no token. No account.
+
+## Quick start
+
+Node 20 or newer. From this repo:
+
+```bash
+npm install
+node --import tsx packages/cli/src/main.ts --sample
+node --import tsx packages/cli/src/main.ts verify record.json --args args.json
+```
+
+`gatepass-verify` is private and is not on npm yet, so `npx gatepass-verify` does not resolve until it is published. Do not publish it from this repo. When it is published, the release is built with npm provenance. Provenance says who built the package. It does not say which person approved a call.
+
+## Verdicts
+
+| Verdict | Meaning |
+| --- | --- |
+| Valid | The signature matches, the parties differ, and the record is active. |
+| Tampered | A byte changed, or the arguments, resolved path, or tool definition do not match. Facts are withheld. |
+| Revoked | The signature still matches and the authority does not stand. |
+| Rejected | The requester and the approver are the same party. |
+
+A record signed by the public sample key is labeled Sample. That key is not a live signer. A check that was not performed is not a pass. If you ask the verifier to check a path or a tool definition and the record does not bind one, the result is Tampered.
+
+## Clip
+
+A 30 second terminal clip belongs at `docs/assets/tamper-clip.gif`: a swapped amount is refused, then `gatepass-verify` prints Tampered. [How to record it](docs/RECORD_CLIP.md).
+
+## Why this exists
+
+A sandbox limits damage. A classifier guesses. A vendor log is written by the same operator who can edit it. GatePass sits on top of those and records the human decision: who approved which arguments, which resolved path, and which tool definition. The record can be checked by someone who trusts neither the agent nor the vendor.
+
+Fewer prompts, not more. A person can sign one mandate for a tool, an amount cap, a count, and an expiry. Calls inside it run. Anything outside it, or anything that changed, asks again. Every call still gets its own record.
+
+[Why not just a sandbox, auto mode, vendor logs, provenance, or crypto](docs/FAQ.md). [Threat model](docs/THREAT_MODEL.md). [What the verifier checks](docs/DECISION_RECORD.md).
 
 ## Install
 
@@ -108,7 +145,7 @@ A version 1 record hashed the arguments after the gate copied `caseRef` into the
 
 The action hash is the SHA-256 of canonical JSON for `{ "v": 1, "firmId", "agentId", "permitId", "tool", "args" }`. `args` is the same object used for `rawArgsHash` on a version 2 record.
 
-Valid means the signature matches and the record is not revoked. Invalid means the signature does not match, the link cannot be read, or the record is outside its time. Held means a person held a Valid record, and the next check says Revoked. Revoked means the signature still matches and the authority does not stand.
+Valid means the signature matches and the record is not revoked. Tampered means the signature does not match, the arguments do not match, or the link cannot be read. Held means a person held a Valid record, and the next check says Revoked. Revoked means the signature still matches and the authority does not stand. An old receipt that is not a Decision Record can still say Invalid.
 
 A record signed by the public sample key says Sample. That key is not a production signer.
 

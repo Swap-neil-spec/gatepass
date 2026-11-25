@@ -79,6 +79,20 @@ test("sample writes a record the verify command accepts", async () => {
     process.stdout.write = write;
   }
   const text = lines.join("");
+  const targets = join(dir, "targets.json");
+  writeFileSync(targets, JSON.stringify([{ key: "path", input: "notes.txt", resolved: "/tmp/notes.txt" }]));
+  const targetLines: string[] = [];
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    targetLines.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    assert.equal(await run(["verify", file, "--targets", targets]), 1);
+  } finally {
+    process.stdout.write = write;
+  }
+  assert.match(targetLines.join(""), /Tampered/);
+  assert.match(targetLines.join(""), /target_unbound/);
   assert.match(text, /Rejected/);
   assert.match(text, /same_party/);
   assert.match(text, /same party/);

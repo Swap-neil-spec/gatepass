@@ -10,6 +10,7 @@ export interface ApprovalApi {
   passkeyIds(secret: string): string[] | null;
   submit(secret: string, body: Record<string, unknown>): { ok: boolean; message: string };
   enroll(secret: string, body: Record<string, unknown>): { ok: boolean; message: string };
+  preview(secret: string, body: Record<string, unknown>): { ok: boolean; message: string };
 }
 
 export interface ApprovalServer {
@@ -56,7 +57,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, api: ApprovalAp
     text(res, 200, "text/javascript; charset=utf-8", approvalScript());
     return;
   }
-  const match = /^\/s\/([0-9a-f]{64})(\/pending|\/passkeys|\/enroll|\/decision)?$/.exec(url.pathname);
+  const match = /^\/s\/([0-9a-f]{64})(\/pending|\/passkeys|\/enroll|\/decision|\/mandate)?$/.exec(url.pathname);
   if (!match || !SECRET.test(match[1] ?? "")) {
     json(res, 404, { ok: false, message: "This approval link is not valid." });
     return;
@@ -85,7 +86,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, api: ApprovalAp
     json(res, 200, { ok: true, ids });
     return;
   }
-  if (req.method !== "POST" || (tail !== "/enroll" && tail !== "/decision")) {
+  if (req.method !== "POST" || (tail !== "/enroll" && tail !== "/decision" && tail !== "/mandate")) {
     json(res, 404, { ok: false, message: "This approval link is not valid." });
     return;
   }
@@ -100,7 +101,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, api: ApprovalAp
     json(res, 400, { ok: false, message: "The approval page sent a body that could not be read." });
     return;
   }
-  const result = tail === "/enroll" ? api.enroll(secret, body) : api.submit(secret, body);
+  const result = tail === "/enroll" ? api.enroll(secret, body) : tail === "/mandate" ? api.preview(secret, body) : api.submit(secret, body);
   json(res, result.ok ? 200 : 400, result);
 }
 

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { chmodSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, chmodSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { spawn as spawnProcess } from "node:child_process";
 import {
   actionHash,
@@ -20,18 +20,31 @@ import {
   issueDecisionRecord,
   issuePermit,
   issueReceipt,
+  mandateGap,
+  mandateTermsHash,
   parsePolicy,
   publicKeyHex,
   revokeDecisionRecord,
   safeEqual,
+  signCheckpoint,
+  signMandate,
   signText,
+  targetHash,
+  toolDefinitionHash,
   verifyDecisionRecord,
+  verifyMandate,
   verifyWebAuthnAssertion,
   webauthnChallenge,
+  type ArgumentLimit,
   type BudgetGrant,
   type DecisionRecordDoc,
+  type MandateTerms,
+  type OutsideSigner,
   type Permit,
   type RecordSignature,
+  type ResolvedTarget,
+  type MandateGap,
+  type SignedMandate,
   type WebAuthnProof,
 } from "@gatepass/kit";
 import { approverDirectory, loadApproverKey, type LocalApprover } from "./approver-key.js";
@@ -44,7 +57,10 @@ import { defaultCallPolicy, loadCallPolicy, readCallPolicyFile, type BudgetRule,
 import { classifyCall, factsFromTool, shouldHold, type CallKind, type ToolFacts } from "./classify.js";
 import { classificationLine, type MoneyTool } from "./money.js";
 import { challengeText, planCall, type LiveGrant } from "./plan.js";
+import { spawnOutsideSigner } from "./outside-signer.js";
 import { appendRecord, readRecordLog } from "./record-log.js";
+import { resolveArgTargets, sameTargets } from "./targets.js";
+import type { Witness } from "./witness.js";
 import {
   AGENT_ID,
   DEFAULT_RISKY_TOOLS,
@@ -75,6 +91,11 @@ export interface ProxyGateOptions {
   policyPath?: string;
   policyText?: string;
   approvers?: readonly NamedKey[];
+  /** Signs decision records and checkpoints. The seed stays in that signer. */
+  outsideSigner?: OutsideSigner;
+  /** When set with a key file, the gate spawns a signer process and does not read the seed. */
+  witnessKeyFile?: string;
+  witness?: Witness;
   listen?: boolean;
   openBrowser?: boolean;
   clock?: () => string;
@@ -133,6 +154,7 @@ export interface PendingView {
   budget: boolean;
   amount: string | null;
   currency: string | null;
+  resolved: string[];
 }
 
 export interface PolicyStatus {
@@ -145,7 +167,7 @@ export interface ProxyGate {
   risky(tool: string): boolean;
   review(input: ReviewInput): ReviewResult;
   hold(record: unknown, now: string): HoldResult;
-  noteTools(tools: readonly { name: string; inputSchema?: unknown; annotations?: unknown }[]): { line: string | null };
+  noteTools(tools: readonly { name: string; description?: unknown; inputSchema?: unknown; annotations?: unknown }[]): { line: string | null };
   armDefaultDeny(): void;
   policyStatus(): PolicyStatus;
   approvers(): { id: string; label: string }[];
@@ -153,6 +175,7 @@ export interface ProxyGate {
   listPending(secret: string): PendingView[] | null;
   submit(secret: string, body: Record<string, unknown>): { ok: boolean; message: string };
   enroll(secret: string, body: Record<string, unknown>): { ok: boolean; message: string };
+  previewMandate(secret: string, body: Record<string, unknown>): { ok: boolean; message: string; termsHash?: string; terms?: MandateTerms };
   passkeyIds(secret: string): string[] | null;
   page(): { origin: string; secret: string; url: string } | null;
   ready: Promise<void>;
@@ -168,6 +191,9 @@ interface CallMeta {
   signatures: RecordSignature[];
   budgetRef: string | null;
   budgetGrant: BudgetGrant | null;
+  resolvedTargets: ResolvedTarget[];
+  toolDefinitionHash: string | null;
+  mandateRef: string | null;
 }
 
 interface Prepared {
@@ -222,6 +248,15 @@ interface Pending {
   kind: CallKind;
   planReason: ReturnType<typeof planCall>["reason"];
   collected: Collected[];
+  boundTargets: ResolvedTarget[];
+  toolDefinitionHash: string | null;
+  mandateRef: string | null;
+  mandateDraft: MandateTerms | null;
+}
+
+interface LiveMandate {
+  mandate: SignedMandate;
+  used: number;
 }
 
 interface ActionBody {
@@ -247,6 +282,11 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
   const byId = new Map<string, Pending>();
   const used = new Set<string>();
   const schemas = new Map<string, ToolFacts>();
+  const toolDefs = new Map<string, string | null>();
+  const outsideSigner = sample
+    ? undefined
+    : options.outsideSigner ?? (options.witnessKeyFile ? spawnOutsideSigner(options.witnessKeyFile) : undefined);
+  const witness = sample ? undefined : options.witness;
   const permits = new Map<string, Permit>();
   const clock = options.clock ?? (() => new Date().toISOString());
   const sessionSecret = randomBytes(32).toString("hex");
@@ -267,6 +307,16 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
   const grants: LiveGrant[] = stored?.chainOk && callPolicy ? stored.grants.filter((grant) => grant.policyDigest === callPolicy.digest) : [];
   let head: string | null = stored?.head ?? null;
   let seq = stored?.seq ?? 1;
+  const logId = loadLogId(local?.directory ?? null, sample, stored?.records.at(-1)?.logId);
+  let chainSeq = nextChainSeq(stored?.records ?? []);
+  let firstHash: string | null = stored?.records[0]?.payloadHash ?? null;
+  let prevCheckpoint: string | null = null;
+  try {
+    prevCheckpoint = witness?.latest()?.checkpointHash ?? null;
+  } catch {
+    prevCheckpoint = null;
+  }
+  const mandates = loadMandates(local?.directory ?? null, stored?.records ?? []);
   let listFailed = false;
   let classifiedLine = "";
   if (stored) {
@@ -280,6 +330,7 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
         passkeyIds: (secret) => (secretOk(secret) ? passkeys.map((item) => item.credentialId) : null),
         submit: (secret, body) => submit(secret, body),
         enroll: (secret, body) => enroll(secret, body),
+        preview: (secret, body) => previewMandate(secret, body),
       })
     : null;
 
@@ -304,13 +355,15 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     });
   }
 
-  function noteTools(tools: readonly { name: string; inputSchema?: unknown; annotations?: unknown }[]): { line: string | null } {
+  function noteTools(tools: readonly { name: string; description?: unknown; inputSchema?: unknown; annotations?: unknown }[]): { line: string | null } {
     const next = new Map<string, ToolFacts>();
     const found: MoneyTool[] = [];
+    toolDefs.clear();
     for (const tool of tools) {
       if (!tool || typeof tool.name !== "string") continue;
       const facts = factsFromTool(tool);
       next.set(tool.name, facts);
+      toolDefs.set(tool.name, toolDefinitionHash(tool));
       if ((facts.moneyFields.length > 0 || riskyTools.has(tool.name)) && !quietTools.has(tool.name)) {
         found.push({ name: tool.name, fields: facts.moneyFields.length > 0 ? facts.moneyFields : ["name"] });
       }
@@ -366,6 +419,22 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     if (consequential && used.has(hashed)) {
       return plain("denied", "replay", "That approval was already used. The tool was not run.");
     }
+    if (prepared.plan.hold) {
+      const covered = matchingMandate(prepared, Date.parse(input.now));
+      if (covered) {
+        prepared.meta.mandateRef = covered.mandate.payloadHash;
+        prepared.meta.required = 0;
+        const version = callPolicy?.version ?? input.now.slice(0, 10);
+        prepared.policy = parsePolicy(policyDocument(input.tool, false, version));
+        const waiting = open.get(hashed);
+        if (waiting) {
+          waiting.state = "used";
+          open.delete(hashed);
+          byId.delete(waiting.id);
+        }
+        return signed(input, prepared, null, null, null, "recorded", "approved", "mandate", true);
+      }
+    }
     if (!prepared.plan.hold) {
       const reason = prepared.plan.reason === "budget" ? "budget" : "standing_policy";
       return signed(input, prepared, null, null, null, "recorded", "approved", reason, true);
@@ -378,6 +447,18 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
       return plain("denied", "expired", "That approval expired. Start again and approve within 5 minutes. The tool was not run.");
     }
     if (pending?.state === "approved") {
+      const drift = driftReason(pending, prepared);
+      if (drift) {
+        const denied = signed(input, prepared, null, null, null, "denied", "denied", drift, false);
+        return {
+          ...denied,
+          reason: drift,
+          message: drift === "target_mismatch"
+            ? `The resolved path changed after approval. ${input.tool} was not run. Record ${denied.record?.id ?? "none"}.`
+            : `The tool definition changed after approval. ${input.tool} was not run. Record ${denied.record?.id ?? "none"}.`,
+        };
+      }
+      if (pending.mandateRef) prepared.meta.mandateRef = pending.mandateRef;
       const approved = signed(input, prepared, pending, pending.method, pending.decidedAt, "would_have_sent", "approved", "approved", true);
       if (approved.status === "approved") {
         pending.state = "used";
@@ -459,6 +540,9 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
         signatures: [],
         budgetRef: plan.grant?.payloadHash ?? null,
         budgetGrant: null,
+        resolvedTargets: resolveArgTargets(raw),
+        toolDefinitionHash: toolDefs.get(input.tool) ?? null,
+        mandateRef: null,
       },
     };
   }
@@ -485,6 +569,10 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
       kind: prepared.kind,
       planReason: prepared.plan.reason,
       collected: [],
+      boundTargets: prepared.meta.resolvedTargets,
+      toolDefinitionHash: prepared.meta.toolDefinitionHash,
+      mandateRef: null,
+      mandateDraft: null,
     };
     open.set(prepared.meta.rawHash, pending);
     byId.set(pending.id, pending);
@@ -500,7 +588,7 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     return {
       status: "challenge",
       reason: "needs_human",
-      message: challengeText(input.tool, { hold: true, required: pending.required, budgetRule: pending.budgetRule, grant: null, reason: pending.planReason }, pending.collected.length),
+      message: `${challengeText(input.tool, { hold: true, required: pending.required, budgetRule: pending.budgetRule, grant: null, reason: pending.planReason }, pending.collected.length)}${mandateNote(prepared, Date.parse(input.now))}`,
       record: null,
       brief: null,
       verifyUrl: null,
@@ -530,9 +618,10 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     if (!CLOCK.test(now) || Date.parse(now) >= pending.expiresAt) {
       return { ok: false, message: "That approval expired. Start again and approve within 5 minutes." };
     }
-    if (decision !== "approve" && decision !== "approve_budget" && decision !== "deny") {
+    if (decision !== "approve" && decision !== "approve_budget" && decision !== "deny" && decision !== "approve_mandate") {
       return { ok: false, message: "Choose approve or deny." };
     }
+    if (decision === "approve_mandate") return signPendingMandate(pending, body, now);
     if (typeof body.argsDigest === "string" && body.argsDigest !== digest(canonical(pending.clean))) {
       return { ok: false, message: "These are not the arguments on the page. The tool was not run." };
     }
@@ -760,9 +849,25 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
         approvalsRequired,
         signatures,
         budgetGrant,
+        integrity: {
+          toolDefinitionHash: prepared.meta.toolDefinitionHash,
+          resolvedTargets: prepared.meta.resolvedTargets,
+          targetHash: targetHash(prepared.meta.resolvedTargets),
+          mandateRef: prepared.meta.mandateRef,
+          seq: chainSeq,
+          logId,
+        },
       },
       auditorPrivateKey: envelopeKey(),
+      outsideSigner,
     });
+    if (witness) {
+      try {
+        publishCheckpoint(record);
+      } catch {
+        return plain("denied", "witness", "The witness did not accept the chain head. The tool was not run.");
+      }
+    }
     if (logFile) {
       try {
         appendRecord(logFile, record);
@@ -771,13 +876,18 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
       }
     }
     head = record.payloadHash;
+    firstHash ??= record.payloadHash;
+    chainSeq += 1;
     if (forward && prepared.kind !== "read" && prepared.kind !== "standing") used.add(prepared.meta.rawHash);
+    if (forward && prepared.meta.mandateRef) noteMandateUse(prepared.meta.mandateRef);
     if (budgetGrant) rememberGrant(record);
     else if (forward && budgetRef && prepared.meta.amount) spend(budgetRef, prepared.meta.amount);
     const urls = verifyUrls(JSON.stringify(record));
-    const verb = budgetRef
-      ? "Covered by an approved budget"
-      : status === "approved"
+    const verb = reason === "mandate"
+      ? "Covered by a signed mandate"
+      : budgetRef
+        ? "Covered by an approved budget"
+        : status === "approved"
         ? result === "recorded"
           ? "Recorded"
           : "Approved"
@@ -893,8 +1003,22 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     if (!prior.ok || !prior.record) return holdNo("Hold only runs on a Valid record. This record was not changed.");
     const sampleRecord = prior.record.synthetic || prior.record.signer === "sample" || prior.record.publicKey === DEMO_AUDITOR_PUBLIC_KEY;
     const key = sampleRecord ? demoPrivateKey("auditor") : local?.privateKey;
-    if (!key) return holdNo("Hold could not sign this record. This record was not changed.");
-    const revoked = revokeDecisionRecord({ id: nextId("dr"), prior: prior.record, at: now, auditorPrivateKey: key });
+    if (!key && !outsideSigner) return holdNo("Hold could not sign this record. This record was not changed.");
+    const revoked = revokeDecisionRecord({
+      id: nextId("dr"),
+      prior: prior.record,
+      at: now,
+      auditorPrivateKey: key ?? demoPrivateKey("auditor"),
+      outsideSigner: sampleRecord ? undefined : outsideSigner,
+      nextSeq: prior.record.v === 3 ? chainSeq : undefined,
+    });
+    if (witness && !sampleRecord) {
+      try {
+        publishCheckpoint(revoked);
+      } catch {
+        return holdNo("The witness did not accept the chain head. This record was not changed.");
+      }
+    }
     if (logFile) {
       try {
         appendRecord(logFile, revoked);
@@ -903,6 +1027,8 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
       }
     }
     if (head === prior.record.payloadHash) head = revoked.payloadHash;
+    if (revoked.v === 3 && revoked.seq) chainSeq = revoked.seq + 1;
+    firstHash ??= revoked.payloadHash;
     const live = grants.find((grant) => grant.payloadHash === prior.record?.payloadHash);
     if (live) live.revoked = true;
     const urls = verifyUrls(JSON.stringify(revoked));
@@ -932,6 +1058,159 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     return [`http://localhost:${port}`, `http://127.0.0.1:${port}`];
   }
 
+  function publishCheckpoint(record: DecisionRecordDoc): void {
+    if (!witness || !outsideSigner || !record.seq) throw new Error("witness");
+    const checkpoint = signCheckpoint({
+      v: 1,
+      kind: "gatepass.checkpoint",
+      logId,
+      seq: record.seq,
+      head: record.payloadHash,
+      first: firstHash ?? record.payloadHash,
+      prevCheckpoint,
+      at: record.at,
+    }, outsideSigner);
+    witness.publish(checkpoint);
+    prevCheckpoint = checkpoint.payloadHash;
+  }
+
+  function previewMandate(secret: string, body: Record<string, unknown>): { ok: boolean; message: string; termsHash?: string; terms?: MandateTerms } {
+    if (!secretOk(secret)) return { ok: false, message: "This approval link is not valid." };
+    const pending = typeof body.id === "string" ? byId.get(body.id) : undefined;
+    if (!pending || pending.state !== "open" || typeof body.nonce !== "string" || !safeEqual(body.nonce, pending.nonce)) {
+      return { ok: false, message: "That call is no longer waiting." };
+    }
+    const now = clock();
+    if (!CLOCK.test(now) || Date.parse(now) >= pending.expiresAt) {
+      return { ok: false, message: "That approval expired. Start again and approve within 5 minutes." };
+    }
+    const method = body.method === "webauthn" ? "webauthn" : "ed25519";
+    const terms = pending.mandateDraft ?? buildTerms(pending, body, now, method);
+    if (!terms) return { ok: false, message: "This mandate could not be read." };
+    pending.mandateDraft = terms;
+    return { ok: true, message: "Sign this mandate. Calls inside it run, and each one gets its own record.", termsHash: mandateTermsHash(terms), terms };
+  }
+
+  function signPendingMandate(pending: Pending, body: Record<string, unknown>, now: string): { ok: boolean; message: string } {
+    if (sample) return { ok: false, message: "This Sample record does not open a mandate." };
+    const method = body.method;
+    if (method !== "webauthn" && method !== "ed25519") return { ok: false, message: "Choose how to sign this mandate." };
+    if (passkeyOnly && method !== "webauthn") return { ok: false, message: "This computer accepts a passkey only. The key file cannot approve." };
+    if (!methodAllowed(method)) return { ok: false, message: "This mandate cannot be signed that way." };
+    const terms = pending.mandateDraft ?? buildTerms(pending, body, now, method);
+    if (!terms) return { ok: false, message: "This mandate could not be read." };
+    const termsHash = mandateTermsHash(terms);
+    let proof: WebAuthnProof | null = null;
+    if (method === "webauthn") {
+      const checked = proofFromAssertion(body.assertion, termsHash);
+      if (!checked.ok) return { ok: false, message: checked.message };
+      proof = checked.proof;
+    }
+    const key = signingKey(method, typeof body.approverId === "string" ? body.approverId : undefined);
+    if (!key) return { ok: false, message: "That approval key is not on this computer." };
+    const approverId = method === "webauthn" ? "passkey" : key.id;
+    if (terms.approverId !== approverId) return { ok: false, message: "This mandate was prepared for a different key." };
+    if (mandateGap(terms, snapshot(pending.tool, pending.clean, pending.amount, pending.boundTargets, pending.toolDefinitionHash, Date.parse(now), 0))) {
+      return { ok: false, message: "This mandate does not cover the call that is waiting." };
+    }
+    let mandate: SignedMandate;
+    try {
+      mandate = signMandate(terms, { signer: method, proof, publicKey: key.publicKey, privateKey: key.privateKey });
+    } catch {
+      return { ok: false, message: "The passkey signature does not match this mandate." };
+    }
+    const signature = signText(approvalStatement({ actionHash: pending.hash, approverId, decision: "approve", decidedAt: now }), key.privateKey);
+    pending.collected = [{
+      approverId,
+      approverLabel: method === "webauthn" ? "Passkey" : key.label,
+      publicKey: key.publicKey,
+      identity: method === "webauthn" && proof ? `webauthn:${proof.publicKey}` : `ed25519:${key.publicKey}`,
+      method,
+      proof,
+      decidedAt: now,
+      decision: "approve",
+      signature,
+    }];
+    pending.method = method;
+    pending.proof = proof;
+    pending.decidedAt = now;
+    pending.mandateRef = mandate.payloadHash;
+    pending.mandateDraft = terms;
+    pending.required = 1;
+    pending.state = "approved";
+    rememberMandate(mandate);
+    return { ok: true, message: "Mandate signed. Calls inside it run, and each one gets its own record. Call the tool again with the same arguments." };
+  }
+
+  function matchingMandate(prepared: Prepared, nowMs: number): LiveMandate | null {
+    for (const live of mandates) {
+      const gap = mandateGap(live.mandate, snapshot(prepared.boundAction.tool, prepared.meta.raw, prepared.meta.amount, prepared.meta.resolvedTargets, prepared.meta.toolDefinitionHash, nowMs, live.used));
+      if (!gap) return live;
+    }
+    return null;
+  }
+
+  function mandateNote(prepared: Prepared, nowMs: number): string {
+    const live = mandates[0];
+    if (!live) return "";
+    const gap = mandateGap(live.mandate, snapshot(prepared.boundAction.tool, prepared.meta.raw, prepared.meta.amount, prepared.meta.resolvedTargets, prepared.meta.toolDefinitionHash, nowMs, live.used));
+    return gap ? ` ${gapLine(gap)}` : "";
+  }
+
+  function buildTerms(pending: Pending, body: Record<string, unknown>, now: string, method: "webauthn" | "ed25519"): MandateTerms | null {
+    const tools = readTools(body.tools, pending.tool);
+    const maxCount = readCount(body.maxCount);
+    const expiresAt = readExpiry(body.expiresAt, now);
+    const cap = readCap(body, pending.amount);
+    const limits = readLimits(body.argumentLimits);
+    const prefixes = readPrefixes(body.pathPrefixes, pending.boundTargets);
+    if (!tools || maxCount === null || !expiresAt || !cap || !limits || !prefixes) return null;
+    const approverId = method === "webauthn"
+      ? "passkey"
+      : typeof body.approverId === "string" && /^[a-z0-9_-]{3,64}$/.test(body.approverId)
+        ? body.approverId
+        : local?.id ?? "local_key";
+    const approverLabel = method === "webauthn" ? "Passkey" : ring.find((key) => key.id === approverId)?.label ?? "Local key";
+    const pins = tools.flatMap((tool) => {
+      const hash = toolDefs.get(tool);
+      return hash ? [{ tool, hash }] : [];
+    });
+    return {
+      v: 1,
+      kind: "gatepass.mandate",
+      id: `md_${digest(canonical({ hash: pending.hash, tools, maxCount, expiresAt, cap, limits, prefixes })).slice(7, 23)}`,
+      tools,
+      currency: cap.currency,
+      maxAmount: cap.amount,
+      maxCount,
+      expiresAt,
+      argumentLimits: limits,
+      pathPrefixes: prefixes,
+      toolDefinitionHashes: pins,
+      approverId,
+      approverLabel,
+    };
+  }
+
+  function driftReason(pending: Pending, prepared: Prepared): "target_mismatch" | "tool_definition" | null {
+    if (!sameTargets(pending.boundTargets, prepared.meta.resolvedTargets)) return "target_mismatch";
+    if (pending.toolDefinitionHash && pending.toolDefinitionHash !== prepared.meta.toolDefinitionHash) return "tool_definition";
+    return null;
+  }
+
+  function rememberMandate(mandate: SignedMandate): void {
+    mandates.push({ mandate, used: 0 });
+    if (!local) return;
+    const file = join(local.directory, "mandates.jsonl");
+    appendFileSync(file, `${JSON.stringify(mandate)}\n`, { mode: 0o600 });
+    chmodSync(file, 0o600);
+  }
+
+  function noteMandateUse(payloadHash: string): void {
+    const live = mandates.find((item) => item.mandate.payloadHash === payloadHash);
+    if (live) live.used += 1;
+  }
+
   return {
     risky,
     review,
@@ -955,6 +1234,7 @@ export function createProxyGate(options: ProxyGateOptions = {}): ProxyGate {
     },
     submit,
     enroll,
+    previewMandate,
     passkeyIds(secret) {
       return secretOk(secret) ? passkeys.map((item) => item.credentialId) : null;
     },
@@ -996,6 +1276,137 @@ export function formatLog(parts: {
   return formatNote(parts).replace(/sha256:[0-9a-f]{64}/g, "sha256:[redacted]");
 }
 
+function snapshot(
+  tool: string,
+  args: Record<string, unknown>,
+  amount: ParsedAmount | null,
+  resolvedTargets: readonly ResolvedTarget[],
+  toolDefinitionHash: string | null,
+  nowMs: number,
+  usedCount: number,
+) {
+  return {
+    tool,
+    args,
+    amount: amount?.major ?? null,
+    currency: amount?.currency ?? null,
+    resolvedTargets,
+    toolDefinitionHash,
+    nowMs,
+    usedCount,
+  };
+}
+
+function gapLine(gap: MandateGap): string {
+  if (gap === "expired") return "The mandate has expired.";
+  if (gap === "tool") return "This tool is outside the signed mandate.";
+  if (gap === "definition") return "The tool definition changed after the mandate was signed.";
+  if (gap === "path") return "The resolved path is outside the mandate.";
+  if (gap === "argument") return "An argument is outside the mandate.";
+  if (gap === "currency") return "This currency is outside the mandate.";
+  if (gap === "amount") return "This amount is above the mandate cap.";
+  return "The mandate has no uses left.";
+}
+
+function readTools(value: unknown, current: string): string[] | null {
+  if (value === undefined) return [current];
+  if (!Array.isArray(value) || value.length === 0 || value.length > 32) return null;
+  if (value.some((item) => typeof item !== "string" || !/^[a-z0-9_]{2,64}$/.test(item))) return null;
+  const tools = [...new Set(value as string[])].sort();
+  return tools.includes(current) ? tools : null;
+}
+
+function readCount(value: unknown): number | null {
+  if (value === undefined) return 5;
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10_000 ? value : null;
+}
+
+function readExpiry(value: unknown, now: string): string | null {
+  const start = Date.parse(now);
+  if (value === undefined) return new Date(start + 15 * 60 * 1000).toISOString();
+  if (typeof value !== "string" || !CLOCK.test(value)) return null;
+  const end = Date.parse(value);
+  if (!Number.isFinite(end) || end <= start || end > start + 24 * 60 * 60 * 1000) return null;
+  return value;
+}
+
+function readCap(body: Record<string, unknown>, amount: ParsedAmount | null): { amount: string | null; currency: string | null } | null {
+  if (body.maxAmount === undefined && body.currency === undefined) {
+    return amount ? { amount: amount.major, currency: amount.currency } : { amount: null, currency: null };
+  }
+  if (typeof body.maxAmount !== "string" || !/^\d{1,12}\.\d{2}$/.test(body.maxAmount)) return null;
+  if (typeof body.currency !== "string" || !/^[A-Z]{3}$/.test(body.currency)) return null;
+  return { amount: body.maxAmount, currency: body.currency };
+}
+
+function readLimits(value: unknown): ArgumentLimit[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 32) return null;
+  const limits: ArgumentLimit[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const limit = item as Record<string, unknown>;
+    if (typeof limit.key !== "string" || !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(limit.key)) return null;
+    if (limit.op !== "eq" && limit.op !== "max" && limit.op !== "prefix") return null;
+    if (typeof limit.value !== "string" || limit.value.length < 1 || limit.value.length > 256) return null;
+    limits.push({ key: limit.key, op: limit.op, value: limit.value });
+  }
+  return limits;
+}
+
+function readPrefixes(value: unknown, targets: readonly ResolvedTarget[]): string[] | null {
+  if (value === undefined) {
+    return [...new Set(targets.map((target) => dirname(target.resolved)).filter((prefix) => prefix.length > 1 && prefix !== "/"))].sort();
+  }
+  if (!Array.isArray(value) || value.length > 32) return null;
+  if (value.some((item) => typeof item !== "string" || item.length < 1 || item.length > 4096 || item.includes("\0"))) return null;
+  return [...new Set(value as string[])].sort();
+}
+
+function loadLogId(directory: string | null, sample: boolean, previous: string | undefined): string {
+  if (previous && /^[A-Za-z0-9_-]{4,80}$/.test(previous)) return previous;
+  if (sample || !directory) return "log_sample";
+  const file = join(directory, "log-id.txt");
+  try {
+    const text = readFileSync(file, "utf8").trim();
+    if (/^[A-Za-z0-9_-]{4,80}$/.test(text)) return text;
+  } catch {
+    /* a new log */
+  }
+  const id = `log_${randomBytes(8).toString("hex")}`;
+  writeFileSync(file, id, { mode: 0o600 });
+  chmodSync(file, 0o600);
+  return id;
+}
+
+function nextChainSeq(records: readonly DecisionRecordDoc[]): number {
+  let max = 0;
+  for (const record of records) if (typeof record.seq === "number" && record.seq > max) max = record.seq;
+  return max + 1;
+}
+
+function loadMandates(directory: string | null, records: readonly DecisionRecordDoc[]): LiveMandate[] {
+  if (!directory) return [];
+  const file = join(directory, "mandates.jsonl");
+  if (!existsSync(file)) return [];
+  const mandates: LiveMandate[] = [];
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    if (line.trim().length === 0) continue;
+    try {
+      const checked = verifyMandate(JSON.parse(line) as unknown);
+      if (checked.ok) mandates.push({ mandate: checked.mandate, used: 0 });
+    } catch {
+      continue;
+    }
+  }
+  for (const record of records) {
+    if (!record.mandateRef || record.revokeStatus === "revoked" || record.result === "denied" || record.result === "revoked") continue;
+    const live = mandates.find((item) => item.mandate.payloadHash === record.mandateRef);
+    if (live) live.used += 1;
+  }
+  return mandates;
+}
+
 function viewOf(pending: Pending): PendingView {
   return {
     id: pending.id,
@@ -1010,6 +1421,7 @@ function viewOf(pending: Pending): PendingView {
     budget: pending.budgetRule !== null && pending.required <= 1,
     amount: pending.amount?.major ?? null,
     currency: pending.amount?.currency ?? null,
+    resolved: pending.boundTargets.map((target) => target.resolved),
   };
 }
 

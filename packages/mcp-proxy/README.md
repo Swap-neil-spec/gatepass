@@ -1,6 +1,6 @@
 # gatepass-mcp
 
-GatePass is a free approval gate for a tool call. This package wraps an MCP server you already run. Risky tools, and tools whose inputs move money, wait until a person approves the exact arguments on a page on this computer. Each finished call gets a signed record and one link to the free check page. No account.
+GatePass is a free approval gate for a tool call. This package wraps an MCP server you already run. Risky tools, and tools whose inputs move money, wait until a person approves the exact arguments on a page on this computer. The record binds those arguments, the resolved file path, and a hash of the tool definition. If the path resolves somewhere else, or the tool definition changes, the call is not forwarded. A person can sign one mandate instead, scoped to tools, an amount cap, a count, and an expiry. Each finished call gets a signed record and one link to the free check page. No account.
 
 The npm name is `gatepass-mcp`. This package is private and is not published. Do not publish it.
 

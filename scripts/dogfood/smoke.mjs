@@ -216,7 +216,7 @@ try {
   const rejected = spawnSync(process.execPath, ["--import", "tsx", "packages/cli/src/main.ts", "verify", tamperedFile], {
     encoding: "utf8",
   });
-  if (rejected.status === 0 || !rejected.stdout.includes("Invalid")) fail("a changed record still verified");
+  if (rejected.status === 0 || !rejected.stdout.includes("Tampered")) fail("a changed record still verified");
 
   await page.goto("http://127.0.0.1:4173", { waitUntil: "networkidle" });
   const description = await page.locator('meta[name="description"]').getAttribute("content");
