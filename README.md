@@ -14,7 +14,7 @@ node --import tsx packages/cli/src/main.ts --sample
 node --import tsx packages/cli/src/main.ts verify record.json --args args.json
 ```
 
-`gatepass-verify` is private and is not on npm yet, so `npx gatepass-verify` does not resolve until it is published. Do not publish it from this repo. When it is published, the release is built with npm provenance. Provenance says who built the package. It does not say which person approved a call.
+The published checker is [`gatepass-verify` 0.1.0](https://www.npmjs.com/package/gatepass-verify) on npm, Apache-2.0, with [npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/gatepass-verify@0.1.0). This repository is MIT and private. Do not publish it from here. Provenance says who built the package. It does not say which person approved a call.
 
 ## Verdicts
 
@@ -50,7 +50,7 @@ npx gatepass-verify verify record.json --args args.json
 
 `--sample` prints a sample Decision Record. Add `--out record.json` to write a file. `verify` checks that file. `--args args.json` checks the original tool arguments. `--require-active` exits non-zero when the record is revoked.
 
-The package is private and is not on npm yet, so this command does not resolve from the registry until it is published. Do not publish it from this repo.
+That command resolves to the published `gatepass-verify` package, Apache-2.0. This repository is MIT and private. Do not publish it from here.
 
 ## Claude Desktop
 

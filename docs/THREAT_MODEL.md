@@ -1,6 +1,6 @@
 # Threat model
 
-25 November 2026. This is the check a reviewer can hold the record to. It is not a pentest and not a promise that a novel attack fails. Wiz's public write-up of GhostApproval describes one pattern this table is built for: the approval showed one file, and the write landed on another, including `~/.ssh/authorized_keys`. <https://www.wiz.io/blog/ghostapproval-a-trust-boundary-gap-in-ai-coding-assistants>
+25 November 2026. This is the check a reviewer can hold the record to. It is not a pentest and not a promise that a novel attack fails. Wiz's write-up of GhostApproval describes one pattern this table is built for: a person was asked to approve an edit to a project file, and the write followed a symlink to `~/.ssh/authorized_keys`. [GhostApproval](https://www.wiz.io/blog/ghostapproval-a-trust-boundary-gap-in-ai-coding-assistants).
 
 | Attack | What GatePass binds | What it does not cover | If it fails |
 | --- | --- | --- | --- |
