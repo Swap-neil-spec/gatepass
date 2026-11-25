@@ -13,10 +13,32 @@ import {
 import type { ActionCall, Permit, Policy, Receipt } from "./types.js";
 
 export const SAMPLE_NOW = "2026-10-28T18:02:14.000Z";
-export const SAMPLE_FIRM_ID = "firm_demo_bd";
-export const SAMPLE_FIRM_LABEL = "Demo BD (synthetic)";
+export const SAMPLE_FIRM_ID = "firm_sample_desk";
+export const SAMPLE_FIRM_LABEL = "Sample desk";
+export const SAMPLE_NAMESPACE_ID = "ns_sample_desk";
+export const SAMPLE_PROFILE_ID = "gp_ns_sample_desk";
+export const SAMPLE_PLAYBOOK_ID = "pb_sample_desk_ops";
+export const SAMPLE_POLICY_ID = "tier-sample-v1";
 export const SAMPLE_CASE = "ACAT-1182";
 export const SAMPLE_FOCUS_ID = "gp_rc_7Q2X";
+
+export const LEGACY_SAMPLE_FIRM_LABEL = "Demo BD (synthetic)";
+export const LEGACY_SAMPLE_PLAYBOOK_ID = "pb_demo_bd_ops";
+export const LEGACY_SAMPLE_POLICY_ID = "tier-synthetic-v1";
+
+export function publicSampleFirm(label: string): string {
+  return label === SAMPLE_FIRM_LABEL || label === LEGACY_SAMPLE_FIRM_LABEL ? "Sample" : label;
+}
+
+export function publicSamplePlaybook(id: string, version: string): string | null {
+  if (id === SAMPLE_PLAYBOOK_ID || id === LEGACY_SAMPLE_PLAYBOOK_ID) return `Sample ${version}`;
+  return null;
+}
+
+export function publicSamplePolicy(id: string): string | null {
+  if (id === SAMPLE_POLICY_ID || id === LEGACY_SAMPLE_POLICY_ID) return "Sample policy";
+  return null;
+}
 
 const ISSUED_AT = "2026-10-28T14:00:00.000Z";
 const EXPIRES_AT = "2026-11-03T22:00:00.000Z";
@@ -24,7 +46,7 @@ const READ_AT = "2026-10-28T18:01:40.000Z";
 const DECIDED_AT = "2026-10-28T18:02:11.000Z";
 
 export interface SampleChain {
-  label: "synthetic";
+  label: "sample";
   focusId: string;
   chain: Receipt[];
 }
@@ -97,7 +119,7 @@ export function buildSampleChain(policyInput: unknown): SampleChain {
     auditorPrivateKey: demoPrivateKey("auditor"),
   });
 
-  return { label: "synthetic", focusId: SAMPLE_FOCUS_ID, chain: [readReceipt, sendReceipt] };
+  return { label: "sample", focusId: SAMPLE_FOCUS_ID, chain: [readReceipt, sendReceipt] };
 }
 
 export function buildSamePartyDecision(policyInput: unknown): DecisionRecordDoc {
@@ -144,9 +166,9 @@ export function buildSamePartyDecision(policyInput: unknown): DecisionRecordDoc 
   return issueDecisionRecord({
     id: "dr_self_party",
     receipt,
-    namespaceId: "ns_demo_bd",
-    profileId: "gp_ns_demo_bd",
-    playbookId: "pb_demo_bd_ops",
+    namespaceId: "ns_sample_desk",
+    profileId: "gp_ns_sample_desk",
+    playbookId: "pb_sample_desk_ops",
     playbookVersion: "2026-10-29",
     policyId: policy.id,
     policyVersion: policy.version,

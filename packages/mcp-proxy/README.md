@@ -53,7 +53,7 @@ npx gatepass-mcp evidence --from 2026-11-01 --to 2026-11-17 --out ./evidence
 npx gatepass-mcp conformance
 ```
 
-`evidence` writes `records.json`, `summary.json`, and `report.html` for a date range. The HTML is static. It names who approved what, the amounts, denials, revocations, and the policy version. Check a record offline with `node --import tsx packages/cli/src/main.ts verify record.json --args args.json`. Version 2 binds the hash to the original arguments. `caseRef` stays on the record and is not part of that hash. Version 1 records still verify. If you omit `caseRef`, the checker adds the value printed on the record and tries again.
+`evidence` writes `records.json`, `summary.json`, and `report.html` for a date range. The HTML is static. It names who approved what, the amounts, denials, revocations, and the policy version. Check a record offline with `npx gatepass-verify verify record.json --args args.json`. Version 2 binds the hash to the original arguments. `caseRef` stays on the record and is not part of that hash. Version 1 records still verify. If you omit `caseRef`, the checker adds the value printed on the record and tries again.
 
 `conformance` runs scenarios S1 to S18. `--adapter file.js` loads `createAdapter` so another gate can run the same scenarios.
 

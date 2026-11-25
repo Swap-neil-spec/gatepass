@@ -4,15 +4,16 @@ GatePass is a free approval gate for a tool call. It signs a record anyone can c
 
 ## Install
 
+Node 20 or newer. Package `gatepass-verify`, version 0.1.0.
+
 ```bash
-npx gatepass-mcp
+npx gatepass-verify --sample
+npx gatepass-verify verify record.json --args args.json
 ```
 
-That command runs a Sample refund on this computer. Nothing is sent. It prints what happened and one verify link.
+`--sample` prints a sample Decision Record. Add `--out record.json` to write a file. `verify` checks that file. `--args args.json` checks the original tool arguments. `--require-active` exits non-zero when the record is revoked.
 
-The package name is `gatepass-mcp`. It is private and is not on npm yet, so this command does not resolve from the registry until it is published. Do not publish it from this repo.
-
-From a checkout of this repo, the same first run is `npm run quickstart`.
+The package is private and is not on npm yet, so this command does not resolve from the registry until it is published. Do not publish it from this repo.
 
 ## Claude Desktop
 
@@ -96,10 +97,9 @@ The link is `https://verify.usegatepass.com/#gp=` plus the record. The check run
 
 To check a record against the original tool arguments, with no network:
 
-From a checkout:
-
 ```bash
-node --import tsx packages/cli/src/main.ts verify record.json --args args.json
+npx gatepass-verify --sample
+npx gatepass-verify verify record.json --args args.json
 ```
 
 Version 2 records bind `rawArgsHash` and `argsHash` to the canonical JSON of those arguments. `caseRef` is metadata on the record. It is not part of the argument hash. Pass the arguments the tool was called with. Do not add `caseRef` yourself.

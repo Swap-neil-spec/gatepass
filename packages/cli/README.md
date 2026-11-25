@@ -1,13 +1,15 @@
 # gatepass verify
 
-Check a decision record, or an older receipt, without an account and without a network call. The demo key is a public fixture.
+Check a decision record, or an older receipt, without an account and without a network call. The sample key is a public fixture.
+
+Node 20 or newer. Package `gatepass-verify`, version 0.1.0.
 
 ```bash
-node --import tsx packages/cli/src/main.ts sample --out /tmp/gatepass-decision.json
-node --import tsx packages/cli/src/main.ts verify /tmp/gatepass-decision.json
+npx gatepass-verify --sample
+npx gatepass-verify verify record.json --args args.json
 ```
 
-From the repo root the same commands are `npm run gatepass -- sample --out /tmp/gatepass-decision.json` and `npm run gatepass -- verify /tmp/gatepass-decision.json`.
+`--sample` prints a sample Decision Record. Add `--out record.json` to write a file. `verify` checks that file. `--args args.json` checks the original tool arguments. `--require-active` exits non-zero when the record is revoked.
 
 `verify --args args.json` checks that those arguments hash to the record. A mismatch prints Invalid and withholds the rest.
 

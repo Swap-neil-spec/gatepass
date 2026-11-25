@@ -46,12 +46,11 @@ The embeddable checker is [packages/verifier](../packages/verifier/README.md), p
 
 ## Issue one
 
-From a checkout of this repo, with Node 20:
+Node 20 or newer. Package `gatepass-verify`, version 0.1.0.
 
 ```bash
-npm install
-npm run gatepass -- sample --out /tmp/gatepass-decision.json
-npm run gatepass -- verify /tmp/gatepass-decision.json
+npx gatepass-verify --sample
+npx gatepass-verify verify record.json --args args.json
 ```
 
 The second command prints `Verified` and exits 0. Open `npm run verify` and paste the same file. The word is Valid. Change one field and the word is Tampered. There is no hosted signup in this step.

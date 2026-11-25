@@ -1,24 +1,25 @@
 # Self-serve gate
 
-Node 20 is the only setup. These commands are the whole path from a checkout to a verified Decision Record. No account. No host. Nothing is sent.
+Node 20 or newer. Package `gatepass-verify`, version 0.1.0. These commands are the whole path to a verified Decision Record. No account. No host. Nothing is sent.
 
 ```bash
-npm install
-npm run gatepass -- sample --out /tmp/gatepass-decision.json
-npm run gatepass -- verify /tmp/gatepass-decision.json
+npx gatepass-verify --sample
+npx gatepass-verify verify record.json --args args.json
 ```
+
+`--sample` prints a sample Decision Record. Add `--out record.json` to write a file. `verify` checks that file. `--args args.json` checks the original tool arguments. `--require-active` exits non-zero when the record is revoked.
 
 `verify` prints `Verified` and exits 0. That is the gate.
 
 ## Checklist
 
-- [ ] `npm install` finished on Node 20.
-- [ ] `npm run gatepass -- sample --out /tmp/gatepass-decision.json` wrote a file.
-- [ ] `npm run gatepass -- verify /tmp/gatepass-decision.json` printed `Verified`.
+- [ ] Node 20 or newer is installed. Package `gatepass-verify`, version 0.1.0.
+- [ ] `npx gatepass-verify --sample --out record.json` wrote a file.
+- [ ] `npx gatepass-verify verify record.json --args args.json` printed `Verified`.
 - [ ] `npm run verify`, then Paste that file, then Check this link. The word is Valid.
 - [ ] Change one field, for example `result`, and check again. The word is Tampered.
 - [ ] Optional. The format is [SPEC.md](SPEC.md), experimental v0.1. It is not an IETF standard.
-- [ ] Optional. `npm run verifier -- /tmp/gatepass-decision.json` prints `Valid`. That command is the embeddable checker, `@gatepass/verifier`. It is not published to npm.
+- [ ] Optional. `npx gatepass-verify verify record.json --args args.json` prints `Verified`. Package `gatepass-verify`, version 0.1.0. It is not published to npm.
 
 The page link **Issue your own Decision Record in 60s** opens the spec, which has the same commands. It is not a hosted signup.
 

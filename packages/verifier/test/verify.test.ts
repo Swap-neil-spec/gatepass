@@ -19,7 +19,7 @@ const now = "2026-10-28T18:02:14.000Z";
 const args = { caseRef: "ACAT-1182", template: "pending_at_clearing" };
 
 async function issued() {
-  const gateway = createGateway({ policy, playbook, namespace: "ns_demo_bd" });
+  const gateway = createGateway({ policy, playbook, namespace: "ns_sample_desk" });
   gateway.assignPlaybook("drafter-02", playbook.id);
   const done = await gateway.invoke({
     agentId: "drafter-02",

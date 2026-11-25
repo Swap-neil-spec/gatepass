@@ -19,8 +19,9 @@ test("the apex site publishes dist, the waitlist function, and the sample clip",
   assert.equal(/\bdemo\b/i.test(toml), false);
   assert.match(toml, /signup\/netlify\/functions/);
   const landing = read("src/landing.ts");
-  assert.match(landing, /Every agent action, with a verifiable receipt/);
-  assert.match(landing, /Receipt everything\. Interrupt rarely/);
+  assert.match(landing, /Check the exact call before it runs/);
+  assert.match(landing, /npx gatepass-verify --sample/);
+  assert.match(landing, /text-link/);
   assert.equal(landing.split("See a real record").length - 1, 2);
   assert.match(landing, /GOLDEN_VERIFY_URL/);
   assert.match(landing, /https:\/\/signup\.usegatepass\.com/);
