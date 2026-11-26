@@ -45,7 +45,7 @@ A high-risk tool cannot be scoped `always` in the playbook file. The parser reje
 
 ## MCP stub
 
-`npm run mcp` starts a stdio server with `draft_status_update` and `close_case`, plus `assign_playbook`, `get_governance_profile`, `search_decision_log`, and `forget_decision`. It assigns `drafter-02` to Demo BD ops in namespace `ns_demo_bd` and uses the frozen desk clock. Notes go to stderr. The protocol stays on stdout. A tool argument cannot point the call at another namespace.
+`npm run mcp` starts a stdio server with `draft_status_update`, `send_status`, `send_client_message`, and `close_case`, plus `assign_playbook`, `get_governance_profile`, `search_decision_log`, and `forget_decision`. It assigns `drafter-02` to Demo BD ops in namespace `ns_demo_bd` and uses the frozen desk clock. Notes go to stderr. The protocol stays on stdout. A tool argument cannot point the call at another namespace. A routed `tools/call` without an exact-arg permit returns an experimental SEP-2643 denial. The note is [MCP_SEP2643.md](MCP_SEP2643.md). That note is a draft reading, not an MCP standard.
 
 How a Cursor, Claude, or Hermes-style runner points at it, and what a close challenge looks like, is in [packages/mcp-gatepass/README.md](../packages/mcp-gatepass/README.md).
 

@@ -40,16 +40,8 @@ Use the node command so the client's stdout stays the protocol:
 
 The process is one namespace, `ns_demo_bd`. A tool argument cannot switch desks. `get_governance_profile` returns the standing profile. `assign_playbook` seats another synthetic agent on that same profile. `search_decision_log` reads this namespace only. `forget_decision` hides a row from active recall and leaves it in the audit when `includeForgotten` is true.
 
-`draft_status_update` drafts a note. Under this playbook a draft stands, and the receipt says `recorded`.
+`draft_status_update` drafts a note. Under this playbook a draft stands, and the receipt says `recorded`. It does not use the denial envelope below.
 
-`close_case` asks to close. The first call returns a challenge and does not run the callback. Send the same arguments again with `gatepassDecision` set to `approve` or `deny`. `clearingConfirmed` must be `true`. `unattended: true` is a denial.
+`close_case`, `send_status`, and `send_client_message` need an exact-arg permit. A `tools/call` that does not already have one returns an experimental SEP-2643 denial. The shape is the draft at commit `36d1052`, described in [docs/MCP_SEP2643.md](../../docs/MCP_SEP2643.md). It is not an MCP standard. The playbook route picks the hint: `close_case` is attended (`url`), `send_status` is the reviewer queue (`task`), and `send_client_message` is one exact call (`authorization_remediation`). Echo `authorizationContextId` on the retry. A change in the arguments is rejected. `unattended: true` is a denial.
 
-```json
-{
-  "caseRef": "ACAT-1182",
-  "clearingConfirmed": true,
-  "gatepassDecision": "approve"
-}
-```
-
-The receipt result is `would_have_closed`. The callback only echoes a shadow flag.
+`callDemoTool` can still pass `gatepassDecision` on the same invocation. `tools/call` for those three tools cannot. The protocol path wants the handle. After a correlated approval the receipt result is `would_have_closed` or `would_have_sent`. The callback only echoes a shadow flag. `clearingConfirmed` must be `true` on a close.

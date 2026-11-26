@@ -8,6 +8,8 @@ test("the stub lists the gated tools and the continuity tools", async () => {
   const names = toolList().map((tool) => tool.name);
   assert.deepEqual(names, [
     "draft_status_update",
+    "send_status",
+    "send_client_message",
     "close_case",
     "assign_playbook",
     "get_governance_profile",
@@ -15,7 +17,7 @@ test("the stub lists the gated tools and the continuity tools", async () => {
     "forget_decision",
   ]);
   const listed = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/list" }, createDemoSession());
-  assert.equal((listed?.result as { tools: unknown[] }).tools.length, 6);
+  assert.equal((listed?.result as { tools: unknown[] }).tools.length, 8);
 });
 
 test("a draft is recorded and a close waits for a person", async () => {

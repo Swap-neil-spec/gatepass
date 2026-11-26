@@ -4,13 +4,13 @@
   "version": "2026-10-29",
   "policyId": "tier-synthetic-v1",
   "retention": "json_csv",
-  "notes": "Synthetic Demo BD playbook for ops. Not legal advice. Assign the same id to another agent to reuse it.",
+  "notes": "Synthetic Demo BD playbook for ops. Not legal advice. Assign the same id to another agent to reuse it. A route of reviewer, attended, or transaction is read by the MCP stub.",
   "approverIds": ["ops_j_rivera"],
   "tools": [
     { "name": "read_case", "risk": "low", "scope": "always" },
     { "name": "draft_status", "risk": "low", "scope": "session" },
-    { "name": "send_status", "risk": "high", "scope": "once" },
-    { "name": "send_client_message", "risk": "high", "scope": "once" },
-    { "name": "close_transfer", "risk": "high", "scope": "once" }
+    { "name": "send_status", "risk": "high", "scope": "once", "route": "reviewer" },
+    { "name": "send_client_message", "risk": "high", "scope": "once", "route": "transaction" },
+    { "name": "close_transfer", "risk": "high", "scope": "once", "route": "attended" }
   ]
 }
