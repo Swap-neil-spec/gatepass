@@ -14,7 +14,7 @@ node --import tsx packages/cli/src/main.ts --sample
 node --import tsx packages/cli/src/main.ts verify record.json --args args.json
 ```
 
-The published checker is [`gatepass-verify` 0.1.0](https://www.npmjs.com/package/gatepass-verify) on npm, Apache-2.0, with [npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/gatepass-verify@0.1.0). This repository is MIT and private. Do not publish it from here. Provenance says who built the package. It does not say which person approved a call.
+The published checker is [`gatepass-verify`](https://www.npmjs.com/package/gatepass-verify) on npm, Apache-2.0, with npm provenance. It checks GatePass records, AP2 mandates, and Verifiable Intent receipts. Provenance says who built the package. It does not say which person approved a call.
 
 ## Verdicts
 
