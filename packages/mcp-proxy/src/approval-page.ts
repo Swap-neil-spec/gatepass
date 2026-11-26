@@ -202,8 +202,8 @@ async function createPasskey(item) {
   });
 }
 
-async function getAssertion(item, ids) {
-  const challenge = new TextEncoder().encode(item.actionHash);
+async function getAssertion(item, ids, challengeText) {
+  const challenge = new TextEncoder().encode(challengeText || item.actionHash);
   const allow = ids.map((id) => ({ type: "public-key", id: b64ToBytes(id) }));
   return navigator.credentials.get({
     publicKey: {
@@ -239,6 +239,50 @@ async function approvePasskey(item, article) {
     const name = cause && cause.name;
     if (name === "NotAllowedError") showError("The passkey step was cancelled.");
     else showError(cause && cause.message ? cause.message : "The passkey could not sign this call. You can approve with the key on this computer.");
+  } finally {
+    clearBusy(article);
+  }
+}
+
+async function signMandatePasskey(item, article) {
+  if (!window.PublicKeyCredential) {
+    showError("This browser has no passkey. Use the key on this computer.");
+    return;
+  }
+  setBusy(article, "Waiting for the passkey.");
+  clearError();
+  try {
+    let ids = await passkeyIds();
+    if (ids.length === 0) {
+      const created = await createPasskey(item);
+      if (!created) throw new Error("The passkey was not created.");
+      await enroll(item, created);
+      ids = [created.id];
+    }
+    const preview = await post("/mandate", { id: item.id, nonce: item.nonce, method: "webauthn" });
+    if (!preview || preview.ok !== true || typeof preview.termsHash !== "string") {
+      throw new Error(preview && preview.message ? preview.message : "This mandate could not be read.");
+    }
+    const assertion = await getAssertion(item, ids, preview.termsHash);
+    if (!assertion) throw new Error("The passkey was not used.");
+    const response = assertion.response;
+    await post("/decision", {
+      id: item.id,
+      nonce: item.nonce,
+      decision: "approve_mandate",
+      method: "webauthn",
+      assertion: {
+        credentialId: assertion.id,
+        authenticatorData: bytesToB64(new Uint8Array(response.authenticatorData)),
+        clientDataJSON: bytesToB64(new Uint8Array(response.clientDataJSON)),
+        signature: bytesToB64(new Uint8Array(response.signature)),
+      },
+    });
+    finish(article, "Mandate signed. Calls inside it run, and each one gets its own record.");
+  } catch (cause) {
+    const name = cause && cause.name;
+    if (name === "NotAllowedError") showError("The passkey step was cancelled.");
+    else showError(cause && cause.message ? cause.message : "The passkey could not sign this mandate.");
   } finally {
     clearBusy(article);
   }
@@ -321,6 +365,23 @@ function render(items, passkeyOnly, approvers) {
       note.textContent = "A passkey is required on this computer.";
     }
     actions.append(refuse);
+    const mandateText = item.amount
+      ? "Sign a mandate: this tool, up to " + item.amount + " " + (item.currency || "USD") + ", 5 uses, 15 minutes"
+      : "Sign a mandate: this tool, 5 uses, 15 minutes";
+    if (!passkeyOnly) {
+      const mandate = document.createElement("button");
+      mandate.type = "button";
+      mandate.className = "secondary";
+      mandate.textContent = mandateText;
+      mandate.addEventListener("click", () => { void approveLocal(item, article, "approve_mandate"); });
+      actions.append(mandate);
+    }
+    const passkeyMandate = document.createElement("button");
+    passkeyMandate.type = "button";
+    passkeyMandate.className = "secondary";
+    passkeyMandate.textContent = "Passkey. " + mandateText;
+    passkeyMandate.addEventListener("click", () => { void signMandatePasskey(item, article); });
+    actions.append(passkeyMandate);
     if (item.budget) {
       const budget = document.createElement("button");
       budget.type = "button";
@@ -330,6 +391,15 @@ function render(items, passkeyOnly, approvers) {
       actions.append(budget);
     }
     article.append(heading, renderArgs(item.args));
+    if (Array.isArray(item.resolved)) {
+      for (const resolved of item.resolved) {
+        if (typeof resolved !== "string" || resolved.length === 0) continue;
+        const target = document.createElement("p");
+        target.className = "meta";
+        target.textContent = "Resolved target: " + resolved;
+        article.append(target);
+      }
+    }
     if (item.required > 1) {
       const count = document.createElement("p");
       count.className = "meta";

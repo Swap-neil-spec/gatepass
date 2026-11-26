@@ -1,6 +1,7 @@
 import { actionHash } from "./approve.js";
 import { canonical } from "./canonical.js";
 import { digest, publicKeyHex, safeEqual, signText, verifyText } from "./crypto.js";
+import { integrityShape, toolDefinitionHash, verifyMandate, type OutsideSigner, type RecordIntegrity, type ResolvedTarget, type ToolDefinitionInput } from "./integrity.js";
 import { DEMO_AUDITOR_PUBLIC_KEY } from "./keys.js";
 import { verifyPayload } from "./receipt.js";
 import { isWebAuthnProof, verifyWebAuthnAssertion, type WebAuthnProof } from "./webauthn.js";
@@ -97,6 +98,7 @@ export interface RecordBinding {
   approvalsRequired: number;
   signatures: RecordSignature[];
   budgetGrant: BudgetGrant | null;
+  integrity?: RecordIntegrity;
 }
 
 const V2_KEYS = [
@@ -108,6 +110,8 @@ const V2_KEYS = [
   "signatures",
   "budgetGrant",
 ] as const;
+
+const V3_KEYS = ["toolDefinitionHash", "resolvedTargets", "targetHash", "mandateRef", "seq", "logId"] as const;
 
 const AMOUNT = /^\d{1,12}\.\d{2}$/;
 const CURRENCY = /^[A-Z]{3}$/;
@@ -128,7 +132,7 @@ export function approvalStatement(input: {
 }
 
 export interface DecisionRecordDoc {
-  v: 1 | 2;
+  v: 1 | 2 | 3;
   kind: "gatepass.decision";
   id: string;
   namespaceId: string;
@@ -166,6 +170,12 @@ export interface DecisionRecordDoc {
   approvalsRequired?: number;
   signatures?: RecordSignature[];
   budgetGrant?: BudgetGrant | null;
+  toolDefinitionHash?: string | null;
+  resolvedTargets?: ResolvedTarget[];
+  targetHash?: string;
+  mandateRef?: string | null;
+  seq?: number;
+  logId?: string;
   alg: "ed25519";
   publicKey: string;
   payloadHash: string;
@@ -198,6 +208,7 @@ export function issueDecisionRecord(input: {
   proof?: WebAuthnProof | null;
   binding?: RecordBinding;
   auditorPrivateKey: Uint8Array;
+  outsideSigner?: OutsideSigner;
 }): DecisionRecordDoc {
   const view = verifyPayload(input.receipt);
   if (view.tone === "rejected") throw new Error("receipt_invalid");
@@ -234,6 +245,7 @@ export function issueDecisionRecord(input: {
     proof: input.proof,
     binding: input.binding,
     privateKey: input.auditorPrivateKey,
+    outsideSigner: input.outsideSigner,
   });
 }
 
@@ -242,6 +254,8 @@ export function revokeDecisionRecord(input: {
   prior: DecisionRecordDoc;
   at: string;
   auditorPrivateKey: Uint8Array;
+  outsideSigner?: OutsideSigner;
+  nextSeq?: number;
 }): DecisionRecordDoc {
   const prior = verifyDecisionRecord(input.prior);
   if (!prior.ok || !prior.record) throw new Error("prior_invalid");
@@ -275,14 +289,15 @@ export function revokeDecisionRecord(input: {
     outputHash: prior.record.outputHash,
     signer: prior.record.signer,
     proof: prior.record.proof,
-    binding: bindingFrom(prior.record),
+    binding: bindingFrom(prior.record, input.nextSeq),
     privateKey: input.auditorPrivateKey,
+    outsideSigner: input.outsideSigner,
   });
 }
 
-function bindingFrom(record: DecisionRecordDoc): RecordBinding | undefined {
-  if (record.v !== 2 || !record.rawArgsHash || !record.signatures) return undefined;
-  return {
+function bindingFrom(record: DecisionRecordDoc, nextSeq?: number): RecordBinding | undefined {
+  if ((record.v !== 2 && record.v !== 3) || !record.rawArgsHash || !record.signatures) return undefined;
+  const binding: RecordBinding = {
     rawArgsHash: record.rawArgsHash,
     actionHash: record.actionHash,
     budgetRef: record.budgetRef ?? null,
@@ -292,6 +307,17 @@ function bindingFrom(record: DecisionRecordDoc): RecordBinding | undefined {
     signatures: record.signatures,
     budgetGrant: record.budgetGrant ?? null,
   };
+  if (record.v === 3 && record.logId && record.seq && record.targetHash && record.resolvedTargets) {
+    binding.integrity = {
+      toolDefinitionHash: record.toolDefinitionHash ?? null,
+      resolvedTargets: record.resolvedTargets,
+      targetHash: record.targetHash,
+      mandateRef: record.mandateRef ?? null,
+      seq: nextSeq ?? record.seq + 1,
+      logId: record.logId,
+    };
+  }
+  return binding;
 }
 
 export function verifyDecisionRecord(
@@ -302,6 +328,9 @@ export function verifyDecisionRecord(
     requireActive?: boolean;
     now?: string;
     mode?: "sample" | "production";
+    resolvedTargets?: readonly ResolvedTarget[];
+    tool?: ToolDefinitionInput;
+    mandate?: unknown;
   } = {},
 ): DecisionCheck {
   const parsed = parseDoc(value);
@@ -310,6 +339,27 @@ export function verifyDecisionRecord(
   const errors = [...parsed.errors];
   if (options.namespaceId && options.namespaceId !== record.namespaceId) errors.push("namespace_mismatch");
   if (options.args && !argsBound(record, options.args)) errors.push("args_mismatch");
+  if (options.resolvedTargets) {
+    if (record.v !== 3 || !record.targetHash) errors.push("target_unbound");
+    else {
+      try {
+        if (digest(canonical(options.resolvedTargets)) !== record.targetHash) errors.push("target_mismatch");
+      } catch {
+        errors.push("target_mismatch");
+      }
+    }
+  }
+  if (options.tool) {
+    if (record.v !== 3 || !record.toolDefinitionHash) errors.push("tool_unbound");
+    else if (toolDefinitionHash(options.tool) !== record.toolDefinitionHash) errors.push("tool_definition");
+  }
+  if (options.mandate) {
+    if (record.v !== 3 || !record.mandateRef) errors.push("mandate_unbound");
+    else {
+      const mandate = verifyMandate(options.mandate);
+      if (!mandate.ok || mandate.mandate.payloadHash !== record.mandateRef) errors.push("mandate_mismatch");
+    }
+  }
   if (record.approverId !== null && record.approverId === record.agentId) errors.push("same_party");
   if (options.requireActive && record.revokeStatus !== "active") errors.push("revoked");
   if (options.mode === "production" && record.publicKey === DEMO_AUDITOR_PUBLIC_KEY) errors.push("sample_key");
@@ -332,8 +382,13 @@ export function verifyDecisionChain(values: unknown[]): DecisionCheck {
     if (!one.ok || !one.record) return { ok: false, record: null, errors: one.errors, callable: false };
     checked.push(one.record);
   }
-  for (let i = 1; i < checked.length; i += 1) {
-    if (checked[i]?.prevHash !== checked[i - 1]?.payloadHash) {
+  const version3 = checked.every((record) => record.v === 3 && typeof record.seq === "number" && typeof record.logId === "string");
+  for (let i = 0; i < checked.length; i += 1) {
+    const record = checked[i];
+    if (i > 0 && record?.prevHash !== checked[i - 1]?.payloadHash) {
+      return { ok: false, record: null, errors: ["chain_broken"], callable: false };
+    }
+    if (version3 && record && (record.seq !== i + 1 || record.logId !== checked[0]?.logId || (i === 0 && record.prevHash !== null))) {
       return { ok: false, record: null, errors: ["chain_broken"], callable: false };
     }
   }
@@ -394,12 +449,14 @@ function signDoc(input: {
   proof?: WebAuthnProof | null;
   binding?: RecordBinding;
   privateKey: Uint8Array;
+  outsideSigner?: OutsideSigner;
 }): DecisionRecordDoc {
-  const publicKey = publicKeyHex(input.privateKey);
+  const publicKey = input.outsideSigner?.publicKey ?? publicKeyHex(input.privateKey);
   if (publicKey === DEMO_AUDITOR_PUBLIC_KEY && input.synthetic !== true) throw new Error("demo_key_requires_synthetic_flag");
   const binding = input.binding;
+  const integrity = binding?.integrity;
   const body = {
-    v: (binding ? 2 : 1) as 1 | 2,
+    v: (integrity ? 3 : binding ? 2 : 1) as 1 | 2 | 3,
     kind: "gatepass.decision" as const,
     id: input.id,
     namespaceId: input.namespaceId,
@@ -441,10 +498,21 @@ function signDoc(input: {
           budgetGrant: binding.budgetGrant,
         }
       : {}),
+    ...(integrity
+      ? {
+          toolDefinitionHash: integrity.toolDefinitionHash,
+          resolvedTargets: integrity.resolvedTargets,
+          targetHash: integrity.targetHash,
+          mandateRef: integrity.mandateRef,
+          seq: integrity.seq,
+          logId: integrity.logId,
+        }
+      : {}),
     ...(input.signer ? { signer: input.signer, proof: input.proof ?? null } : {}),
   };
   const payload = canonical(body);
-  const doc: DecisionRecordDoc = { ...body, payloadHash: digest(payload), signature: signText(payload, input.privateKey) };
+  const signature = input.outsideSigner ? input.outsideSigner.sign(payload) : signText(payload, input.privateKey);
+  const doc: DecisionRecordDoc = { ...body, payloadHash: digest(payload), signature };
   const check = parseDoc(doc);
   if (!check.record) throw new Error(check.errors.join(",") || "schema_invalid");
   return doc;
@@ -454,7 +522,7 @@ const OPTIONAL_KEYS = new Set(["signer", "proof"]);
 
 function parseDoc(value: unknown): { record: DecisionRecordDoc | null; errors: string[] } {
   if (!isPlainObject(value)) return { record: null, errors: ["schema_invalid"] };
-  if (value.v === 2) return parseV2(value);
+  if (value.v === 2 || value.v === 3) return parseV2(value);
   const present = Object.keys(value);
   if (present.length < KEYS.length || present.length > KEYS.length + OPTIONAL_KEYS.size) {
     return { record: null, errors: ["schema_invalid"] };
@@ -571,7 +639,7 @@ function nullableDigest(value: unknown): boolean {
 
 function argsBound(record: DecisionRecordDoc, args: Record<string, unknown>): boolean {
   if (pairMatches(record, args)) return true;
-  if (record.v === 2) {
+  if (record.v === 2 || record.v === 3) {
     if (args.caseRef !== record.caseRef) return false;
     const rest = { ...args };
     delete rest.caseRef;
@@ -591,7 +659,7 @@ function pairMatches(record: DecisionRecordDoc, args: Record<string, unknown>): 
       tool: record.tool,
       args,
     });
-    const expected = record.v === 2 && record.rawArgsHash ? record.rawArgsHash : record.argsHash;
+    const expected = (record.v === 2 || record.v === 3) && record.rawArgsHash ? record.rawArgsHash : record.argsHash;
     return safeEqual(argsHash, expected) && safeEqual(action, record.actionHash);
   } catch {
     return false;
@@ -599,12 +667,14 @@ function pairMatches(record: DecisionRecordDoc, args: Record<string, unknown>): 
 }
 
 function parseV2(value: Record<string, unknown>): { record: DecisionRecordDoc | null; errors: string[] } {
+  const version3 = value.v === 3;
   const present = Object.keys(value);
-  const allowed = new Set<string>([...KEYS, ...V2_KEYS, ...OPTIONAL_KEYS]);
-  if (present.length < KEYS.length + V2_KEYS.length || present.length > KEYS.length + V2_KEYS.length + OPTIONAL_KEYS.size) {
+  const bound = version3 ? [...V2_KEYS, ...V3_KEYS] : [...V2_KEYS];
+  const allowed = new Set<string>([...KEYS, ...bound, ...OPTIONAL_KEYS]);
+  if (present.length < KEYS.length + bound.length || present.length > KEYS.length + bound.length + OPTIONAL_KEYS.size) {
     return { record: null, errors: ["schema_invalid"] };
   }
-  for (const key of [...KEYS, ...V2_KEYS]) {
+  for (const key of [...KEYS, ...bound]) {
     if (!Object.hasOwn(value, key)) return { record: null, errors: ["schema_invalid"] };
   }
   for (const key of present) {
@@ -663,6 +733,7 @@ function parseV2(value: Record<string, unknown>): { record: DecisionRecordDoc | 
   if (value.budgetRef !== null && (value.budgetGrant !== null || value.approvalsRequired !== 0)) {
     return { record: null, errors: ["schema_invalid"] };
   }
+  if (version3 && !integrityShape(value)) return { record: null, errors: ["schema_invalid"] };
   if (!signatureListOk(value)) return { record: null, errors: ["schema_invalid"] };
   if (typeof value.publicKey !== "string" || !PUBLIC_KEY.test(value.publicKey)) return { record: null, errors: ["schema_invalid"] };
   if (typeof value.payloadHash !== "string" || !DIGEST.test(value.payloadHash)) return { record: null, errors: ["schema_invalid"] };

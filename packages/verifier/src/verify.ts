@@ -1,4 +1,4 @@
-import { isWebAuthnProof, verifyWebAuthnAssertion } from "@gatepass/kit";
+import { integrityShape, isWebAuthnProof, toolDefinitionHash, verifyMandate, verifyWebAuthnAssertion, type ResolvedTarget, type ToolDefinitionInput } from "@gatepass/kit";
 import { canonical } from "./canonical.js";
 import { demoAuditorPublicKey, digest, safeEqual, verifyText } from "./crypto.js";
 
@@ -60,12 +60,23 @@ export interface VerifyResult {
   id: string | null;
 }
 
-export function verifyRecord(value: unknown, options: { args?: Record<string, unknown> } = {}): VerifyResult {
+export function verifyRecord(value: unknown, options: {
+  args?: Record<string, unknown>;
+  resolvedTargets?: readonly ResolvedTarget[];
+  tool?: ToolDefinitionInput;
+  mandate?: unknown;
+} = {}): VerifyResult {
   const parsed = parseDoc(value);
   if (!parsed.record) return { status: "Tampered", signatureOk: false, errors: parsed.errors, id: null };
   const record = parsed.record;
   const errors: string[] = [];
   if (options.args && !argsBound(record, options.args)) errors.push("args_mismatch");
+  if (options.resolvedTargets && record.targetHash && digest(canonical(options.resolvedTargets)) !== record.targetHash) errors.push("target_mismatch");
+  if (options.tool && record.toolDefinitionHash && toolDefinitionHash(options.tool) !== record.toolDefinitionHash) errors.push("tool_definition");
+  if (options.mandate && record.mandateRef) {
+    const mandate = verifyMandate(options.mandate);
+    if (!mandate.ok || mandate.mandate.payloadHash !== record.mandateRef) errors.push("mandate_mismatch");
+  }
   if (record.approverId !== null && record.approverId === record.agentId) errors.push("same_party");
   const revoked = record.revokeStatus === "revoked" || record.result === "revoked";
   if (errors.includes("same_party")) return { status: "Rejected", signatureOk: true, errors, id: record.id };
@@ -76,8 +87,9 @@ export function verifyRecord(value: unknown, options: { args?: Record<string, un
 
 function parseDoc(value: unknown): { record: RecordDoc | null; errors: string[] } {
   if (!isPlain(value)) return { record: null, errors: ["schema_invalid"] };
-  const v2 = value.v === 2;
+  const v2 = value.v === 2 || value.v === 3;
   const extra = ["rawArgsHash", "budgetRef", "amount", "currency", "approvalsRequired", "signatures", "budgetGrant"];
+  if (value.v === 3) extra.push("toolDefinitionHash", "resolvedTargets", "targetHash", "mandateRef", "seq", "logId");
   const present = Object.keys(value);
   const min = KEYS.length + (v2 ? extra.length : 0);
   const max = min + 2;
@@ -92,10 +104,11 @@ function parseDoc(value: unknown): { record: RecordDoc | null; errors: string[] 
     const known = KEYS.includes(key as (typeof KEYS)[number]) || key === "signer" || key === "proof" || (v2 && extra.includes(key));
     if (!known) return { record: null, errors: ["schema_invalid"] };
   }
-  if ((value.v !== 1 && value.v !== 2) || value.kind !== "gatepass.decision" || value.alg !== "ed25519") {
+  if ((value.v !== 1 && value.v !== 2 && value.v !== 3) || value.kind !== "gatepass.decision" || value.alg !== "ed25519") {
     return { record: null, errors: ["schema_invalid"] };
   }
   if (v2 && !v2Shape(value)) return { record: null, errors: ["schema_invalid"] };
+  if (value.v === 3 && !integrityShape(value)) return { record: null, errors: ["schema_invalid"] };
   if (!text(value.id, OPAQUE_ID) || !text(value.namespaceId, LOWER_ID) || !text(value.profileId, OPAQUE_ID)) {
     return { record: null, errors: ["schema_invalid"] };
   }
@@ -142,13 +155,13 @@ function parseDoc(value: unknown): { record: RecordDoc | null; errors: string[] 
     const proof = verifyWebAuthnAssertion(value.proof, record.actionHash);
     if (!proof.ok) return { record: null, errors: ["proof_invalid"] };
   }
-  if (value.v === 2 && !approvalsOk(value, record.actionHash)) return { record: null, errors: ["signature_mismatch"] };
+  if ((value.v === 2 || value.v === 3) && !approvalsOk(value, record.actionHash)) return { record: null, errors: ["signature_mismatch"] };
   return { record, errors: [] };
 }
 
 function argsBound(record: RecordDoc, args: Record<string, unknown>): boolean {
   if (pairMatches(record, args)) return true;
-  if (record.v === 2) {
+  if (record.v === 2 || record.v === 3) {
     if (args.caseRef !== record.caseRef) return false;
     const rest = { ...args };
     delete rest.caseRef;
@@ -162,7 +175,7 @@ function argsBound(record: RecordDoc, args: Record<string, unknown>): boolean {
 function pairMatches(record: RecordDoc, args: Record<string, unknown>): boolean {
   try {
     const action = digest(canonical({ v: 1, firmId: record.firmId, agentId: record.agentId, permitId: record.permitId, tool: record.tool, args }));
-    const expected = record.v === 2 && record.rawArgsHash ? record.rawArgsHash : record.argsHash;
+    const expected = (record.v === 2 || record.v === 3) && record.rawArgsHash ? record.rawArgsHash : record.argsHash;
     return digest(canonical(args)) === expected && action === record.actionHash;
   } catch {
     return false;
@@ -215,6 +228,9 @@ function signerShape(value: Record<string, unknown>): boolean {
 interface RecordDoc {
   id: string;
   v?: number;
+  targetHash?: string;
+  toolDefinitionHash?: string | null;
+  mandateRef?: string | null;
   firmId: string;
   agentId: string;
   permitId: string;

@@ -47,6 +47,31 @@ export type {
 export type { ArgsSchema, ControlPlane, DecisionQuery, DecisionRecord, Gateway, InvokeInput, InvokeResult, ToolDefinition } from "./gateway.js";
 export type { GovernanceProfile, Namespace } from "./continuity.js";
 export type { BudgetGrant, DecisionCheck, DecisionRecordDoc, RecordBinding, RecordSignature } from "./decision-record.js";
+export {
+  integrityShape,
+  mandateGap,
+  mandateTermsHash,
+  signCheckpoint,
+  signMandate,
+  targetHash,
+  toolDefinitionHash,
+  verifyCheckpoint,
+  verifyMandate,
+  verifyWitnessedChain,
+  verifyWitnessProof,
+  type ArgumentLimit,
+  type CheckpointBody,
+  type MandateCall,
+  type MandateGap,
+  type MandateTerms,
+  type OutsideSigner,
+  type RecordIntegrity,
+  type ResolvedTarget,
+  type SignedCheckpoint,
+  type SignedMandate,
+  type ToolDefinitionInput,
+  type WitnessProof,
+} from "./integrity.js";
 export type { HapsFixture } from "./haps.js";
 export type { Playbook, ToolRisk, ToolScope } from "./playbook.js";
 export type { SampleChain } from "./demo.js";

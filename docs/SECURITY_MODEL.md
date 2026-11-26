@@ -22,6 +22,15 @@ The proxy sits in front of an MCP server you already run.
 - A live approval is signed by a passkey assertion over the action hash, or by an Ed25519 key created on first run and stored with mode 0600. The record states which method signed it. The public sample key is used only for Sample records, which are marked synthetic.
 - Signature checks use `node:crypto` Ed25519 when Node provides it, and the pure JavaScript implementation otherwise. On 11 Nov 2026, verify of a 512-byte message on this machine was 1.095 ms before the switch and 0.086 ms after. A gated call that did not need a person moved from 7.717 ms p50 to 1.083 ms p50. The earlier review on another machine measured 1.549 ms and 0.121 ms for the same two verify implementations.
 
+## Paths, tool definitions, mandates, and the witness
+
+- Path-like arguments are resolved with `realpath` when the person is asked, and again before the tool runs. The approval page shows the resolved path. A symlink that moves, or a `..` segment that lands on a different file, does not match, and the tool is not run.
+- `toolDefinitionHash` is the canonical name, description, and input schema from `tools/list`. A later list that hashes differently does not run under the old approval.
+- A mandate is one passkey or Ed25519 signature over a scope: tools, an amount cap, a count, path prefixes, pinned tool definitions, and an expiry no later than 24 hours. The page default is the tool on screen, that call's amount, 5 uses, and 15 minutes. Calls inside the mandate are forwarded and each gets a record whose `mandateRef` is the mandate's payload hash. A call outside it asks again. The gate does not widen a prefix to a sibling directory.
+- Decision records and checkpoints can be signed by a process that reads a witness key file. The gate process does not read that seed. It spawns `witness-sign.mjs` and keeps the public key and the signature.
+- After each record, a configured witness stores a signed checkpoint of the log id, the sequence, and the first and latest payload hashes. Arguments are not in the checkpoint. The file witness and the git witness are local. Rekor and an RFC 3161 timestamp are optional and free. If the witness refuses the head, the tool is not run.
+- The verifier must use the latest witness proof. An old checkpoint that the log holder still has is not the head.
+
 ## Records
 
 A check shows Valid only when the signature matches, the record is not revoked, and the time check passes.
