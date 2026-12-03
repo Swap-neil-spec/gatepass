@@ -56,6 +56,22 @@ const TOOLS = [
     },
   },
   {
+    name: "consent_close",
+    description: "Ask to close a synthetic transfer by form consent. Accept writes an exact-arg Decision Record. Decline writes a signed refusal. Nothing is sent.",
+    inputSchema: {
+      type: "object",
+      required: ["caseRef", "clearingConfirmed"],
+      properties: {
+        caseRef: { type: "string" },
+        clearingConfirmed: { type: "boolean" },
+        agentId: { type: "string" },
+        presence: { type: "string" },
+        unattended: { type: "boolean" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "close_case",
     description: "Ask to close a synthetic transfer. Needs a person and clearingConfirmed true. The stub does not contact a counterparty.",
     inputSchema: {
@@ -148,6 +164,7 @@ const GATED: Record<
 };
 
 export const ROUTED_MCP: Record<string, string> = {
+  consent_close: "close_transfer",
   close_case: "close_transfer",
   send_status: "send_status",
   send_client_message: "send_client_message",
@@ -170,7 +187,12 @@ export interface GatedRun {
   result: InvokeResult | null;
 }
 
-export async function runGated(gateway: Gateway, gateName: string, raw: Record<string, unknown>): Promise<GatedRun> {
+export async function runGated(
+  gateway: Gateway,
+  gateName: string,
+  raw: Record<string, unknown>,
+  execute?: (args: Record<string, unknown>) => unknown,
+): Promise<GatedRun> {
   const spec = GATED[gateName];
   if (!spec) return { isError: true, text: "Unknown tool.", result: null };
   if (typeof raw.namespaceId === "string" && raw.namespaceId !== gateway.namespace().id) {
@@ -203,7 +225,7 @@ export async function runGated(gateway: Gateway, gateName: string, raw: Record<s
     unattended,
     decision,
     presence,
-    execute: () => (gateName === "close_transfer" ? { closed: false, shadow: true } : { queued: true, shadow: true }),
+    execute: execute ?? (() => (gateName === "close_transfer" ? { closed: false, shadow: true } : { queued: true, shadow: true })),
   });
   const rendered = withDecision(gateway, result, render(result));
   return { ...rendered, result };
@@ -261,7 +283,7 @@ export async function callDemoTool(
     return withDecision(gateway, result, render(result));
   }
 
-  if (name === "close_case" || name === "send_status" || name === "send_client_message") {
+  if (name === "consent_close" || name === "close_case" || name === "send_status" || name === "send_client_message") {
     const gateName = ROUTED_MCP[name];
     if (!gateName) return { isError: true, text: "Unknown tool." };
     const ran = await runGated(gateway, gateName, raw);

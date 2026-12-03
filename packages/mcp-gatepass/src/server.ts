@@ -1,5 +1,6 @@
 import type { Gateway } from "@gatepass/kit";
 import { handleTasksGet, handleToolsCall } from "./sep2643.js";
+import { ACTIONABLE_DENIALS_EXTENSION, TOOL_APPROVAL_EXTENSION } from "./sep2848.js";
 import { callDemoTool, createDemoSession, toolList } from "./session.js";
 
 type Rpc = { jsonrpc?: string; id?: unknown; method?: string; params?: unknown };
@@ -16,7 +17,9 @@ export async function dispatch(message: unknown, gateway: Gateway): Promise<Reco
         tools: {},
         extensions: {
           "io.modelcontextprotocol/structured-authorization-denials": {},
+          [ACTIONABLE_DENIALS_EXTENSION]: {},
           "io.modelcontextprotocol/tasks": {},
+          [TOOL_APPROVAL_EXTENSION]: {},
         },
       },
       serverInfo: { name: "gatepass", version: "0.1.0" },
