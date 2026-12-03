@@ -1,0 +1,13 @@
+consent form mode form
+drift rejected verify ok result denied
+accept verify ok result would_have_closed
+decline signed refusal verify ok result denied
+task working
+join same task
+approve disposition approved-executed verify ok result would_have_sent invocations 1
+approve again missing invocations 1
+deny disposition denied-not-executed verify ok result denied invocations 0
+execution-error disposition execution-error effect unknown decision none invocations 1
+outcome-unknown disposition outcome-unknown effect unknown decision none invocations 1
+approved-not-executed disposition approved-not-executed effect did-not-occur decision none invocations 0
+revoked disposition denied-not-executed verify ok result denied invocations 0

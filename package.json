@@ -21,6 +21,7 @@
     "tier": "npm run dev -w @gatepass/tier-demo -- --host 127.0.0.1 --port 4174 --strictPort",
     "eval": "npm run eval -w @gatepass/tier-demo",
     "mcp": "node --import tsx packages/mcp-gatepass/src/server.ts",
+    "prototype:sep": "node --import tsx scripts/prototype/sep2643-2848.ts",
     "gatepass": "node --import tsx packages/cli/src/main.ts",
     "verifier": "node --import tsx packages/verifier/src/cli.ts",
     "aap": "node --import tsx packages/aap-adapter/src/cli.ts",
