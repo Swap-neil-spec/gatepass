@@ -23,7 +23,7 @@ export function sharedSampleDecision(): DecisionRecordDoc {
   if (decisionCache) return decisionCache;
   const sample = sharedSampleChain();
   const receipt = sample.chain.find((item) => item.id === sample.focusId) ?? sample.chain[0];
-  if (!receipt) throw new Error("sample chain is empty");
+  if (!receipt) throw new Error("receipt chain is empty");
   decisionCache = issueDecisionRecord({
     id: "dr_sample_acat",
     receipt,

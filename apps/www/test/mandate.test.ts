@@ -235,7 +235,7 @@ test("mandate copy stays inside the chain vocabulary", () => {
   assert.equal(/headcount/i.test(blob), false);
   assert.equal(/org chart/i.test(blob), false);
   assert.equal(/swimlane/i.test(blob), false);
-  assert.match(blob, /mandate-badge", \["Sample"\]/);
+  assert.match(blob, /mandate-badge", \["Public record"\]/);
   assert.equal(blob.toLowerCase().includes("synthetic sample"), false);
   assert.match(blob, /Fraunces/);
   assert.match(blob, /visibility/);

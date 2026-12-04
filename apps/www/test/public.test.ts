@@ -25,9 +25,10 @@ test("the apex site publishes dist, the waitlist function, and the sample clip",
   assert.match(landing, /GOLDEN_VERIFY_URL/);
   assert.match(landing, /https:\/\/signup\.usegatepass\.com/);
   assert.match(landing, /Tamper it/);
-  assert.match(landing, /gatepass-mars-sample\.mp4/);
-  assert.match(landing, /\/sample\/sample\.mp4/);
+  assert.match(landing, /npx gatepass-verify receipt\.json/);
+  assert.match(landing, /What you approved is what ran/);
   assert.equal(/\bdemo\b/i.test(landing), false);
+  assert.equal(/\bmars\b/i.test(landing), false);
   assert.match(landing, /prefers-reduced-motion/);
   assert.equal(landing.includes("passkey_stub"), false);
   assert.equal(GOLDEN_VERIFY_URL, goldenVerifyUrl());
@@ -37,14 +38,10 @@ test("the apex site publishes dist, the waitlist function, and the sample clip",
 test("public copy stays inside the honest claim list", () => {
   const blob = [
     "src/landing.ts",
-    "src/mars.ts",
-    "src/stills.ts",
     "src/trust.ts",
     "src/chrome.ts",
     "index.html",
-    "mars/index.html",
     "trust/index.html",
-    "public/sample/captions.vtt",
     "../verify/src/main.ts",
     "../signup/src/main.ts",
     "../signup/src/pricing.ts",
@@ -78,9 +75,13 @@ test("public copy stays inside the honest claim list", () => {
   assert.equal(/\bdemo\b/i.test(read("../../docs/SPEC.md")), false);
   assert.equal(/\barr\b/.test(blob), false);
   assert.equal(blob.includes("mars.usegatepass.com"), false);
+  assert.equal(/\bmars\b/.test(blob), false);
   assert.match(blob, /no wire/);
   assert.match(blob, /not a certification/);
-  assert.match(read("src/mars.ts"), /no heal|does not run/i);
+  assert.match(read("netlify.toml"), /from = "\/mars\/"/);
+  assert.match(read("netlify.toml"), /to = "\/"/);
+  assert.match(read("netlify.toml"), /script-src 'self'/);
+  assert.equal(read("netlify.toml").includes("unsafe-inline"), false);
 });
 
 test("early access prices are labeled as hypotheses", () => {
