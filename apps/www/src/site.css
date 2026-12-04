@@ -495,14 +495,15 @@ html[data-theme="dark"] .heal-actions button[aria-pressed="true"] {
 }
 
 .flow-verdicts {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
 
 .flow-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 28px;
   padding: 0 8px;
   border-radius: var(--r-pill);

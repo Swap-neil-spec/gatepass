@@ -178,7 +178,7 @@ function paintRecord(): void {
       h("p", "", [`${check.record.caseRef} · ${check.record.tool}`]),
       h("p", "mono", [`Args ${short(check.record.argsHash)}`]),
       h("p", "", [`Approver ${check.record.approverLabel ?? check.record.approverId ?? "Standing policy"}`]),
-      h("p", "", ["Public verification key. Nothing on this page was sent."]),
+      h("p", "", ["Signed with a public verification key."]),
     );
   } else if (word === "Tampered") {
     body.append(h("p", "", ["The signature does not match. Facts withheld."]));
@@ -199,12 +199,12 @@ function walkthrough(): HTMLElement {
   const items: Array<{ title: string; body: string; node: HTMLElement }> = [
     {
       title: "Propose",
-      body: "An agent asks for one tool call. The arguments are exact.",
-      node: callCard("send_status", "case ACAT-1182", "template pending_at_clearing"),
+      body: "An agent asks to run one tool call, and names the exact arguments.",
+      node: callCard(),
     },
     {
       title: "Approve",
-      body: "A different person approves that same call. The same party is Rejected.",
+      body: "A different person approves that same call. If the requester approves their own call, the verdict is Rejected.",
       node: h("div", "flow-mini", [
         h("p", "flow-mini-k", ["Approver"]),
         h("p", "flow-mini-v", ["A different person"]),
@@ -219,7 +219,7 @@ function walkthrough(): HTMLElement {
         h("p", "kicker", ["Decision Record"]),
         h("p", "flow-record-title", ["ACAT-1182"]),
         h("p", "flow-mini-v", ["send_status"]),
-        h("p", "mono", ["args hash bound"]),
+        h("p", "mono", ["Argument hash bound"]),
         statusChip("Valid"),
       ]),
     },
@@ -322,12 +322,14 @@ function walkthrough(): HTMLElement {
   return root;
 }
 
-function callCard(tool: string, line: string, args: string): HTMLElement {
+function callCard(): HTMLElement {
   return h("div", "flow-call", [
     h("p", "flow-mini-k", ["Tool"]),
-    h("p", "flow-call-tool", [tool]),
-    h("p", "flow-mini-v", [line]),
-    h("p", "mono", [args]),
+    h("p", "flow-call-tool", ["send_status"]),
+    h("p", "flow-mini-k", ["Case"]),
+    h("p", "flow-mini-v", ["ACAT-1182"]),
+    h("p", "flow-mini-k", ["Argument"]),
+    h("p", "mono", ["pending_at_clearing"]),
   ]);
 }
 

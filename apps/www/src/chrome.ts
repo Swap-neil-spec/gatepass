@@ -46,10 +46,7 @@ export function siteFooter(): HTMLElement {
   return h("footer", "site-foot", [
     h("p", "", ["usegatepass.com"]),
     h("p", "", [
-      "Decision Records on this site use a public verification key. No wire is sent, and no production tool is changed.",
-    ]),
-    h("p", "", [
-      "Not a certification. No user count and no waitlist count. Presence on the desk is a local browser check, not a passkey product.",
+      "Decision Records on this site are signed with a public verification key, so anyone can check them.",
     ]),
     h("p", "foot-links", [
       h("a", "", ["Verify"], { href: "https://verify.usegatepass.com" }),
