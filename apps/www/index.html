@@ -25,9 +25,51 @@
     <meta property="og:type" content="website" />
     <title>GatePass · Every agent action, with a verifiable receipt</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      html[data-theme="light"] body { background: #fafaf7; color: #0b1220; }
+      html[data-theme="dark"] body { background: #0a0e17; color: #e8eaf0; }
+      body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+      #app { flex: 1 0 auto; width: 100%; }
+      .site-badges {
+        width: min(1200px, calc(100% - 48px));
+        max-width: 68ch;
+        margin: 0 auto;
+        padding: 0 0 64px;
+        display: flex;
+        flex: 0 0 auto;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+      }
+      .site-badges a {
+        display: block;
+        flex: 0 0 auto;
+        width: 182px;
+        height: 46px;
+        border-radius: 9px;
+        line-height: 0;
+        text-decoration: none;
+      }
+      .site-badges img { display: block; width: 182px; height: 46px; max-width: none; }
+      .site-badges a:focus-visible { outline: 2px solid #0e6e77; outline-offset: 3px; }
+      html[data-theme="dark"] .site-badges a:focus-visible { outline-color: #2ec4cf; }
+      @media (max-width: 640px) {
+        .site-badges { flex-direction: column; align-items: flex-start; }
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+    <div class="site-badges">
+<a href="https://thedevtoolslist.com/product/gatepass?ref=badge" rel="dofollow">
+  <img src="https://thedevtoolslist.com/badge/gatepass.svg" alt="Featured on TheDevToolsList" width="182" height="46">
+</a>
+<a href="https://thedevtoolsdir.com/product/gatepass?ref=badge" rel="dofollow">
+  <img src="https://thedevtoolsdir.com/badge/gatepass.svg" alt="Featured on TheDevToolsDir" width="182" height="46">
+</a>
+    </div>
     <script type="module" src="/src/landing.ts"></script>
   </body>
 </html>

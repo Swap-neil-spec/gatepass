@@ -366,6 +366,75 @@ html[data-theme="dark"] .heal-actions button[aria-pressed="true"] {
   font-size: 14px;
 }
 
+body:has(> .site-badges) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+body:has(> .site-badges) #app {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+#app:has(+ .site-badges) .site-foot {
+  padding-bottom: 24px;
+}
+
+.site-badges {
+  width: min(var(--container), calc(100% - 48px));
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 0 var(--sp-8);
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.site-badges a {
+  display: block;
+  flex: 0 0 auto;
+  width: 182px;
+  height: 46px;
+  border-radius: 9px;
+  line-height: 0;
+  text-decoration: none;
+}
+
+.site-badges a:hover {
+  transform: translateY(-1px);
+}
+
+.site-badges a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.site-badges img {
+  display: block;
+  width: 182px;
+  height: 46px;
+  max-width: none;
+}
+
+@media (max-width: 640px) {
+  .site-badges {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-badges a:hover {
+    transform: none;
+  }
+}
+
 .site-foot p {
   width: min(var(--container), calc(100% - 48px));
   margin: 0 auto 10px;

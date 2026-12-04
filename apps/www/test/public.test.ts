@@ -103,6 +103,31 @@ test("early access prices are labeled as hypotheses", () => {
   assert.match(page, /product: "gatepass"/);
 });
 
+test("directory badges are in the raw home page once", () => {
+  const html = read("index.html");
+  const list = [
+    '<a href="https://thedevtoolslist.com/product/gatepass?ref=badge" rel="dofollow">',
+    '  <img src="https://thedevtoolslist.com/badge/gatepass.svg" alt="Featured on TheDevToolsList" width="182" height="46">',
+    "</a>",
+  ].join("\n");
+  const dir = [
+    '<a href="https://thedevtoolsdir.com/product/gatepass?ref=badge" rel="dofollow">',
+    '  <img src="https://thedevtoolsdir.com/badge/gatepass.svg" alt="Featured on TheDevToolsDir" width="182" height="46">',
+    "</a>",
+  ].join("\n");
+  assert.equal(html.includes(list), true);
+  assert.equal(html.includes(dir), true);
+  assert.equal(html.split("thedevtoolslist.com/product/gatepass?ref=badge").length - 1, 1);
+  assert.equal(html.split("thedevtoolsdir.com/product/gatepass?ref=badge").length - 1, 1);
+  assert.equal(html.includes("display:none"), false);
+  assert.equal(html.includes("display: none"), false);
+  for (const path of ["src/chrome.ts", "src/landing.ts", "src/site.css"]) {
+    const source = read(path);
+    assert.equal(source.includes("thedevtoolslist.com"), false, path);
+    assert.equal(source.includes("thedevtoolsdir.com"), false, path);
+  }
+});
+
 test("record of trust tokens are the ones on the page", () => {
   const css = readFileSync(new URL("../../packages/ui/src/brand.css", root), "utf8").toLowerCase();
   for (const token of ["#0e6e77", "#0a0e17", "#5b4bc4", "#a99bff", "#2ec4cf", "#00704f", "#a94400", "#9b3f78", "#475467"]) {
