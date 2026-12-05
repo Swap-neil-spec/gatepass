@@ -21,7 +21,9 @@ test("the apex site publishes dist, the waitlist function, and the sample clip",
   const landing = read("src/landing.ts");
   const home = read("index.html");
   assert.match(home, /Every agent action, with a verifiable receipt/);
-  assert.match(home, /Receipt everything\. Interrupt rarely/);
+  assert.match(landing, /Receipt everything\. Interrupt rarely/);
+  assert.match(landing, /A hard stop only for the irreversible call/);
+  assert.equal(home.includes("Receipt everything. Interrupt rarely."), false);
   assert.match(home, /See a real record/);
   assert.match(landing, /GOLDEN_VERIFY_URL/);
   assert.match(home, /https:\/\/signup\.usegatepass\.com/);

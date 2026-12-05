@@ -681,19 +681,7 @@ body.paper .code {
 }
 
 .hero-band::before {
-  content: "";
-  position: absolute;
-  width: 420px;
-  height: 420px;
-  right: 8%;
-  top: -40px;
-  background: radial-gradient(closest-side, rgba(11, 107, 111, 0.2), transparent 70%);
-  filter: blur(20px);
-  pointer-events: none;
-}
-
-html[data-theme="dark"] .hero-band::before {
-  background: radial-gradient(closest-side, rgba(59, 201, 212, 0.16), transparent 70%);
+  content: none;
 }
 
 .hero-band::after {
@@ -1410,15 +1398,27 @@ html[data-theme="dark"] .btn-glow {
 .stage-glow::before {
   content: "";
   position: absolute;
-  inset: -36px -24px -48px;
-  background: radial-gradient(closest-side, rgba(11, 107, 111, 0.38), transparent 74%);
-  filter: blur(28px);
+  left: 50%;
+  top: 50%;
+  width: 118%;
+  height: 128%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse at center, rgba(18, 168, 164, 0.42), transparent 62%);
+  filter: blur(26px);
   z-index: 0;
   pointer-events: none;
 }
 
 html[data-theme="dark"] .stage-glow::before {
-  background: radial-gradient(closest-side, rgba(59, 201, 212, 0.22), transparent 72%);
+  background: radial-gradient(ellipse at center, rgba(59, 201, 212, 0.5), transparent 62%);
+  filter: blur(30px);
+}
+
+a.btn,
+a.announce,
+.command-pill a,
+header .header-actions a {
+  text-decoration: none;
 }
 
 .app-window {

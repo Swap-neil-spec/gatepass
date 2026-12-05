@@ -355,7 +355,7 @@ function cadence(): HTMLElement {
     h("p", "kicker", ["The rule"]),
     h("h2", "", ["Receipt everything. Interrupt rarely."]),
     h("p", "plain", [
-      "The public pages today are the signed record and the check. Silent log and soft remember are the product rule, not a count of use.",
+      "A hard stop only for the irreversible call. The public pages today are the signed record and the check. Silent log and soft remember are the product rule, not a count of use.",
     ]),
     h("div", "grid-3", lanes.map(([title, body]) => h("article", "card", [h("h3", "", [title]), h("p", "", [body])]))),
   ]);
