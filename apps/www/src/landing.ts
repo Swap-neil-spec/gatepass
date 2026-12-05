@@ -1,6 +1,6 @@
 import { actionHash, canonical, digest, verifyDecisionRecord, type DecisionRecordDoc } from "@gatepass/kit";
-import { inView } from "motion";
 import { animate } from "motion/mini";
+import "./motion.css";
 import { GOLDEN_VERIFY_URL } from "../../verify/src/golden-url.js";
 import { DESIGN_PARTNER_PLACEHOLDER_URL } from "../../signup/src/partners.js";
 import { EARLY_ACCESS } from "../../signup/src/pricing.js";
@@ -72,7 +72,8 @@ below.append(...sections);
 if (wantsGraph(new URLSearchParams(location.search).get("view"))) {
   document.getElementById("mandate")?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
 }
-if (!reduce) revealBelow();
+revealBelow();
+bindMotion();
 } catch (error) {
   console.error(error);
 }
@@ -104,15 +105,31 @@ function bindTheme(): void {
   };
   document.querySelectorAll<HTMLButtonElement>(".theme-toggle").forEach((button) => {
     paint(button);
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      try {
-        localStorage.setItem("gp-theme", next);
-      } catch {
-        /* The toggle still applies for this view. */
+      const apply = () => {
+        try {
+          localStorage.setItem("gp-theme", next);
+        } catch {
+          /* The toggle still applies for this view. */
+        }
+        applyTheme(next);
+        document.querySelectorAll<HTMLButtonElement>(".theme-toggle").forEach(paint);
+      };
+      const start = (document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } }).startViewTransition;
+      if (reduce || typeof start !== "function") {
+        apply();
+        return;
       }
-      applyTheme(next);
-      document.querySelectorAll<HTMLButtonElement>(".theme-toggle").forEach(paint);
+      const x = event.clientX;
+      const y = event.clientY;
+      const transition = start.call(document, apply);
+      void transition.ready.then(() => {
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(150vmax at ${x}px ${y}px)`] },
+          { duration: 450, easing: "cubic-bezier(0.16, 1, 0.3, 1)", pseudoElement: "::view-transition-new(root)" },
+        );
+      });
     });
   });
 }
@@ -124,8 +141,10 @@ function bindCopies(): void {
       const label = button.dataset.label ?? button.textContent ?? "Copy";
       button.dataset.label = label;
       const done = () => {
+        button.classList.add("is-copied");
         button.textContent = "Copied";
         window.setTimeout(() => {
+          button.classList.remove("is-copied");
           button.textContent = label;
         }, 1600);
       };
@@ -165,11 +184,19 @@ function bindLiveCheck(): void {
   }
   hash.textContent = doc.argsHash;
   let broken = false;
-  const paint = () => {
+  const paint = (play: boolean) => {
     const args = broken ? CHANGED_ARGS : APPROVED_ARGS;
     const next = digest(canonical(args));
-    arg.textContent = args.template;
-    hash.textContent = next;
+    const finish = () => {
+      arg.textContent = args.template;
+      hash.textContent = next;
+    };
+    if (play && !reduce) {
+      scramble(arg, args.template, 280);
+      scramble(hash, next, 460);
+      validStep?.classList.add("is-shake");
+      window.setTimeout(() => validStep?.classList.remove("is-shake"), 200);
+    } else finish();
     const match = next === doc.argsHash;
     status.textContent = match ? "Valid" : "Tampered";
     status.className = match ? "flow-pill flow-pill-valid" : "flow-pill flow-pill-tampered";
@@ -185,37 +212,81 @@ function bindLiveCheck(): void {
   };
   button.addEventListener("click", () => {
     broken = !broken;
-    paint();
+    paint(true);
   });
   if (reduce) return;
-  const beats = [
-    "The agent asks to send a status. Case ACAT-1182.",
-    "A different person approves this exact call.",
-    "GatePass signs the Decision Record.",
-    "The signature matches. The arguments are bound.",
-  ];
-  beats.forEach((text, index) => {
-    window.setTimeout(() => {
-      if (!broken) line.textContent = text;
-    }, 450 * index);
-  });
+  scramble(hash, doc.argsHash, 700);
+}
+
+function scramble(node: HTMLElement, finalText: string, ms: number): void {
+  const alphabet = "0123456789abcdef";
+  const started = performance.now();
+  const frame = (now: number) => {
+    const progress = Math.min(1, (now - started) / ms);
+    const keep = Math.floor(progress * finalText.length);
+    let next = finalText.slice(0, keep);
+    const tail = Math.min(finalText.length, keep + 6);
+    for (let i = keep; i < tail; i += 1) next += alphabet[Math.floor(Math.random() * alphabet.length)] ?? "0";
+    node.textContent = progress >= 1 ? finalText : next;
+    if (progress < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 
 function revealBelow(): void {
-  const nodes = new Set<HTMLElement>();
-  below?.querySelectorAll<HTMLElement>("section").forEach((section) => {
-    if (section.id === "flow") {
-      section.querySelectorAll<HTMLElement>(".how-step").forEach((step) => nodes.add(step));
-      return;
+  const nodes = document.querySelectorAll<HTMLElement>(".how-step, .feature, .verdict-card, .price, .section h2");
+  if (reduce) {
+    nodes.forEach((node) => node.classList.add("is-shown"));
+    return;
+  }
+  const seen = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("is-shown");
+      seen.unobserve(entry.target);
     }
-    nodes.add(section);
-  });
-  nodes.forEach((node) => {
-    node.classList.add("reveal");
-    inView(node, () => {
-      void animate(node, { opacity: [0, 1], transform: ["translateY(16px)", "translateY(0)"] }, { duration: 0.5 });
-      window.setTimeout(() => node.classList.remove("reveal"), 600);
-    }, { amount: 0.2 });
+  }, { threshold: 0.22 });
+  nodes.forEach((node) => seen.observe(node));
+}
+
+function bindMotion(): void {
+  const header = document.querySelector(".site-header");
+  const onScroll = () => header?.classList.toggle("is-scrolled", window.scrollY > 8);
+  onScroll();
+  document.addEventListener("scroll", onScroll, { passive: true });
+  const win = document.querySelector(".app-window");
+  if (win && !reduce) {
+    new IntersectionObserver(([entry]) => {
+      win.classList.toggle("is-paused", entry ? !entry.isIntersecting : false);
+    }).observe(win);
+  }
+  const word = document.querySelector(".wordmark");
+  if (word) {
+    if (reduce) word.classList.add("is-shown");
+    else {
+      new IntersectionObserver(([entry]) => {
+        if (entry?.isIntersecting) word.classList.add("is-shown");
+      }, { threshold: 0.4 }).observe(word);
+    }
+  }
+  const rail = document.querySelector<HTMLElement>(".how-rail span");
+  const list = document.querySelector(".how-list");
+  if (rail && list && !reduce) {
+    const fill = () => {
+      const box = list.getBoundingClientRect();
+      const progress = (window.innerHeight * 0.55 - box.top) / (box.height || 1);
+      rail.style.transform = `scaleY(${Math.min(1, Math.max(0, progress))})`;
+    };
+    document.addEventListener("scroll", fill, { passive: true });
+    fill();
+  }
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  below?.addEventListener("pointermove", (event) => {
+    const card = (event.target as HTMLElement).closest<HTMLElement>(".feature, .price");
+    if (!card) return;
+    const box = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${event.clientX - box.left}px`);
+    card.style.setProperty("--my", `${event.clientY - box.top}px`);
   });
 }
 
@@ -233,7 +304,7 @@ function walkthrough(): HTMLElement {
       body: "A different person approves that same call. If the requester approves their own call, the verdict is Rejected.",
       panel: h("div", "flow-mini", [
         h("p", "flow-mini-k", ["Approver"]),
-        h("p", "flow-mini-v", ["A different person"]),
+        h("p", "flow-mini-v stamp", ["A different person"]),
         h("p", "flow-mini-k", ["Bound"]),
         h("p", "flow-mini-v", ["The tool and these arguments"]),
       ]),
@@ -247,6 +318,7 @@ function walkthrough(): HTMLElement {
         h("p", "flow-record-title", ["ACAT-1182"]),
         h("p", "flow-mini-v", ["send_status"]),
         h("p", "mono", ["Argument hash bound"]),
+        signatureMark(),
         statusChip("Valid"),
       ]),
     },
@@ -254,11 +326,7 @@ function walkthrough(): HTMLElement {
       verb: "Match",
       rest: " what ran.",
       body: "The call runs only if what runs matches what was approved. A changed argument fails the check.",
-      panel: h("div", "flow-contrast", [
-        h("p", "", [h("span", "flow-tag flow-tag-ok", ["Approved"]), " pending_at_clearing"]),
-        h("p", "", [h("span", "flow-tag flow-tag-bad", ["Changed"]), " settled_at_clearing"]),
-        h("p", "flow-contrast-note", ["The argument hash does not match. The verdict is Tampered."]),
-      ]),
+      panel: matchPanel(),
     },
     {
       verb: "Verify",
@@ -272,7 +340,8 @@ function walkthrough(): HTMLElement {
       ]),
     },
   ];
-  const list = h("div", "how-list", steps.map((step, index) =>
+  const rail = h("div", "how-rail", [h("span", "", [])], { "aria-hidden": "true" });
+  const list = h("div", "how-list", [rail, ...steps.map((step, index) =>
     h("article", "how-step", [
       h("div", "how-copy", [
         h("p", "kicker", [String(index + 1).padStart(2, "0")]),
@@ -280,8 +349,7 @@ function walkthrough(): HTMLElement {
         h("p", "", [step.body]),
       ]),
       h("div", "how-panel", [step.panel]),
-    ]),
-  ));
+    ]))]);
   const root = h("div", "", [
     h("p", "kicker", ["How GatePass works"]),
     h("h2", "", ["From the ask to a check anyone can run."], { id: "flow-title" }),
@@ -321,11 +389,47 @@ function features(): HTMLElement {
 function callCard(): HTMLElement {
   return h("div", "flow-call", [
     h("p", "flow-mini-k", ["Tool"]),
-    h("p", "flow-call-tool", ["send_status"]),
+    h("p", "flow-call-tool type-line", ["send_status"]),
     h("p", "flow-mini-k", ["Case"]),
     h("p", "flow-mini-v", ["ACAT-1182"]),
     h("p", "flow-mini-k", ["Argument"]),
     h("p", "mono", ["pending_at_clearing"]),
+  ]);
+}
+
+function signatureMark(): HTMLElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 160 28");
+  svg.setAttribute("class", "sig");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M2 18 C 16 18, 14 6, 26 10 S 40 24, 52 14 68 6, 84 16 108 22, 158 10");
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", "currentColor");
+  path.setAttribute("stroke-width", "1.6");
+  path.setAttribute("stroke-linecap", "round");
+  svg.append(path);
+  return svg as unknown as HTMLElement;
+}
+
+function matchPanel(): HTMLElement {
+  const approved = digest(canonical(APPROVED_ARGS));
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 160 16");
+  svg.setAttribute("class", "match-line");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M2 8 H158");
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", "currentColor");
+  path.setAttribute("stroke-width", "1.6");
+  path.setAttribute("stroke-linecap", "round");
+  svg.append(path);
+  return h("div", "flow-contrast", [
+    h("p", "mono match-hash", [approved]),
+    svg as unknown as HTMLElement,
+    h("p", "mono match-hash", [approved]),
+    h("p", "flow-contrast-note", ["These hashes are the same value. A changed argument would not match."]),
   ]);
 }
 
@@ -469,7 +573,9 @@ function developer(): HTMLElement {
       terminal(CLI_TAMPERED, "Tampered", "tampered"),
     ], { id: "dev-output", role: "tabpanel", hidden: "hidden" }),
   ];
-  const tabs = h("div", "dev-tabs", [], { role: "tablist", "aria-label": "Checker" });
+  const tabs = h("div", "dev-tabs has-indicator", [], { role: "tablist", "aria-label": "Checker" });
+  const indicator = el("span", { class: "tab-indicator" });
+  indicator.setAttribute("aria-hidden", "true");
   ["Command", "Record", "Output"].forEach((label, index) => {
     const tab = el("button", { type: "button", role: "tab", id: `dev-tab-${index}` });
     tab.textContent = label;
@@ -479,15 +585,29 @@ function developer(): HTMLElement {
     tab.addEventListener("click", () => show(index));
     tabs.append(tab);
   });
+  tabs.append(indicator);
   function show(index: number): void {
-    tabs.querySelectorAll<HTMLButtonElement>('[role="tab"]').forEach((tab, i) => {
+    const buttons = Array.from(tabs.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    buttons.forEach((tab, i) => {
       tab.setAttribute("aria-selected", String(i === index));
     });
+    const current = buttons[index];
+    if (current) {
+      const left = current.offsetLeft;
+      const width = current.offsetWidth;
+      if (reduce) {
+        indicator.style.transform = `translateX(${left}px)`;
+        indicator.style.width = `${width}px`;
+      } else {
+        void animate(indicator, { x: left, width }, { duration: 0.22, ease: [0.16, 1, 0.3, 1] });
+      }
+    }
     panels.forEach((panel, i) => {
       if (i === index) panel.removeAttribute("hidden");
       else panel.setAttribute("hidden", "hidden");
     });
   }
+  window.requestAnimationFrame(() => show(0));
   return h("div", "", [
     h("p", "kicker", ["05 / For engineers"]),
     h("h2", "", ["Check any record in one command."]),
