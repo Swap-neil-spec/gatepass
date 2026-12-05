@@ -1,6 +1,22 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, type ViteDevServer } from "vite";
+
+const csp = "script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'";
+
+function securityHeaders(): Plugin {
+  const apply = (server: ViteDevServer) => {
+    server.middlewares.use((_req, res, next) => {
+      res.setHeader("Content-Security-Policy", csp);
+      next();
+    });
+  };
+  return {
+    name: "gatepass-security",
+    configureServer: apply,
+    configurePreviewServer: apply,
+  };
+}
 
 const specPath = path.resolve(__dirname, "../../docs/SPEC.md");
 
@@ -22,7 +38,7 @@ function specFile(): Plugin {
 
 export default defineConfig({
   envPrefix: ["VITE_", "GATEPASS_"],
-  plugins: [specFile()],
+  plugins: [specFile(), securityHeaders()],
   build: {
     rollupOptions: {
       input: {

@@ -24,7 +24,7 @@ test("the sample decision share link opens Valid with no tab click", () => {
   assert.equal(check.errors.length, 0);
   assert.equal(check.record?.synthetic, true);
   assert.equal(check.record?.revokeStatus, "active");
-  assert.equal(check.record?.id, "dr_sample_acat");
+  assert.equal(check.record?.id, "dr_acat_1182");
   assert.equal(check.callable, true);
 });
 
