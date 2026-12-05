@@ -19,14 +19,15 @@ test("the apex site publishes dist, the waitlist function, and the sample clip",
   assert.equal(/\bdemo\b/i.test(toml), false);
   assert.match(toml, /signup\/netlify\/functions/);
   const landing = read("src/landing.ts");
-  assert.match(landing, /Every agent action, with a verifiable receipt/);
-  assert.match(landing, /Receipt everything\. Interrupt rarely/);
-  assert.equal(landing.split("See a real record").length - 1, 2);
+  const home = read("index.html");
+  assert.match(home, /Every agent action, with a verifiable receipt/);
+  assert.match(home, /Receipt everything\. Interrupt rarely/);
+  assert.match(home, /See a real record/);
   assert.match(landing, /GOLDEN_VERIFY_URL/);
-  assert.match(landing, /https:\/\/signup\.usegatepass\.com/);
-  assert.match(landing, /Tamper it/);
+  assert.match(home, /https:\/\/signup\.usegatepass\.com/);
+  assert.match(home, /Tamper it/);
   assert.match(landing, /npx gatepass-verify receipt\.json/);
-  assert.match(landing, /What you approved is what ran/);
+  assert.match(home, /What you approved is what ran/);
   assert.equal(/\bdemo\b/i.test(landing), false);
   assert.equal(/\bmars\b/i.test(landing), false);
   assert.match(landing, /prefers-reduced-motion/);
@@ -102,6 +103,24 @@ test("early access prices are labeled as hypotheses", () => {
   assert.match(page, /No mail provider is configured/);
   assert.match(page, /DESIGN_PARTNER_PLACEHOLDER_URL/);
   assert.match(page, /product: "gatepass"/);
+});
+
+test("directory badges stay byte for byte once", () => {
+  const html = read("index.html");
+  const list = [
+    '<a href="https://thedevtoolslist.com/product/gatepass?ref=badge" rel="dofollow">',
+    '  <img src="https://thedevtoolslist.com/badge/gatepass.svg" alt="Featured on TheDevToolsList" width="182" height="46">',
+    "</a>",
+  ].join("\n");
+  const dir = [
+    '<a href="https://thedevtoolsdir.com/product/gatepass?ref=badge" rel="dofollow">',
+    '  <img src="https://thedevtoolsdir.com/badge/gatepass.svg" alt="Featured on TheDevToolsDir" width="182" height="46">',
+    "</a>",
+  ].join("\n");
+  assert.equal(html.split(list).length - 1, 1);
+  assert.equal(html.split(dir).length - 1, 1);
+  assert.equal(read("src/landing.ts").includes("thedevtoolslist.com"), false);
+  assert.equal(read("src/chrome.ts").includes("thedevtoolsdir.com"), false);
 });
 
 test("directory badges are in the raw home page once", () => {

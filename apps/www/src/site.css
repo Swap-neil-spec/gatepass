@@ -118,6 +118,11 @@ header.site-header {
   padding: 22px 22px 18px;
 }
 
+.record .mono,
+.receipt-card .mono {
+  overflow-wrap: anywhere;
+}
+
 .record-top {
   display: flex;
   justify-content: space-between;
@@ -566,6 +571,235 @@ html[data-theme="dark"] .heal-actions button[aria-pressed="true"] {
 
 @media (prefers-reduced-motion: reduce) {
   .flow-step { transition: none; }
+  .js .reveal { opacity: 1; transform: none; }
+  .hero-band::before { animation: none; }
+}
+
+body.paper {
+  font-family: Geist, Arial, sans-serif;
+  background: #F6F4EC;
+  color: #10151B;
+}
+
+html[data-theme="dark"] body.paper {
+  background: #0A0E13;
+  color: #ECEFF2;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Geist;
+  src: url("/fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+body.paper h1,
+body.paper .section h2,
+body.paper .verdict-word {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+body.paper h1 {
+  font-size: clamp(3rem, 1.2rem + 6.4vw, 6rem);
+  line-height: 0.98;
+  max-width: 12ch;
+}
+
+body.paper h1 em {
+  font-style: italic;
+  color: #0B6B6F;
+}
+
+html[data-theme="dark"] body.paper h1 em {
+  color: #3BC9D4;
+}
+
+body.paper .kicker,
+body.paper .flow-mini-k,
+body.paper .mono,
+body.paper .code {
+  font-family: "Geist Mono", "Courier New", monospace;
+}
+
+.hero-band {
+  position: relative;
+  overflow: hidden;
+  padding: 32px 0 48px;
+}
+
+.hero-band::before {
+  content: "";
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  right: 8%;
+  top: -40px;
+  background: radial-gradient(closest-side, rgba(11, 107, 111, 0.2), transparent 70%);
+  filter: blur(20px);
+  pointer-events: none;
+}
+
+html[data-theme="dark"] .hero-band::before {
+  background: radial-gradient(closest-side, rgba(59, 201, 212, 0.16), transparent 70%);
+}
+
+.hero-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/noise.svg");
+  background-size: 160px 160px;
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+.hero-small {
+  color: #55606B;
+  font-size: 0.875rem;
+}
+
+html[data-theme="dark"] .hero-small { color: #8995A1; }
+
+.command-pill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.proof-strip {
+  border-top: 1px solid #DAD6C7;
+  border-bottom: 1px solid #DAD6C7;
+  padding: 20px 0;
+}
+
+.proof-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.proof-grid p { margin: 0; color: #3A4550; }
+.proof-grid span {
+  display: block;
+  margin-bottom: 6px;
+  font-family: "Geist Mono", monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.receipt-card,
+.verdict-card {
+  background: #FCFBF7;
+  border: 1px solid #DAD6C7;
+  border-radius: 14px;
+  padding: 20px;
+}
+
+html[data-theme="dark"] .receipt-card,
+html[data-theme="dark"] .verdict-card {
+  background: #10161D;
+  border-color: #232D38;
+}
+
+.receipt-card input {
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 12px;
+  border: 1px solid #8C8A7C;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font: 14px "Geist Mono", monospace;
+  background: transparent;
+  color: inherit;
+}
+
+.verdict-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.verdict-word { margin: 0 0 8px; font-size: 40px; }
+.verdict-valid { color: #0E6B3B; }
+.verdict-tampered { color: #9A3A0B; }
+.verdict-revoked { color: #86285A; }
+.verdict-rejected { color: #3E4852; }
+html[data-theme="dark"] .verdict-valid { color: #5FD68F; }
+html[data-theme="dark"] .verdict-tampered { color: #FF9A5C; }
+html[data-theme="dark"] .verdict-revoked { color: #F08CBF; }
+html[data-theme="dark"] .verdict-rejected { color: #AAB4BE; }
+
+.dev-tabs { display: flex; gap: 8px; margin: 16px 0; }
+.dev-tabs button[aria-selected="true"] { border-color: #0B6B6F; color: #0B6B6F; }
+.ink-band { background: #10151B; color: #F6F4EC; }
+html[data-theme="dark"] .ink-band { background: #0E141A; }
+.ink-band .btn-primary { background: #F6F4EC; color: #10151B; }
+.ink-foot { border-top: 0; background: #10151B; color: #A9B4BE; padding-top: 48px; }
+.ink-foot a { color: #ECEFF2; text-decoration: none; display: block; margin: 6px 0; }
+.foot-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.foot-label { font-family: "Geist Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; color: #C5CED6; }
+.foot-line { width: min(1200px, calc(100% - 48px)); margin: 24px auto; }
+.wordmark {
+  margin: 0;
+  overflow: hidden;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 22vw;
+  line-height: 0.8;
+  color: #161E27;
+  text-align: center;
+}
+.foot-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 24px;
+  font-family: "Geist Mono", monospace;
+  font-size: 12px;
+}
+.foot-bottom a { display: inline; margin-right: 12px; }
+.js .reveal { opacity: 0; }
+
+@media (max-width: 960px) {
+  .proof-grid, .verdict-grid, .foot-cols { grid-template-columns: 1fr 1fr; }
+  body.paper .site-nav { display: none; }
+}
+
+@media (max-width: 640px) {
+  .proof-grid, .verdict-grid, .foot-cols { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal { opacity: 1; }
 }
 
 .site-foot {

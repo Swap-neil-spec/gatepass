@@ -1,5 +1,6 @@
 (function () {
   var root = document.documentElement;
+  root.classList.add("js");
   var page = root.getAttribute("data-theme-default") || "light";
   var stored = null;
   try { stored = localStorage.getItem("gp-theme"); } catch (e) {}

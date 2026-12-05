@@ -4,63 +4,126 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="/theme-init.js"></script>
-    <meta
-      name="description"
-      content="What you approved is what ran. GatePass records permit, approve, receipt, and revoke as a signed Decision Record anyone can verify. Not a certification."
-    />
+    <meta name="description" content="What you approved is what ran. GatePass signs a Decision Record for the exact call a person approved, so anyone can check it later." />
     <meta property="og:title" content="GatePass · A verifiable receipt for agent actions" />
-    <meta
-      property="og:description"
-      content="Permit, approve, receipt, revoke. Check Valid, Tampered, Revoked, or Rejected with no account. Not a certification."
-    />
+    <meta property="og:description" content="Permit, approve, receipt, revoke. Check Valid, Tampered, Revoked, or Rejected with no account." />
     <meta property="og:type" content="website" />
-    <title>GatePass · Every agent action, with a verifiable receipt</title>
+    <title>GatePass · What you approved is what ran</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/instrument-serif-400-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
     <style>
-      html[data-theme="light"] body { background: #fafaf7; color: #0b1220; }
-      html[data-theme="dark"] body { background: #0a0e17; color: #e8eaf0; }
-      body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
-      #app { flex: 1 0 auto; width: 100%; }
-      .site-badges {
-        width: min(1200px, calc(100% - 48px));
-        max-width: 68ch;
-        margin: 0 auto;
-        padding: 0 0 64px;
-        display: flex;
-        flex: 0 0 auto;
-        flex-direction: row;
-        flex-wrap: nowrap;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 12px;
-      }
-      .site-badges a {
-        display: block;
-        flex: 0 0 auto;
-        width: 182px;
-        height: 46px;
-        border-radius: 9px;
-        line-height: 0;
-        text-decoration: none;
-      }
-      .site-badges img { display: block; width: 182px; height: 46px; max-width: none; }
-      .site-badges a:focus-visible { outline: 2px solid #0e6e77; outline-offset: 3px; }
-      html[data-theme="dark"] .site-badges a:focus-visible { outline-color: #2ec4cf; }
-      @media (max-width: 640px) {
-        .site-badges { flex-direction: column; align-items: flex-start; }
-      }
+      html[data-theme="light"] body { background: #F6F4EC; color: #10151B; }
+      html[data-theme="dark"] body { background: #0A0E13; color: #ECEFF2; }
+      body { margin: 0; }
+      .site-badges { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+      .site-badges a { display: block; width: 182px; height: 46px; line-height: 0; }
+      .site-badges img { display: block; width: 182px; height: 46px; }
+      @media (max-width: 640px) { .site-badges { flex-direction: column; align-items: flex-start; } }
     </style>
   </head>
-  <body>
-    <div id="app"></div>
-    <div class="site-badges">
+  <body class="paper">
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="topbar site-header">
+      <a class="brand" href="/"><span class="brand-name">GatePass</span></a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="https://verify.usegatepass.com">Verify</a>
+        <a href="/trust/">Trust</a>
+      </nav>
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost btn-sm theme-toggle" aria-pressed="false">Dark</button>
+        <a class="btn btn-primary btn-sm" href="https://signup.usegatepass.com">Request access</a>
+      </div>
+    </header>
+    <main id="content">
+      <section class="hero-band">
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <p class="kicker">Agent Action Receipts</p>
+            <h1>What you approved is what <em>ran.</em></h1>
+            <p class="lede">Every agent action, with a verifiable receipt. GatePass signs a Decision Record for the exact call a person approved, so anyone can check it later.</p>
+            <p class="hero-small">Receipt everything. Interrupt rarely. A hard stop only for the irreversible call.</p>
+            <div class="cta-row">
+              <a class="btn btn-primary" href="https://verify.usegatepass.com/#gp=eyJ2IjoxLCJraW5kIjoiZ2F0ZXBhc3MuZGVjaXNpb24iLCJpZCI6ImRyX3NhbXBsZV9hY2F0IiwibmFtZXNwYWNlSWQiOiJuc19kZW1vX2JkIiwicHJvZmlsZUlkIjoiZ3BfbnNfZGVtb19iZCIsInBsYXlib29rSWQiOiJwYl9kZW1vX2JkX29wcyIsInBsYXlib29rVmVyc2lvbiI6IjIwMjYtMTAtMjkiLCJwb2xpY3lJZCI6InRpZXItc3ludGhldGljLXYxIiwicG9saWN5VmVyc2lvbiI6IjIwMjYtMTAtMjgiLCJmaXJtSWQiOiJmaXJtX2RlbW9fYmQiLCJhZ2VudElkIjoiZHJhZnRlci0wMiIsInBlcm1pdElkIjoicG1fYWNhdF9zdGF0dXMiLCJ0b29sIjoic2VuZF9zdGF0dXMiLCJjYXNlUmVmIjoiQUNBVC0xMTgyIiwiYXJnc0hhc2giOiJzaGEyNTY6OGIyNTFiYTA5YjgwZTU0YzRhYWJiOGQzNjBhZTJiMGNhYmViMjkzODU5MWNmMTFlNTZmMDNkYmM3MWYyZDViMSIsImFjdGlvbkhhc2giOiJzaGEyNTY6ZDc5YzBjNWE4OGE2MDdjMDM0Y2Q4YTBkYzJmZTg3ZmJkNDdjMWU0ODYzMGZiYzczYzBiYWExMzgxMTZhZTc0OCIsImFwcHJvdmVySWQiOiJvcHNfal9yaXZlcmEiLCJhcHByb3ZlckxhYmVsIjoiSi4gUml2ZXJhLCBPcHMiLCJwcmVzZW5jZSI6InNvZnR3YXJlIiwicmV2b2tlU3RhdHVzIjoiYWN0aXZlIiwicmVzdWx0Ijoid291bGRfaGF2ZV9zZW50IiwicmVjZWlwdElkIjoiZ3BfcmNfN1EyWCIsInJlY2VpcHRIYXNoIjoic2hhMjU2OjgzMTNiZGE4NTM0YmQ2YjUxNmZjYTNiN2YxYTZiOWU0ZGNjOWYzNGI2NGQ0YzE3ZjYyODE3M2EzMDZiOGQwNWUiLCJwcmV2SGFzaCI6bnVsbCwiYXQiOiIyMDI2LTEwLTI4VDE4OjAyOjE0LjAwMFoiLCJzeW50aGV0aWMiOnRydWUsIm1vZGVsVmVyc2lvbiI6bnVsbCwicHJvbXB0SGFzaCI6bnVsbCwib3V0cHV0SGFzaCI6bnVsbCwiYWxnIjoiZWQyNTUxOSIsInB1YmxpY0tleSI6IjVkMzU4YzAxMjQxZTAxY2JlMzk3OWU2MGZkYzhkYWM0YWQ1ZjI5OWY4Nzk4M2E1NTJhYzcwOTQ3YjEyNzA0NzkiLCJwYXlsb2FkSGFzaCI6InNoYTI1NjpjNzRjOWNhMzg2YzdkNGViMjY3ZDgwMTM3ODM5MWRkM2JlMDJjMTcyZTcyNDUxOWM0MmM0NzQwMGZkNzEyOTBkIiwic2lnbmF0dXJlIjoiZjdmZjgxZDJmNmUwYWZhYWYwZWViMjUwM2VmYmYyZDFjYzA5YTgzMjEzNTVjMzk5NTg3ZWQ4ODIwYjhlMTg1MDgxNmVkNTNlYWQ5NDVjMWJmNjFlOWQ0ZGU3ZjU3MWM1NTNlZDdkYjk1OTk3MzlkZjY2ZjhkZDdhYjY1NDdkMDAifQ">See a real record</a>
+              <a class="btn btn-secondary" href="https://signup.usegatepass.com">Request access</a>
+            </div>
+            <p class="command-pill">
+              <span class="mono" id="npx-line">$ npx gatepass-verify receipt.json</span>
+              <button type="button" class="copy-btn" data-copy="$ npx gatepass-verify receipt.json">Copy</button>
+            </p>
+          </div>
+          <article id="live-check" class="ink-panel record" aria-labelledby="live-title">
+            <div class="record-top">
+              <p class="kicker" id="live-title">Live check</p>
+              <p id="live-status" class="flow-pill flow-pill-valid">Valid</p>
+            </div>
+            <div class="steps" id="live-steps">
+              <span>Permit</span>
+              <span>Approve</span>
+              <span>Receipt</span>
+              <span aria-current="step">Valid</span>
+            </div>
+            <p id="live-line">The signature matches. The arguments are bound.</p>
+            <p class="flow-mini-k">Argument</p>
+            <p id="live-arg" class="mono">pending_at_clearing</p>
+            <p class="flow-mini-k">Argument hash</p>
+            <p id="live-hash" class="mono">sha256:8b251ba09b80e54c4aabb8d360ae2b0cabeb2938591cf11e56f03dbc71f2d5b1</p>
+            <p id="live-note">Signed with a public verification key.</p>
+            <div class="record-actions">
+              <button type="button" class="btn btn-primary" id="tamper">Tamper it</button>
+              <a class="btn btn-secondary" href="https://verify.usegatepass.com/#gp=eyJ2IjoxLCJraW5kIjoiZ2F0ZXBhc3MuZGVjaXNpb24iLCJpZCI6ImRyX3NhbXBsZV9hY2F0IiwibmFtZXNwYWNlSWQiOiJuc19kZW1vX2JkIiwicHJvZmlsZUlkIjoiZ3BfbnNfZGVtb19iZCIsInBsYXlib29rSWQiOiJwYl9kZW1vX2JkX29wcyIsInBsYXlib29rVmVyc2lvbiI6IjIwMjYtMTAtMjkiLCJwb2xpY3lJZCI6InRpZXItc3ludGhldGljLXYxIiwicG9saWN5VmVyc2lvbiI6IjIwMjYtMTAtMjgiLCJmaXJtSWQiOiJmaXJtX2RlbW9fYmQiLCJhZ2VudElkIjoiZHJhZnRlci0wMiIsInBlcm1pdElkIjoicG1fYWNhdF9zdGF0dXMiLCJ0b29sIjoic2VuZF9zdGF0dXMiLCJjYXNlUmVmIjoiQUNBVC0xMTgyIiwiYXJnc0hhc2giOiJzaGEyNTY6OGIyNTFiYTA5YjgwZTU0YzRhYWJiOGQzNjBhZTJiMGNhYmViMjkzODU5MWNmMTFlNTZmMDNkYmM3MWYyZDViMSIsImFjdGlvbkhhc2giOiJzaGEyNTY6ZDc5YzBjNWE4OGE2MDdjMDM0Y2Q4YTBkYzJmZTg3ZmJkNDdjMWU0ODYzMGZiYzczYzBiYWExMzgxMTZhZTc0OCIsImFwcHJvdmVySWQiOiJvcHNfal9yaXZlcmEiLCJhcHByb3ZlckxhYmVsIjoiSi4gUml2ZXJhLCBPcHMiLCJwcmVzZW5jZSI6InNvZnR3YXJlIiwicmV2b2tlU3RhdHVzIjoiYWN0aXZlIiwicmVzdWx0Ijoid291bGRfaGF2ZV9zZW50IiwicmVjZWlwdElkIjoiZ3BfcmNfN1EyWCIsInJlY2VpcHRIYXNoIjoic2hhMjU2OjgzMTNiZGE4NTM0YmQ2YjUxNmZjYTNiN2YxYTZiOWU0ZGNjOWYzNGI2NGQ0YzE3ZjYyODE3M2EzMDZiOGQwNWUiLCJwcmV2SGFzaCI6bnVsbCwiYXQiOiIyMDI2LTEwLTI4VDE4OjAyOjE0LjAwMFoiLCJzeW50aGV0aWMiOnRydWUsIm1vZGVsVmVyc2lvbiI6bnVsbCwicHJvbXB0SGFzaCI6bnVsbCwib3V0cHV0SGFzaCI6bnVsbCwiYWxnIjoiZWQyNTUxOSIsInB1YmxpY0tleSI6IjVkMzU4YzAxMjQxZTAxY2JlMzk3OWU2MGZkYzhkYWM0YWQ1ZjI5OWY4Nzk4M2E1NTJhYzcwOTQ3YjEyNzA0NzkiLCJwYXlsb2FkSGFzaCI6InNoYTI1NjpjNzRjOWNhMzg2YzdkNGViMjY3ZDgwMTM3ODM5MWRkM2JlMDJjMTcyZTcyNDUxOWM0MmM0NzQwMGZkNzEyOTBkIiwic2lnbmF0dXJlIjoiZjdmZjgxZDJmNmUwYWZhYWYwZWViMjUwM2VmYmYyZDFjYzA5YTgzMjEzNTVjMzk5NTg3ZWQ4ODIwYjhlMTg1MDgxNmVkNTNlYWQ5NDVjMWJmNjFlOWQ0ZGU3ZjU3MWM1NTNlZDdkYjk1OTk3MzlkZjY2ZjhkZDdhYjY1NDdkMDAifQ">Open in verify</a>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section class="proof-strip" aria-label="What you can check">
+        <div class="wrap proof-grid">
+          <p><span>Verifier</span> Free and open. <a href="https://www.npmjs.com/package/gatepass-verify">npx gatepass-verify</a>, Apache-2.0.</p>
+          <p><span>Verdicts</span> One word: Valid, Tampered, Revoked, or Rejected.</p>
+          <p><span>Public key</span> <a href="/trust/">Records are signed with a key anyone can check.</a></p>
+          <p><span>Spec</span> <a href="/SPEC.md">Decision Record spec v0.1, experimental.</a></p>
+        </div>
+      </section>
+      <div id="below"></div>
+    </main>
+    <footer class="site-foot ink-foot">
+      <div class="wrap foot-cols">
+        <div>
+          <p class="foot-label">Product</p>
+          <a href="https://verify.usegatepass.com">Verify</a>
+          <a href="/trust/">Trust</a>
+          <a href="/SPEC.md">Spec v0.1</a>
+        </div>
+        <div>
+          <p class="foot-label">Developers</p>
+          <a href="https://www.npmjs.com/package/gatepass-verify">npm</a>
+          <p class="mono">npx gatepass-verify</p>
+        </div>
+        <div>
+          <p class="foot-label">Company</p>
+          <a href="https://signup.usegatepass.com">Request access</a>
+        </div>
+        <div>
+          <p class="foot-label">Status</p>
+          <p>Spec v0.1, experimental. Early access.</p>
+        </div>
+      </div>
+      <p class="foot-line">Decision Records on this site are signed with a public verification key, so anyone can check them.</p>
+      <div class="wrap site-badges">
 <a href="https://thedevtoolslist.com/product/gatepass?ref=badge" rel="dofollow">
   <img src="https://thedevtoolslist.com/badge/gatepass.svg" alt="Featured on TheDevToolsList" width="182" height="46">
 </a>
 <a href="https://thedevtoolsdir.com/product/gatepass?ref=badge" rel="dofollow">
   <img src="https://thedevtoolsdir.com/badge/gatepass.svg" alt="Featured on TheDevToolsDir" width="182" height="46">
 </a>
-    </div>
+      </div>
+      <p class="wordmark" aria-hidden="true">GatePass</p>
+      <div class="wrap foot-bottom">
+        <span>usegatepass.com</span>
+        <span><a href="https://verify.usegatepass.com">Verify</a> <a href="/trust/">Trust</a> <a href="https://signup.usegatepass.com">Request access</a></span>
+      </div>
+    </footer>
     <script type="module" src="/src/landing.ts"></script>
   </body>
 </html>

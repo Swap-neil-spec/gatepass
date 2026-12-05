@@ -240,7 +240,8 @@ test("mandate copy stays inside the chain vocabulary", () => {
   assert.match(blob, /Fraunces/);
   assert.match(blob, /visibility/);
   const landing = readFileSync(new URL("../src/landing.ts", import.meta.url), "utf8");
-  assert.equal(landing.split("See a real record").length - 1, 2);
+  const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(home, /See a real record/);
   assert.match(landing, /id: "mandate"/);
   const verify = readFileSync(new URL("../../verify/src/main.ts", import.meta.url), "utf8");
   assert.match(verify, /view-receipt/);

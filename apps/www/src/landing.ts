@@ -1,86 +1,51 @@
-import tierPolicy from "../../../packages/kit/policy/tier.json";
-import {
-  buildSampleChain,
-  demoPrivateKey,
-  issueDecisionRecord,
-  verifyDecisionRecord,
-  type DecisionRecordDoc,
-} from "@gatepass/kit";
-import { statusChip } from "../../../packages/ui/src/status.js";
+import { actionHash, canonical, digest, verifyDecisionRecord, type DecisionRecordDoc } from "@gatepass/kit";
+import { inView } from "motion";
+import { animate } from "motion/mini";
 import { GOLDEN_VERIFY_URL } from "../../verify/src/golden-url.js";
-import { shareUrl } from "../../verify/src/share.js";
 import { DESIGN_PARTNER_PLACEHOLDER_URL } from "../../signup/src/partners.js";
 import { EARLY_ACCESS } from "../../signup/src/pricing.js";
-import { siteFooter, siteHeader } from "./chrome.js";
+import { statusChip } from "../../../packages/ui/src/status.js";
+import { applyTheme, initTheme } from "../../../packages/ui/src/theme.js";
+import "./chrome.js";
 import { el, h } from "./dom.js";
 import { wantsGraph } from "./mandate/model.js";
 import { mountMandate } from "./mandate/mount.js";
 
 const CHECK_URL = GOLDEN_VERIFY_URL;
-
-const policy = tierPolicy as { id: string; version: string };
-const chain = buildSampleChain(tierPolicy);
-const receipt = chain.chain.find((item) => item.id === chain.focusId) ?? chain.chain[0];
-if (!receipt) throw new Error("missing receipt");
-
-const validRecord = issueDecisionRecord({
-  id: "dr_acat_1182",
-  receipt,
-  namespaceId: "ns_desk",
-  profileId: "gp_desk",
-  playbookId: "pb_ops",
-  playbookVersion: "2026-10-29",
-  policyId: policy.id,
-  policyVersion: policy.version,
-  prevHash: null,
-  auditorPrivateKey: demoPrivateKey("auditor"),
-});
-
-const STEPS = [
-  "The agent asks to send a status. Case ACAT-1182.",
-  "A different person approves. The same party would be Rejected.",
-  "GatePass issues the signed Decision Record.",
-  "The signature matches. The arguments are bound.",
-];
-
+const APPROVED_ARGS = { caseRef: "ACAT-1182", template: "pending_at_clearing" };
+const CHANGED_ARGS = { caseRef: "ACAT-1182", template: "settled_at_clearing" };
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-let step = reduce ? 3 : 0;
-let tampered = false;
-let paused = reduce;
-let timer = 0;
+const CLI_OUTPUT = `apps/www/public/records/acat-1182.json
+[1] Malformed  gatepass  -
+    gatepass decision record was not found
+    fail  parse  gatepass decision record was not found
+1 records, 0 valid`;
 
-const recordHost = h("div", "");
-const app = document.querySelector<HTMLElement>("#app");
-if (!app) throw new Error("missing app root");
+const below = document.querySelector<HTMLElement>("#below");
+if (!below) throw new Error("missing page");
 
-app.append(
-  siteHeader("home"),
-  h("main", "", [
-    h("div", "wrap", [hero()]),
-    h("section", "section band", [h("div", "wrap", [walkthrough()])], { id: "flow" }),
-    mandateSection(),
-    h("section", "section", [h("div", "wrap", [gap(), cadence()])]),
-    h("section", "section band", [h("div", "wrap", [developer()])], { id: "check" }),
-    h("section", "section", [h("div", "wrap", [pricing()])], { id: "pricing" }),
-    h("section", "section band", [h("div", "wrap", [finalCta()])]),
-  ], { id: "content" }),
-  siteFooter(),
+bindTheme();
+bindCopies();
+bindLiveCheck();
+
+try {
+below.append(
+  h("section", "section band", [h("div", "wrap", [walkthrough()])], { id: "flow" }),
+  h("section", "section", [h("div", "wrap", [recordSection()])], { id: "record" }),
+  h("section", "section band", [h("div", "wrap", [verdicts()])], { id: "verdicts" }),
+  mandateSection(),
+  h("section", "section", [h("div", "wrap", [gap(), cadence()])]),
+  h("section", "section band", [h("div", "wrap", [developer()])], { id: "check" }),
+  h("section", "section", [h("div", "wrap", [pricing()])], { id: "pricing" }),
+  h("section", "section ink-band", [h("div", "wrap", [finalCta()])]),
 );
 
-paintRecord();
-if (!reduce) timer = window.setInterval(advance, 900);
 if (wantsGraph(new URLSearchParams(location.search).get("view"))) {
   document.getElementById("mandate")?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
 }
-
-function advance(): void {
-  if (paused || tampered || step >= 3) {
-    window.clearInterval(timer);
-    return;
-  }
-  step += 1;
-  paintRecord();
-  if (step >= 3) window.clearInterval(timer);
+if (!reduce) revealBelow();
+} catch (error) {
+  console.error(error);
 }
 
 function mandateSection(): HTMLElement {
@@ -95,107 +60,131 @@ function mandateSection(): HTMLElement {
   return section;
 }
 
-function hero(): HTMLElement {
-  return h("div", "hero-grid", [
-    h("div", "hero-copy", [
-      h("p", "kicker", ["Agent Action Receipts"]),
-      h("h1", "", ["What you approved is what ran."]),
-      h("p", "lede", ["Every agent action, with a verifiable receipt."]),
-      h("p", "lede", [
-        "GatePass records permit, approve, receipt, and revoke as a signed Decision Record anyone can verify.",
-      ]),
-      h("p", "lede", ["Receipt everything. Interrupt rarely. A hard stop is only for the irreversible call."]),
-      h("div", "cta-row", [
-        h("a", "btn btn-primary", ["See a real record"], { href: CHECK_URL }),
-        h("a", "btn btn-secondary", ["Request access"], { href: "https://signup.usegatepass.com" }),
-        copyCheckButton(),
-      ]),
-    ]),
-    recordHost,
-  ]);
+function publishedRecord(): DecisionRecordDoc {
+  const raw = CHECK_URL.split("#gp=")[1] ?? "";
+  const json = atob(raw.replace(/-/g, "+").replace(/_/g, "/"));
+  return JSON.parse(json) as DecisionRecordDoc;
 }
 
-function copyCheckButton(): HTMLButtonElement {
-  const button = el("button", { type: "button", class: "btn btn-ghost", id: "copy-check" });
-  button.textContent = "Copy the check link";
-  button.addEventListener("click", () => {
-    const line = `Valid Decision Record. Check the signature: ${CHECK_URL}`;
-    const clipboard = navigator.clipboard;
-    if (!clipboard || typeof clipboard.writeText !== "function") {
-      toast("Could not copy from this browser.");
-      return;
-    }
-    void clipboard.writeText(line).then(
-      () => toast("Copied. The line includes the check link."),
-      () => toast("Could not copy from this browser."),
-    );
-  });
-  return button;
-}
-
-function paintRecord(): void {
-  const doc = tampered ? withBadSignature(validRecord) : validRecord;
-  const check = verifyDecisionRecord(doc);
-  const word = tampered || !check.ok ? "Tampered" : step < 3 ? "Pending" : "Valid";
-  const showFacts = word === "Valid" && check.record;
-  const open = h("a", "btn btn-secondary", ["Open in verify"], {
-    href: shareUrl("https://verify.usegatepass.com", "/", JSON.stringify(doc)),
-  });
-  const tamper = el("button", { type: "button", class: "btn btn-primary", id: "tamper" });
-  tamper.textContent = tampered ? "Restore" : "Tamper it";
-  tamper.addEventListener("click", () => {
-    tampered = !tampered;
-    paused = true;
-    window.clearInterval(timer);
-    if (!tampered) step = 3;
-    paintRecord();
-  });
-  const pause = el("button", { type: "button", class: "btn btn-ghost btn-sm" });
-  pause.textContent = paused ? "Play" : "Pause";
-  pause.setAttribute("aria-pressed", String(paused));
-  pause.addEventListener("click", () => {
-    paused = !paused;
-    if (!paused && step < 3 && !tampered) timer = window.setInterval(advance, 900);
-    paintRecord();
-  });
-  const steps = h("div", "steps", []);
-  ["Permit", "Approve", "Receipt", "Valid"].forEach((label, index) => {
-    const button = el("button", { type: "button" });
-    button.textContent = label;
-    if (!tampered && index === Math.min(step, 3)) button.setAttribute("aria-current", "step");
+function bindTheme(): void {
+  initTheme();
+  const paint = (button: HTMLButtonElement) => {
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    button.textContent = dark ? "Light" : "Dark";
+    button.setAttribute("aria-pressed", String(dark));
+    button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+  };
+  document.querySelectorAll<HTMLButtonElement>(".theme-toggle").forEach((button) => {
+    paint(button);
     button.addEventListener("click", () => {
-      paused = true;
-      window.clearInterval(timer);
-      tampered = false;
-      step = index;
-      paintRecord();
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("gp-theme", next);
+      } catch {
+        /* The toggle still applies for this view. */
+      }
+      applyTheme(next);
+      document.querySelectorAll<HTMLButtonElement>(".theme-toggle").forEach(paint);
     });
-    steps.append(button);
   });
-  const body = h("div", "", [], { "aria-live": "polite" });
-  if (showFacts && check.record) {
-    body.append(
-      h("p", "", [`${check.record.caseRef} · ${check.record.tool}`]),
-      h("p", "mono", [`Args ${short(check.record.argsHash)}`]),
-      h("p", "", [`Approver ${check.record.approverLabel ?? check.record.approverId ?? "Standing policy"}`]),
-      h("p", "", ["Signed with a public verification key."]),
-    );
-  } else if (word === "Tampered") {
-    body.append(h("p", "", ["The signature does not match. Facts withheld."]));
-  } else {
-    body.append(h("p", "", [STEPS[step] ?? STEPS[0]]));
+}
+
+function bindCopies(): void {
+  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const text = button.getAttribute("data-copy") ?? "";
+      const label = button.dataset.label ?? button.textContent ?? "Copy";
+      button.dataset.label = label;
+      const done = () => {
+        button.textContent = "Copied";
+        window.setTimeout(() => {
+          button.textContent = label;
+        }, 1600);
+      };
+      const clipboard = navigator.clipboard;
+      if (!clipboard || typeof clipboard.writeText !== "function") {
+        const area = document.createElement("textarea");
+        area.value = text;
+        document.body.append(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+        done();
+        return;
+      }
+      void clipboard.writeText(text).then(done, () => toast("Could not copy from this browser."));
+    });
+  });
+}
+
+function bindLiveCheck(): void {
+  const doc = publishedRecord();
+  const check = verifyDecisionRecord(doc);
+  const approved = digest(canonical(APPROVED_ARGS));
+  const status = document.querySelector<HTMLElement>("#live-status");
+  const line = document.querySelector<HTMLElement>("#live-line");
+  const arg = document.querySelector<HTMLElement>("#live-arg");
+  const hash = document.querySelector<HTMLElement>("#live-hash");
+  const note = document.querySelector<HTMLElement>("#live-note");
+  const button = document.querySelector<HTMLButtonElement>("#tamper");
+  if (!status || !line || !arg || !hash || !note || !button) return;
+  if (!check.ok || approved !== doc.argsHash) {
+    status.textContent = "Tampered";
+    status.className = "flow-pill flow-pill-tampered";
+    line.textContent = "The published record did not check as Valid.";
+    return;
   }
-  recordHost.replaceChildren(
-    h("article", "ink-panel record", [
-      h("div", "record-top", [h("p", "kicker", ["Live check"]), statusChip(word)]),
-      steps,
-      body,
-      h("div", "record-actions", [tamper, pause, open]),
-    ]),
-  );
+  hash.textContent = doc.argsHash;
+  let broken = false;
+  const paint = () => {
+    const args = broken ? CHANGED_ARGS : APPROVED_ARGS;
+    const next = digest(canonical(args));
+    arg.textContent = args.template;
+    hash.textContent = next;
+    const match = next === doc.argsHash;
+    status.textContent = match ? "Valid" : "Tampered";
+    status.className = match ? "flow-pill flow-pill-valid" : "flow-pill flow-pill-tampered";
+    line.textContent = match
+      ? "The signature matches. The arguments are bound."
+      : "Tampered. The argument hash does not match the approved record.";
+    note.textContent = "Signed with a public verification key.";
+    button.textContent = broken ? "Restore" : "Tamper it";
+  };
+  button.addEventListener("click", () => {
+    broken = !broken;
+    paint();
+  });
+  if (reduce) return;
+  const beats = [
+    "The agent asks to send a status. Case ACAT-1182.",
+    "A different person approves this exact call.",
+    "GatePass signs the Decision Record.",
+    "The signature matches. The arguments are bound.",
+  ];
+  beats.forEach((text, index) => {
+    window.setTimeout(() => {
+      if (!broken) line.textContent = text;
+    }, 450 * index);
+  });
+}
+
+function revealBelow(): void {
+  const sections = below?.querySelectorAll<HTMLElement>("section");
+  sections?.forEach((section) => {
+    section.classList.add("reveal");
+    inView(section, () => {
+      void animate(section, { opacity: [0, 1], transform: ["translateY(12px)", "translateY(0)"] }, { duration: 0.48 });
+    }, { amount: 0.25 });
+  });
+  window.setTimeout(() => {
+    sections?.forEach((section) => section.classList.remove("reveal"));
+  }, 2500);
 }
 
 function walkthrough(): HTMLElement {
+  let flowIndex = 0;
+  let flowPaused = reduce;
+  let flowTimer = 0;
   const items: Array<{ title: string; body: string; node: HTMLElement }> = [
     {
       title: "Propose",
@@ -297,10 +286,6 @@ function walkthrough(): HTMLElement {
   ]);
   root.setAttribute("aria-labelledby", "flow-title");
 
-  let flowIndex = 0;
-  let flowPaused = reduce;
-  let flowTimer = 0;
-
   function showFlow(index: number): void {
     flowIndex = index;
     articles.forEach((article, i) => {
@@ -365,17 +350,111 @@ function cadence(): HTMLElement {
   ]);
 }
 
-function developer(): HTMLElement {
+function recordSection(): HTMLElement {
+  const doc = publishedRecord();
+  const hash = el("p", { class: "mono", id: "play-hash" });
+  const action = el("p", { class: "mono", id: "play-action" });
+  const caption = el("p", { id: "play-caption" });
+  const input = el("input", { id: "play-arg", value: "pending_at_clearing", maxlength: "64" });
+  input.setAttribute("aria-label", "Argument");
+  const paint = () => {
+    const args = { caseRef: "ACAT-1182", template: input.value };
+    const next = digest(canonical(args));
+    const bound = actionHash({
+      firmId: doc.firmId,
+      agentId: doc.agentId,
+      permitId: doc.permitId,
+      tool: doc.tool,
+      args,
+    });
+    hash.textContent = next;
+    action.textContent = bound;
+    const match = next === doc.argsHash;
+    caption.textContent = match ? "Matches the approved record: Valid" : "Does not match: Tampered";
+  };
+  input.addEventListener("input", paint);
+  paint();
   return h("div", "grid-2", [
     h("div", "", [
-      h("p", "kicker", ["For builders"]),
-      h("h2", "", ["Check a file you already have."]),
-      h("p", "plain", [
-        "gatepass-verify 0.2.0 is on npm under Apache-2.0. One file in, one verdict per record. The command does not use the network, and it does not sit in front of a tool call.",
+      h("p", "kicker", ["02 / The record"]),
+      h("h2", "", ["One record. Everything it binds."]),
+      h("p", "lede", [
+        "The signature covers the firm, the agent, the permit, the tool, and the arguments. Change one character and the check fails.",
       ]),
-      h("p", "note", [h("a", "", ["Read the experimental spec"], { href: "/SPEC.md" })]),
     ]),
-    h("pre", "code", ["npx gatepass-verify receipt.json"]),
+    h("div", "receipt-card", [
+      h("p", "flow-mini-k", ["Tool"]),
+      h("p", "mono", [doc.tool]),
+      h("p", "flow-mini-k", ["Argument"]),
+      input,
+      h("p", "flow-mini-k", ["Argument hash"]),
+      hash,
+      h("p", "flow-mini-k", ["Action hash"]),
+      action,
+      caption,
+    ]),
+  ]);
+}
+
+function verdicts(): HTMLElement {
+  const rows: Array<[string, string, string]> = [
+    ["Valid", "valid", "The signature holds and the arguments match what was approved."],
+    ["Tampered", "tampered", "Something changed after approval. The hash or the signature no longer matches."],
+    ["Revoked", "revoked", "The approval was withdrawn."],
+    ["Rejected", "rejected", "The approval broke a rule, such as a person approving their own call."],
+  ];
+  return h("div", "", [
+    h("p", "kicker", ["03 / The verdicts"]),
+    h("h2", "", ["Four verdicts. No gray area."]),
+    h("div", "verdict-grid", rows.map(([word, tone, body]) =>
+      h("article", `card verdict-card verdict-${tone}`, [
+        h("h3", "verdict-word", [word]),
+        h("p", "", [body]),
+      ]),
+    )),
+  ]);
+}
+
+function developer(): HTMLElement {
+  const panels = [
+    h("pre", "code", ["npx gatepass-verify receipt.json"], { id: "dev-command", role: "tabpanel" }),
+    h("pre", "code", [
+      `{\n  "tool": "send_status",\n  "caseRef": "ACAT-1182",\n  "argsHash": "${digest(canonical(APPROVED_ARGS))}",\n  "actionHash": "${actionHash({ firmId: publishedRecord().firmId, agentId: publishedRecord().agentId, permitId: publishedRecord().permitId, tool: publishedRecord().tool, args: APPROVED_ARGS })}"\n}`,
+    ], { id: "dev-record", role: "tabpanel", hidden: "hidden" }),
+    h("pre", "code", [CLI_OUTPUT], { id: "dev-output", role: "tabpanel", hidden: "hidden" }),
+  ];
+  const tabs = h("div", "dev-tabs", [], { role: "tablist", "aria-label": "Checker" });
+  ["Command", "Record", "Output"].forEach((label, index) => {
+    const tab = el("button", { type: "button", role: "tab", id: `dev-tab-${index}` });
+    tab.textContent = label;
+    tab.setAttribute("aria-controls", ["dev-command", "dev-record", "dev-output"][index] ?? "");
+    if (index === 0) tab.setAttribute("aria-selected", "true");
+    else tab.setAttribute("aria-selected", "false");
+    tab.addEventListener("click", () => show(index));
+    tabs.append(tab);
+  });
+  function show(index: number): void {
+    tabs.querySelectorAll<HTMLButtonElement>('[role="tab"]').forEach((tab, i) => {
+      tab.setAttribute("aria-selected", String(i === index));
+    });
+    panels.forEach((panel, i) => {
+      if (i === index) panel.removeAttribute("hidden");
+      else panel.setAttribute("hidden", "hidden");
+    });
+  }
+  return h("div", "", [
+    h("p", "kicker", ["05 / For engineers"]),
+    h("h2", "", ["Check any record in one command."]),
+    h("p", "plain", [
+      "The check on this page uses the verifier in this repository, and it reports Valid for the published record. This is the verbatim output of npx gatepass-verify@0.2.0 on that same file.",
+    ]),
+    tabs,
+    ...panels,
+    h("div", "cta-row", [
+      h("a", "btn btn-primary", ["Open the verifier"], { href: CHECK_URL }),
+      h("a", "btn btn-secondary", ["View on npm"], { href: "https://www.npmjs.com/package/gatepass-verify" }),
+    ]),
+    h("p", "note", ["npm 0.2.0. Apache-2.0."]),
   ]);
 }
 
@@ -405,15 +484,17 @@ function priceCard(name: string, price: string, detail: string): HTMLElement {
     h("strong", "", [name]),
     h("p", "figure", [price]),
     h("p", "", [detail]),
+    h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com" }),
   ]);
 }
 
 function finalCta(): HTMLElement {
-  return h("div", "", [
-    h("h2", "", ["Check a record, or ask for access."]),
+  return h("div", "final-cta", [
+    h("h2", "", ["Check a record yourself."]),
+    h("p", "lede", ["Paste a Decision Record and get a verdict. No account."]),
     h("div", "cta-row", [
-      h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com" }),
-      h("a", "btn btn-secondary", ["See a real record"], { href: CHECK_URL }),
+      h("a", "btn btn-primary", ["Open the verifier"], { href: CHECK_URL }),
+      h("a", "btn btn-secondary", ["Request access"], { href: "https://signup.usegatepass.com" }),
     ]),
   ]);
 }
@@ -427,14 +508,4 @@ function toast(message: string): void {
   const node = h("div", "toast", [message], { role: "status" });
   document.body.append(node);
   window.setTimeout(() => node.remove(), 2800);
-}
-
-function withBadSignature(doc: DecisionRecordDoc): DecisionRecordDoc {
-  const last = doc.signature.slice(-1);
-  return { ...doc, signature: `${doc.signature.slice(0, -1)}${last === "a" ? "b" : "a"}` };
-}
-
-function short(value: string): string {
-  if (value.length <= 22) return value;
-  return `${value.slice(0, 12)}…${value.slice(-4)}`;
 }
