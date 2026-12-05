@@ -211,10 +211,20 @@ function bindLiveCheck(): void {
     button.textContent = broken ? "Restore" : "Tamper it";
     const slip = document.querySelector(".slip");
     const stamp = document.querySelector<HTMLElement>(".void-stamp");
-    const glyph = document.querySelector<SVGElement>("#live-print");
+    const approvedGlyph = document.querySelector<SVGElement>("#live-print");
+    const executedGlyph = document.querySelector<SVGElement>("#live-print-run");
+    const seal = document.querySelector<HTMLElement>("#live-seal");
+    const mark = document.querySelector("#print-eq");
     slip?.classList.toggle("is-void", !match);
     if (stamp) stamp.hidden = match;
-    if (glyph) paintGlyph(glyph, next);
+    if (approvedGlyph) paintBoard(approvedGlyph, doc.argsHash);
+    if (executedGlyph) paintBoard(executedGlyph, next, match ? undefined : doc.argsHash);
+    if (mark) mark.textContent = match ? "=" : "≠";
+    if (seal && match && play) {
+      seal.classList.remove("is-inked");
+      void seal.offsetWidth;
+      seal.classList.add("is-inked");
+    }
   };
   button.addEventListener("click", () => {
     broken = !broken;
@@ -225,16 +235,24 @@ function bindLiveCheck(): void {
   scramble(hash, doc.argsHash, 700);
 }
 
-function paintGlyph(svg: SVGElement, hex: string): void {
+function inkLevel(nibble: number): number {
+  if (nibble < 4) return 0;
+  if (nibble < 8) return 1;
+  if (nibble < 12) return 2;
+  return 3;
+}
+
+function paintBoard(svg: SVGElement, hex: string, approved?: string): void {
   const clean = hex.replace(/^sha256:/, "");
-  const dots = svg.querySelectorAll("circle");
-  for (let i = 0; i < clean.length; i += 1) {
+  const prior = approved?.replace(/^sha256:/, "");
+  const cells = svg.querySelectorAll("rect:not(.fp-frame)");
+  for (let i = 0; i < cells.length; i += 1) {
     const nibble = Number.parseInt(clean[i] ?? "0", 16);
-    const dot = dots[i];
-    if (!dot) continue;
-    const on = nibble > 6;
-    dot.setAttribute("r", on ? (1.05 + (nibble % 4) * 0.42).toFixed(2) : "0.7");
-    dot.setAttribute("opacity", on ? "1" : "0.22");
+    const cell = cells[i];
+    if (!cell) continue;
+    cell.setAttribute("data-ink", String(inkLevel(nibble)));
+    const differs = prior ? inkLevel(nibble) !== inkLevel(Number.parseInt(prior[i] ?? "0", 16)) : false;
+    cell.classList.toggle("is-diff", differs);
   }
 }
 
@@ -275,7 +293,7 @@ function bindMotion(): void {
     const pad = (value: number) => String(value).padStart(2, "0");
     const tick = () => {
       const now = new Date();
-      clock.textContent = `REC 0001182 · verified ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      clock.textContent = `REC 0001182 · ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     };
     tick();
     window.setInterval(tick, 1000);
