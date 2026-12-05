@@ -209,13 +209,33 @@ function bindLiveCheck(): void {
       : "Tampered. The argument hash does not match the approved record.";
     note.textContent = "Signed with a public verification key.";
     button.textContent = broken ? "Restore" : "Tamper it";
+    const slip = document.querySelector(".slip");
+    const stamp = document.querySelector<HTMLElement>(".void-stamp");
+    const glyph = document.querySelector<SVGElement>("#live-print");
+    slip?.classList.toggle("is-void", !match);
+    if (stamp) stamp.hidden = match;
+    if (glyph) paintGlyph(glyph, next);
   };
   button.addEventListener("click", () => {
     broken = !broken;
+    document.querySelector("#try-hint")?.setAttribute("hidden", "hidden");
     paint(true);
   });
   if (reduce) return;
   scramble(hash, doc.argsHash, 700);
+}
+
+function paintGlyph(svg: SVGElement, hex: string): void {
+  const clean = hex.replace(/^sha256:/, "");
+  const dots = svg.querySelectorAll("circle");
+  for (let i = 0; i < clean.length; i += 1) {
+    const nibble = Number.parseInt(clean[i] ?? "0", 16);
+    const dot = dots[i];
+    if (!dot) continue;
+    const on = nibble > 6;
+    dot.setAttribute("r", on ? (1.05 + (nibble % 4) * 0.42).toFixed(2) : "0.7");
+    dot.setAttribute("opacity", on ? "1" : "0.22");
+  }
 }
 
 function scramble(node: HTMLElement, finalText: string, ms: number): void {
@@ -250,6 +270,45 @@ function revealBelow(): void {
 }
 
 function bindMotion(): void {
+  const clock = document.querySelector("#rec-clock");
+  if (clock) {
+    const pad = (value: number) => String(value).padStart(2, "0");
+    const tick = () => {
+      const now = new Date();
+      clock.textContent = `REC 0001182 · verified ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    };
+    tick();
+    window.setInterval(tick, 1000);
+  }
+  const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const slip = document.querySelector<HTMLElement>(".slip");
+  const hero = document.querySelector<HTMLElement>(".hero-band");
+  if (fine && !reduce && slip && hero) {
+    slip.addEventListener("pointermove", (event) => {
+      const box = slip.getBoundingClientRect();
+      const px = (event.clientX - box.left) / box.width - 0.5;
+      const py = (event.clientY - box.top) / box.height - 0.5;
+      slip.style.transform = `rotateX(${(-py * 4).toFixed(2)}deg) rotateY(${(px * 4).toFixed(2)}deg)`;
+      slip.style.setProperty("--foil", `${((px + 0.5) * 160).toFixed(0)}deg`);
+    });
+    slip.addEventListener("pointerleave", () => {
+      slip.style.transform = "";
+    });
+    hero.addEventListener("pointermove", (event) => {
+      const box = hero.getBoundingClientRect();
+      hero.style.setProperty("--lx", `${event.clientX - box.left}px`);
+      hero.style.setProperty("--ly", `${event.clientY - box.top}px`);
+    });
+  }
+  document.querySelectorAll<HTMLElement>(".hero-band, .final-band").forEach((node) => {
+    if (reduce) {
+      node.classList.add("is-paused");
+      return;
+    }
+    new IntersectionObserver(([entry]) => {
+      node.classList.toggle("is-paused", entry ? !entry.isIntersecting : false);
+    }).observe(node);
+  });
   const header = document.querySelector(".site-header");
   const onScroll = () => header?.classList.toggle("is-scrolled", window.scrollY > 8);
   onScroll();
@@ -280,7 +339,7 @@ function bindMotion(): void {
     document.addEventListener("scroll", fill, { passive: true });
     fill();
   }
-  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  if (!fine) return;
   below?.addEventListener("pointermove", (event) => {
     const card = (event.target as HTMLElement).closest<HTMLElement>(".feature, .price");
     if (!card) return;

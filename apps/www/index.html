@@ -31,6 +31,7 @@
         <a href="https://verify.usegatepass.com">Verify</a>
         <a href="/trust/">Trust</a>
       </nav>
+      <p class="rec-clock" id="rec-clock">REC 0001182</p>
       <div class="header-actions">
         <button type="button" class="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme">
           <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.2a8.2 8.2 0 1 0 5.3 13.6A8.5 8.5 0 0 1 15.5 3.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path></svg>
@@ -61,40 +62,41 @@
         </div>
         <div class="wrap stage">
           <div class="stage-glow">
-            <article id="live-check" class="app-window ink-panel record" aria-labelledby="live-title">
-              <span class="beam" aria-hidden="true"></span>
-              <div class="window-bar">
+            <div class="printer" id="live-check">
+              <div class="printer-head">
                 <span class="dots" aria-hidden="true"><span></span><span></span><span></span></span>
                 <p class="window-title" id="live-title">Live check</p>
-                <p id="live-status" class="flow-pill flow-pill-valid">Valid</p>
+                <p id="live-status" class="flow-pill flow-pill-valid" aria-live="polite">Valid</p>
               </div>
-              <div class="window-body">
-                <div>
-                  <ol class="chain" id="live-steps">
-                    <li class="chain-pill is-on"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Permit</span></li>
-                    <li class="chain-pill is-on"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Approve</span></li>
-                    <li class="chain-pill is-on"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Receipt</span></li>
-                    <li class="chain-pill is-on" data-step="valid"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="chain-label">Valid</span></li>
-                  </ol>
-                  <p id="live-line">The signature matches. The arguments are bound.</p>
-                  <p id="live-note">Signed with a public verification key.</p>
-                  <div class="record-actions">
-                    <button type="button" class="btn btn-primary" id="tamper">Tamper it</button>
-                    <a class="btn btn-secondary" href="https://verify.usegatepass.com/#gp=eyJ2IjoxLCJraW5kIjoiZ2F0ZXBhc3MuZGVjaXNpb24iLCJpZCI6ImRyX2FjYXRfMTE4MiIsIm5hbWVzcGFjZUlkIjoibnNfZGVtb19iZCIsInByb2ZpbGVJZCI6ImdwX25zX2RlbW9fYmQiLCJwbGF5Ym9va0lkIjoicGJfZGVtb19iZF9vcHMiLCJwbGF5Ym9va1ZlcnNpb24iOiIyMDI2LTEwLTI5IiwicG9saWN5SWQiOiJ0aWVyLXN5bnRoZXRpYy12MSIsInBvbGljeVZlcnNpb24iOiIyMDI2LTEwLTI4IiwiZmlybUlkIjoiZmlybV9kZW1vX2JkIiwiYWdlbnRJZCI6ImRyYWZ0ZXItMDIiLCJwZXJtaXRJZCI6InBtX2FjYXRfc3RhdHVzIiwidG9vbCI6InNlbmRfc3RhdHVzIiwiY2FzZVJlZiI6IkFDQVQtMTE4MiIsImFyZ3NIYXNoIjoic2hhMjU2OjhiMjUxYmEwOWI4MGU1NGM0YWFiYjhkMzYwYWUyYjBjYWJlYjI5Mzg1OTFjZjExZTU2ZjAzZGJjNzFmMmQ1YjEiLCJhY3Rpb25IYXNoIjoic2hhMjU2OmQ3OWMwYzVhODhhNjA3YzAzNGNkOGEwZGMyZmU4N2ZiZDQ3YzFlNDg2MzBmYmM3M2MwYmFhMTM4MTE2YWU3NDgiLCJhcHByb3ZlcklkIjoib3BzX2pfcml2ZXJhIiwiYXBwcm92ZXJMYWJlbCI6IkouIFJpdmVyYSwgT3BzIiwicHJlc2VuY2UiOiJzb2Z0d2FyZSIsInJldm9rZVN0YXR1cyI6ImFjdGl2ZSIsInJlc3VsdCI6IndvdWxkX2hhdmVfc2VudCIsInJlY2VpcHRJZCI6ImdwX3JjXzdRMlgiLCJyZWNlaXB0SGFzaCI6InNoYTI1Njo4MzEzYmRhODUzNGJkNmI1MTZmY2EzYjdmMWE2YjllNGRjYzlmMzRiNjRkNGMxN2Y2MjgxNzNhMzA2YjhkMDVlIiwicHJldkhhc2giOm51bGwsImF0IjoiMjAyNi0xMC0yOFQxODowMjoxNC4wMDBaIiwic3ludGhldGljIjp0cnVlLCJtb2RlbFZlcnNpb24iOm51bGwsInByb21wdEhhc2giOm51bGwsIm91dHB1dEhhc2giOm51bGwsImFsZyI6ImVkMjU1MTkiLCJwdWJsaWNLZXkiOiI1ZDM1OGMwMTI0MWUwMWNiZTM5NzllNjBmZGM4ZGFjNGFkNWYyOTlmODc5ODNhNTUyYWM3MDk0N2IxMjcwNDc5IiwicGF5bG9hZEhhc2giOiJzaGEyNTY6MGFjZWI4MTQ5MjQxZDI4MDRkZWJmNzlkNWUzNjY0NmVmZjMwZGIyYzZjNzBmZGExMTE4MDM4NGJlZjlkMGQ0OCIsInNpZ25hdHVyZSI6ImNkMWM5ZjEyNDE1ZjRjY2M1NWJkMmZkMTUwNTMxZGU5MWRlMjRhY2QwZDQzYmU1ZDg1OGM3MWQyZTE2NWEzYWE5ZDllMzhiODIzYzhlZjI2NDgwZDAxMTVmNTEwNWZiMTljNzU2NjdmOTEzNzY1YWUzYjJkNWYwNGEyNjNiYzAwIn0">Open in verify</a>
-                  </div>
+              <div class="printer-mouth" aria-hidden="true"></div>
+              <article class="slip" aria-labelledby="live-title">
+                <p class="slip-kicker">Decision Record</p>
+                <ol class="chain" id="live-steps">
+                  <li class="chain-pill is-on"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Permit</span></li>
+                  <li class="chain-pill is-on"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Approve</span></li>
+                  <li class="chain-pill is-on"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Receipt</span></li>
+                  <li class="chain-pill is-on" data-step="valid"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="chain-label">Valid</span></li>
+                </ol>
+                <div class="slip-lines">
+                  <p class="print-line"><span>Tool</span><span class="mono">send_status</span></p>
+                  <p class="print-line"><span>Case</span><span class="mono">ACAT-1182</span></p>
+                  <p class="print-line"><span>Argument</span><span id="live-arg" class="mono">pending_at_clearing</span></p>
+                  <p class="print-line"><span>Hash</span><span id="live-hash" class="mono">sha256:8b251ba09b80e54c4aabb8d360ae2b0cabeb2938591cf11e56f03dbc71f2d5b1</span></p>
                 </div>
-                <div class="ledger">
-                  <p class="flow-mini-k">Tool</p>
-                  <p class="mono">send_status</p>
-                  <p class="flow-mini-k">Case</p>
-                  <p class="mono">ACAT-1182</p>
-                  <p class="flow-mini-k">Argument</p>
-                  <p id="live-arg" class="mono">pending_at_clearing</p>
-                  <p class="flow-mini-k">Argument hash</p>
-                  <p id="live-hash" class="mono">sha256:8b251ba09b80e54c4aabb8d360ae2b0cabeb2938591cf11e56f03dbc71f2d5b1</p>
+                <div class="slip-proof">
+                  <svg class="fingerprint" id="live-print" viewBox="0 0 64 64" aria-hidden="true"><circle cx="8" cy="8" r="1.05" opacity="1"/><circle cx="15" cy="8" r="2.31" opacity="1"/><circle cx="22" cy="8" r="0.7" opacity="0.22"/><circle cx="29" cy="8" r="0.7" opacity="0.22"/><circle cx="36" cy="8" r="0.7" opacity="0.22"/><circle cx="43" cy="8" r="2.31" opacity="1"/><circle cx="50" cy="8" r="1.89" opacity="1"/><circle cx="57" cy="8" r="0.7" opacity="0.22"/><circle cx="8" cy="15" r="1.47" opacity="1"/><circle cx="15" cy="15" r="2.31" opacity="1"/><circle cx="22" cy="15" r="1.05" opacity="1"/><circle cx="29" cy="15" r="0.7" opacity="0.22"/><circle cx="36" cy="15" r="1.89" opacity="1"/><circle cx="43" cy="15" r="0.7" opacity="0.22"/><circle cx="50" cy="15" r="0.7" opacity="0.22"/><circle cx="57" cy="15" r="1.05" opacity="1"/><circle cx="8" cy="22" r="0.7" opacity="0.22"/><circle cx="15" cy="22" r="1.89" opacity="1"/><circle cx="22" cy="22" r="1.89" opacity="1"/><circle cx="29" cy="22" r="2.31" opacity="1"/><circle cx="36" cy="22" r="2.31" opacity="1"/><circle cx="43" cy="22" r="1.05" opacity="1"/><circle cx="50" cy="22" r="1.47" opacity="1"/><circle cx="57" cy="22" r="0.7" opacity="0.22"/><circle cx="8" cy="29" r="0.7" opacity="0.22"/><circle cx="15" cy="29" r="0.7" opacity="0.22"/><circle cx="22" cy="29" r="1.89" opacity="1"/><circle cx="29" cy="29" r="1.89" opacity="1"/><circle cx="36" cy="29" r="0.7" opacity="0.22"/><circle cx="43" cy="29" r="2.31" opacity="1"/><circle cx="50" cy="29" r="0.7" opacity="0.22"/><circle cx="57" cy="29" r="1.05" opacity="1"/><circle cx="8" cy="36" r="1.89" opacity="1"/><circle cx="15" cy="36" r="2.31" opacity="1"/><circle cx="22" cy="36" r="1.89" opacity="1"/><circle cx="29" cy="36" r="2.31" opacity="1"/><circle cx="36" cy="36" r="0.7" opacity="0.22"/><circle cx="43" cy="36" r="1.47" opacity="1"/><circle cx="50" cy="36" r="0.7" opacity="0.22"/><circle cx="57" cy="36" r="1.05" opacity="1"/><circle cx="8" cy="43" r="0.7" opacity="0.22"/><circle cx="15" cy="43" r="1.47" opacity="1"/><circle cx="22" cy="43" r="0.7" opacity="0.22"/><circle cx="29" cy="43" r="1.05" opacity="1"/><circle cx="36" cy="43" r="2.31" opacity="1"/><circle cx="43" cy="43" r="0.7" opacity="0.22"/><circle cx="50" cy="43" r="0.7" opacity="0.22"/><circle cx="57" cy="43" r="1.89" opacity="1"/><circle cx="8" cy="50" r="0.7" opacity="0.22"/><circle cx="15" cy="50" r="0.7" opacity="0.22"/><circle cx="22" cy="50" r="2.31" opacity="1"/><circle cx="29" cy="50" r="0.7" opacity="0.22"/><circle cx="36" cy="50" r="0.7" opacity="0.22"/><circle cx="43" cy="50" r="1.47" opacity="1"/><circle cx="50" cy="50" r="2.31" opacity="1"/><circle cx="57" cy="50" r="1.05" opacity="1"/><circle cx="8" cy="57" r="2.31" opacity="1"/><circle cx="15" cy="57" r="0.7" opacity="0.22"/><circle cx="22" cy="57" r="2.31" opacity="1"/><circle cx="29" cy="57" r="0.7" opacity="0.22"/><circle cx="36" cy="57" r="1.47" opacity="1"/><circle cx="43" cy="57" r="0.7" opacity="0.22"/><circle cx="50" cy="57" r="2.31" opacity="1"/><circle cx="57" cy="57" r="0.7" opacity="0.22"/></svg>
+                  <div class="seal" id="live-seal"><svg class="seal-mark" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="seal-ring" d="M60 14a46 46 0 1 1 0 92 46 46 0 1 1 0-92"/></defs><circle class="foil" cx="60" cy="60" r="58"/><circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="0.7"/><circle cx="60" cy="60" r="48" fill="none" stroke="currentColor" stroke-width="0.35"/><circle cx="60" cy="60" r="40" fill="none" stroke="currentColor" stroke-width="0.45"/><circle cx="60" cy="60" r="33" fill="none" stroke="currentColor" stroke-width="0.3"/><text class="seal-micro"><textPath href="#seal-ring">GATEPASS DECISION RECORD · DR ACAT 1182 · </textPath></text><path d="M42 61.5 54 73 80 46" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
                 </div>
-              </div>
-            </article>
+                <p id="live-line">The signature matches. The arguments are bound.</p>
+                <p id="live-note">Signed with a public verification key.</p>
+                <p class="void-stamp" hidden>TAMPERED</p>
+                <div class="record-actions">
+                  <span class="try-hint" id="try-hint"><svg viewBox="0 0 48 24" aria-hidden="true"><path d="M2 4c10 2 16 8 20 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M16 18l6 3-1-7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Try it</span>
+                  <button type="button" class="btn btn-primary" id="tamper">Tamper it</button>
+                  <a class="btn btn-secondary" href="https://verify.usegatepass.com/#gp=eyJ2IjoxLCJraW5kIjoiZ2F0ZXBhc3MuZGVjaXNpb24iLCJpZCI6ImRyX2FjYXRfMTE4MiIsIm5hbWVzcGFjZUlkIjoibnNfZGVtb19iZCIsInByb2ZpbGVJZCI6ImdwX25zX2RlbW9fYmQiLCJwbGF5Ym9va0lkIjoicGJfZGVtb19iZF9vcHMiLCJwbGF5Ym9va1ZlcnNpb24iOiIyMDI2LTEwLTI5IiwicG9saWN5SWQiOiJ0aWVyLXN5bnRoZXRpYy12MSIsInBvbGljeVZlcnNpb24iOiIyMDI2LTEwLTI4IiwiZmlybUlkIjoiZmlybV9kZW1vX2JkIiwiYWdlbnRJZCI6ImRyYWZ0ZXItMDIiLCJwZXJtaXRJZCI6InBtX2FjYXRfc3RhdHVzIiwidG9vbCI6InNlbmRfc3RhdHVzIiwiY2FzZVJlZiI6IkFDQVQtMTE4MiIsImFyZ3NIYXNoIjoic2hhMjU2OjhiMjUxYmEwOWI4MGU1NGM0YWFiYjhkMzYwYWUyYjBjYWJlYjI5Mzg1OTFjZjExZTU2ZjAzZGJjNzFmMmQ1YjEiLCJhY3Rpb25IYXNoIjoic2hhMjU2OmQ3OWMwYzVhODhhNjA3YzAzNGNkOGEwZGMyZmU4N2ZiZDQ3YzFlNDg2MzBmYmM3M2MwYmFhMTM4MTE2YWU3NDgiLCJhcHByb3ZlcklkIjoib3BzX2pfcml2ZXJhIiwiYXBwcm92ZXJMYWJlbCI6IkouIFJpdmVyYSwgT3BzIiwicHJlc2VuY2UiOiJzb2Z0d2FyZSIsInJldm9rZVN0YXR1cyI6ImFjdGl2ZSIsInJlc3VsdCI6IndvdWxkX2hhdmVfc2VudCIsInJlY2VpcHRJZCI6ImdwX3JjXzdRMlgiLCJyZWNlaXB0SGFzaCI6InNoYTI1Njo4MzEzYmRhODUzNGJkNmI1MTZmY2EzYjdmMWE2YjllNGRjYzlmMzRiNjRkNGMxN2Y2MjgxNzNhMzA2YjhkMDVlIiwicHJldkhhc2giOm51bGwsImF0IjoiMjAyNi0xMC0yOFQxODowMjoxNC4wMDBaIiwic3ludGhldGljIjp0cnVlLCJtb2RlbFZlcnNpb24iOm51bGwsInByb21wdEhhc2giOm51bGwsIm91dHB1dEhhc2giOm51bGwsImFsZyI6ImVkMjU1MTkiLCJwdWJsaWNLZXkiOiI1ZDM1OGMwMTI0MWUwMWNiZTM5NzllNjBmZGM4ZGFjNGFkNWYyOTlmODc5ODNhNTUyYWM3MDk0N2IxMjcwNDc5IiwicGF5bG9hZEhhc2giOiJzaGEyNTY6MGFjZWI4MTQ5MjQxZDI4MDRkZWJmNzlkNWUzNjY0NmVmZjMwZGIyYzZjNzBmZGExMTE4MDM4NGJlZjlkMGQ0OCIsInNpZ25hdHVyZSI6ImNkMWM5ZjEyNDE1ZjRjY2M1NWJkMmZkMTUwNTMxZGU5MWRlMjRhY2QwZDQzYmU1ZDg1OGM3MWQyZTE2NWEzYWE5ZDllMzhiODIzYzhlZjI2NDgwZDAxMTVmNTEwNWZiMTljNzU2NjdmOTEzNzY1YWUzYjJkNWYwNGEyNjNiYzAwIn0">Open in verify</a>
+                </div>
+              </article>
+            </div>
           </div>
         </div>
       </section>
@@ -131,7 +133,7 @@
   <img src="https://thedevtoolsdir.com/badge/gatepass.svg" alt="Featured on TheDevToolsDir" width="182" height="46">
 </a>
       </div>
-      <p class="wordmark" aria-hidden="true">GatePass</p>
+      <div class="foot-mark"><svg class="seal-mark seal-foot" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="60" cy="60" r="40" fill="none" stroke="currentColor" stroke-width="0.6"/><path d="M42 61.5 54 73 80 46" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="wordmark" aria-hidden="true">GatePass</p></div>
       <div class="wrap foot-bottom">
         <span>usegatepass.com</span>
         <span><a href="https://verify.usegatepass.com">Verify</a> <a href="/trust/">Trust</a> <a href="https://signup.usegatepass.com">Request access</a></span>
