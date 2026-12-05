@@ -15,10 +15,37 @@ const CHECK_URL = GOLDEN_VERIFY_URL;
 const APPROVED_ARGS = { caseRef: "ACAT-1182", template: "pending_at_clearing" };
 const CHANGED_ARGS = { caseRef: "ACAT-1182", template: "settled_at_clearing" };
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const CLI_OUTPUT = `apps/www/public/records/acat-1182.json
-[1] Malformed  gatepass  -
-    gatepass decision record was not found
-    fail  parse  gatepass decision record was not found
+const CLI_VALID = `receipt.json
+[1] Valid  gatepass  dr_acat_1182
+    Decision record passed the checks that were present.
+    pass  id  dr_acat_1182
+    pass  signature  Ed25519 signature matches the public key on the record
+    skip  pinned_key  no pinned key supplied. The signature check uses the key on the record.
+    pass  tool  send_status
+    pass  argsHash  approved and executed argsHash match
+    skip  resolvedPathHash  resolvedPathHash was not in the record
+    skip  toolDefinitionHash  toolDefinitionHash was not in the record
+    pass  preimage  approved.argsHash matches the stored hash
+    pass  preimage  executed.argsHash matches the stored hash
+    skip  mandate  no mandate block was present
+    skip  chain  no chain block was present, so a missing tail cannot be seen
+    skip  witness  no outside witness checkpoint was supplied, so a cut tail or a replayed head is not visible
+1 records, 1 valid`;
+const CLI_TAMPERED = `receipt-tampered.json
+[1] Tampered  gatepass  dr_acat_1182
+    Decision record signature, hash, or witness head does not match.
+    pass  id  dr_acat_1182
+    pass  signature  Ed25519 signature matches the public key on the record
+    skip  pinned_key  no pinned key supplied. The signature check uses the key on the record.
+    pass  tool  send_status
+    fail  argsHash  approved argsHash and executed argsHash differ
+    skip  resolvedPathHash  resolvedPathHash was not in the record
+    skip  toolDefinitionHash  toolDefinitionHash was not in the record
+    pass  preimage  approved.argsHash matches the stored hash
+    pass  preimage  executed.argsHash matches the stored hash
+    skip  mandate  no mandate block was present
+    skip  chain  no chain block was present, so a missing tail cannot be seen
+    skip  witness  no outside witness checkpoint was supplied, so a cut tail or a replayed head is not visible
 1 records, 0 valid`;
 
 const below = document.querySelector<HTMLElement>("#below");
@@ -29,16 +56,18 @@ bindCopies();
 bindLiveCheck();
 
 try {
-below.append(
+const sections = [
   h("section", "section band", [h("div", "wrap", [walkthrough()])], { id: "flow" }),
-  h("section", "section", [h("div", "wrap", [recordSection()])], { id: "record" }),
+  h("section", "section", [h("div", "wrap", [features()])], { id: "features" }),
+  h("section", "section band", [h("div", "wrap", [recordSection()])], { id: "record" }),
   h("section", "section band", [h("div", "wrap", [verdicts()])], { id: "verdicts" }),
-  mandateSection(),
   h("section", "section", [h("div", "wrap", [gap(), cadence()])]),
   h("section", "section band", [h("div", "wrap", [developer()])], { id: "check" }),
   h("section", "section", [h("div", "wrap", [pricing()])], { id: "pricing" }),
-  h("section", "section ink-band", [h("div", "wrap", [finalCta()])]),
-);
+  h("section", "section final-band", [h("div", "wrap", [finalCta()])]),
+];
+if (wantsGraph(new URLSearchParams(location.search).get("view"))) sections.splice(4, 0, mandateSection());
+below.append(...sections);
 
 if (wantsGraph(new URLSearchParams(location.search).get("view"))) {
   document.getElementById("mandate")?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
@@ -70,7 +99,6 @@ function bindTheme(): void {
   initTheme();
   const paint = (button: HTMLButtonElement) => {
     const dark = document.documentElement.getAttribute("data-theme") === "dark";
-    button.textContent = dark ? "Light" : "Dark";
     button.setAttribute("aria-pressed", String(dark));
     button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
   };
@@ -122,6 +150,7 @@ function bindLiveCheck(): void {
   const check = verifyDecisionRecord(doc);
   const approved = digest(canonical(APPROVED_ARGS));
   const status = document.querySelector<HTMLElement>("#live-status");
+  const validStep = document.querySelector<HTMLElement>("#live-steps [data-step='valid']");
   const line = document.querySelector<HTMLElement>("#live-line");
   const arg = document.querySelector<HTMLElement>("#live-arg");
   const hash = document.querySelector<HTMLElement>("#live-hash");
@@ -144,6 +173,10 @@ function bindLiveCheck(): void {
     const match = next === doc.argsHash;
     status.textContent = match ? "Valid" : "Tampered";
     status.className = match ? "flow-pill flow-pill-valid" : "flow-pill flow-pill-tampered";
+    validStep?.classList.toggle("is-bad", !match);
+    validStep?.classList.toggle("is-on", match);
+    const stepLabel = validStep?.querySelector(".chain-label");
+    if (stepLabel) stepLabel.textContent = match ? "Valid" : "Tampered";
     line.textContent = match
       ? "The signature matches. The arguments are bound."
       : "Tampered. The argument hash does not match the approved record.";
@@ -169,32 +202,36 @@ function bindLiveCheck(): void {
 }
 
 function revealBelow(): void {
-  const sections = below?.querySelectorAll<HTMLElement>("section");
-  sections?.forEach((section) => {
-    section.classList.add("reveal");
-    inView(section, () => {
-      void animate(section, { opacity: [0, 1], transform: ["translateY(12px)", "translateY(0)"] }, { duration: 0.48 });
-    }, { amount: 0.25 });
+  const nodes = new Set<HTMLElement>();
+  below?.querySelectorAll<HTMLElement>("section").forEach((section) => {
+    if (section.id === "flow") {
+      section.querySelectorAll<HTMLElement>(".how-step").forEach((step) => nodes.add(step));
+      return;
+    }
+    nodes.add(section);
   });
-  window.setTimeout(() => {
-    sections?.forEach((section) => section.classList.remove("reveal"));
-  }, 2500);
+  nodes.forEach((node) => {
+    node.classList.add("reveal");
+    inView(node, () => {
+      void animate(node, { opacity: [0, 1], transform: ["translateY(16px)", "translateY(0)"] }, { duration: 0.5 });
+      window.setTimeout(() => node.classList.remove("reveal"), 600);
+    }, { amount: 0.2 });
+  });
 }
 
 function walkthrough(): HTMLElement {
-  let flowIndex = 0;
-  let flowPaused = reduce;
-  let flowTimer = 0;
-  const items: Array<{ title: string; body: string; node: HTMLElement }> = [
+  const steps: Array<{ verb: string; rest: string; body: string; panel: HTMLElement }> = [
     {
-      title: "Propose",
+      verb: "Propose",
+      rest: " the exact call.",
       body: "An agent asks to run one tool call, and names the exact arguments.",
-      node: callCard(),
+      panel: callCard(),
     },
     {
-      title: "Approve",
+      verb: "Approve",
+      rest: " that same call.",
       body: "A different person approves that same call. If the requester approves their own call, the verdict is Rejected.",
-      node: h("div", "flow-mini", [
+      panel: h("div", "flow-mini", [
         h("p", "flow-mini-k", ["Approver"]),
         h("p", "flow-mini-v", ["A different person"]),
         h("p", "flow-mini-k", ["Bound"]),
@@ -202,9 +239,10 @@ function walkthrough(): HTMLElement {
       ]),
     },
     {
-      title: "Record",
+      verb: "Record",
+      rest: " the signature.",
       body: "GatePass signs a Decision Record. The signature covers the tool and the argument hash.",
-      node: h("div", "flow-record-card", [
+      panel: h("div", "flow-record-card", [
         h("p", "kicker", ["Decision Record"]),
         h("p", "flow-record-title", ["ACAT-1182"]),
         h("p", "flow-mini-v", ["send_status"]),
@@ -213,18 +251,20 @@ function walkthrough(): HTMLElement {
       ]),
     },
     {
-      title: "Match",
+      verb: "Match",
+      rest: " what ran.",
       body: "The call runs only if what runs matches what was approved. A changed argument fails the check.",
-      node: h("div", "flow-contrast", [
+      panel: h("div", "flow-contrast", [
         h("p", "", [h("span", "flow-tag flow-tag-ok", ["Approved"]), " pending_at_clearing"]),
         h("p", "", [h("span", "flow-tag flow-tag-bad", ["Changed"]), " settled_at_clearing"]),
         h("p", "flow-contrast-note", ["The argument hash does not match. The verdict is Tampered."]),
       ]),
     },
     {
-      title: "Verify",
+      verb: "Verify",
+      rest: " the file later.",
       body: "Anyone can check the file later, on the web or with one command. One verdict.",
-      node: h("div", "flow-verdicts", [
+      panel: h("div", "flow-verdicts", [
         verdictPill("Valid"),
         verdictPill("Tampered"),
         verdictPill("Revoked"),
@@ -232,79 +272,50 @@ function walkthrough(): HTMLElement {
       ]),
     },
   ];
-
-  const articles = items.map((item, index) => {
-    const article = h("article", "flow-step", [
-      h("span", "flow-index", [String(index + 1)]),
-      h("h3", "", [item.title]),
-      h("p", "", [item.body]),
-      item.node,
-    ]);
-    article.id = `flow-step-${index + 1}`;
-    return article;
-  });
-
-  const controls = h("div", "flow-controls", [], { role: "group", "aria-label": "Walkthrough steps" });
-  const buttons = articles.map((article, index) => {
-    const button = el("button", { type: "button" });
-    button.textContent = items[index]?.title ?? String(index + 1);
-    button.addEventListener("click", () => {
-      window.clearInterval(flowTimer);
-      flowPaused = true;
-      showFlow(index);
-    });
-    controls.append(button);
-    return button;
-  });
-  const play = el("button", { type: "button" });
-  play.textContent = reduce ? "Steps stay put" : "Pause";
-  play.disabled = reduce;
-  play.addEventListener("click", () => {
-    flowPaused = !flowPaused;
-    play.textContent = flowPaused ? "Play" : "Pause";
-    play.setAttribute("aria-pressed", String(!flowPaused));
-    if (!flowPaused && !reduce) flowTimer = window.setInterval(nextFlow, 2800);
-    if (flowPaused) window.clearInterval(flowTimer);
-  });
-  controls.append(play);
-
-  const flow = h("div", "flow", articles);
-  const root = h("div", "", [
-    h("p", "kicker", ["The path"]),
-    h("h2", "", ["From the ask to a check anyone can run."], { id: "flow-title" }),
-    h("p", "plain", [
-      "Five steps. The Decision Record is the middle. A later check returns one word: Valid, Tampered, Revoked, or Rejected.",
+  const list = h("div", "how-list", steps.map((step, index) =>
+    h("article", "how-step", [
+      h("div", "how-copy", [
+        h("p", "kicker", [String(index + 1).padStart(2, "0")]),
+        h("h3", "", [h("span", "verb", [step.verb]), step.rest]),
+        h("p", "", [step.body]),
+      ]),
+      h("div", "how-panel", [step.panel]),
     ]),
-    flow,
-    controls,
+  ));
+  const root = h("div", "", [
+    h("p", "kicker", ["How GatePass works"]),
+    h("h2", "", ["From the ask to a check anyone can run."], { id: "flow-title" }),
+    h("p", "plain how-intro", [
+      "Five steps. The Decision Record is the middle. The record check returns Valid, Tampered, Revoked, or Rejected. Rejected means the requester approved their own call.",
+    ]),
+    list,
     h("p", "note", [
       h("a", "", ["Open the check"], { href: CHECK_URL }),
       " or run ",
       h("span", "mono", ["npx gatepass-verify receipt.json"]),
+      ". ",
+      h("a", "", ["Download receipt.json"], { href: "/receipt.json" }),
       ".",
     ]),
   ]);
   root.setAttribute("aria-labelledby", "flow-title");
-
-  function showFlow(index: number): void {
-    flowIndex = index;
-    articles.forEach((article, i) => {
-      article.classList.toggle("is-on", i === index);
-    });
-    buttons.forEach((button, i) => {
-      if (i === index) button.setAttribute("aria-current", "step");
-      else button.removeAttribute("aria-current");
-    });
-  }
-
-  function nextFlow(): void {
-    if (flowPaused) return;
-    showFlow((flowIndex + 1) % articles.length);
-  }
-
-  showFlow(2);
-  if (!reduce) flowTimer = window.setInterval(nextFlow, 2800);
   return root;
+}
+
+function features(): HTMLElement {
+  const rows: Array<[string, string]> = [
+    ["Bound to the exact arguments.", "The signature covers the tool and the argument hash. Change one character and the check fails."],
+    ["Signed with a public key.", "The key is on the record. Anyone can check the signature without an account."],
+    ["Checkable offline.", "gatepass-verify reads a local file. That check does not use the network."],
+    ["Works with any tool call.", "The record names the tool and the arguments. It is not tied to one product."],
+  ];
+  return h("div", "", [
+    h("p", "kicker", ["The record"]),
+    h("h2", "", ["What you can check."]),
+    h("div", "feature-grid", rows.map(([title, body]) =>
+      h("article", "feature", [h("h3", "", [title]), h("p", "", [body])]),
+    )),
+  ]);
 }
 
 function callCard(): HTMLElement {
@@ -381,6 +392,7 @@ function recordSection(): HTMLElement {
       h("p", "lede", [
         "The signature covers the firm, the agent, the permit, the tool, and the arguments. Change one character and the check fails.",
       ]),
+      h("p", "note", [h("a", "", ["See the full record graph"], { href: "/?view=graph" })]),
     ]),
     h("div", "receipt-card", [
       h("p", "flow-mini-k", ["Tool"]),
@@ -415,13 +427,47 @@ function verdicts(): HTMLElement {
   ]);
 }
 
+function terminal(text: string, word?: string, tone?: string): HTMLElement {
+  const pre = el("pre", { class: "terminal" });
+  if (!word || !tone || !text.includes(word)) {
+    pre.textContent = text;
+    return pre;
+  }
+  const [before, after] = text.split(word);
+  pre.append(before ?? "");
+  const mark = el("span", { class: `tone-${tone}` });
+  mark.textContent = word;
+  pre.append(mark, after ?? "");
+  return pre;
+}
+
+function promptLine(command: string): HTMLElement {
+  const pre = el("pre", { class: "terminal" });
+  const prompt = el("span", { class: "prompt" });
+  prompt.textContent = "$ ";
+  pre.append(prompt, command);
+  return pre;
+}
+
 function developer(): HTMLElement {
   const panels = [
-    h("pre", "code", ["npx gatepass-verify receipt.json"], { id: "dev-command", role: "tabpanel" }),
-    h("pre", "code", [
-      `{\n  "tool": "send_status",\n  "caseRef": "ACAT-1182",\n  "argsHash": "${digest(canonical(APPROVED_ARGS))}",\n  "actionHash": "${actionHash({ firmId: publishedRecord().firmId, agentId: publishedRecord().agentId, permitId: publishedRecord().permitId, tool: publishedRecord().tool, args: APPROVED_ARGS })}"\n}`,
+    h("div", "dev-panel", [
+      promptLine("npx gatepass-verify receipt.json"),
+      h("p", "note", [
+        h("a", "", ["Download receipt.json"], { href: "/receipt.json" }),
+        " · ",
+        h("a", "", ["Download receipt-tampered.json"], { href: "/receipt-tampered.json" }),
+      ]),
+    ], { id: "dev-command", role: "tabpanel" }),
+    h("div", "dev-panel", [
+      terminal(
+        `{\n  "tool": "send_status",\n  "caseRef": "ACAT-1182",\n  "argsHash": "${digest(canonical(APPROVED_ARGS))}",\n  "actionHash": "${actionHash({ firmId: publishedRecord().firmId, agentId: publishedRecord().agentId, permitId: publishedRecord().permitId, tool: publishedRecord().tool, args: APPROVED_ARGS })}"\n}`,
+      ),
     ], { id: "dev-record", role: "tabpanel", hidden: "hidden" }),
-    h("pre", "code", [CLI_OUTPUT], { id: "dev-output", role: "tabpanel", hidden: "hidden" }),
+    h("div", "dev-panel", [
+      terminal(CLI_VALID, "Valid", "valid"),
+      terminal(CLI_TAMPERED, "Tampered", "tampered"),
+    ], { id: "dev-output", role: "tabpanel", hidden: "hidden" }),
   ];
   const tabs = h("div", "dev-tabs", [], { role: "tablist", "aria-label": "Checker" });
   ["Command", "Record", "Output"].forEach((label, index) => {
@@ -446,7 +492,7 @@ function developer(): HTMLElement {
     h("p", "kicker", ["05 / For engineers"]),
     h("h2", "", ["Check any record in one command."]),
     h("p", "plain", [
-      "The check on this page uses the verifier in this repository, and it reports Valid for the published record. This is the verbatim output of npx gatepass-verify@0.2.0 on that same file.",
+      "gatepass-verify 0.2.0 reads one local file and prints valid, tampered, revoked, widened, expired, or malformed. The output tab is the verbatim result on receipt.json, then on receipt-tampered.json. The record check on this page returns Valid, Tampered, Revoked, or Rejected. Rejected means the requester approved their own call. The CLI does not print Rejected.",
     ]),
     tabs,
     ...panels,
@@ -460,19 +506,19 @@ function developer(): HTMLElement {
 
 function pricing(): HTMLElement {
   return h("div", "", [
-    h("p", "kicker", [EARLY_ACCESS.kicker]),
-    h("h2", "", [EARLY_ACCESS.title]),
-    h("p", "plain", [EARLY_ACCESS.lede]),
+    h("p", "kicker", ["Early access"]),
+    h("h2", "", ["Pricing for design partners."]),
+    h("p", "plain", ["Nothing is billed on this page."]),
     h("div", "grid-3", EARLY_ACCESS.tiers.map((tier) => priceCard(tier.name, tier.price, tier.detail))),
     h("p", "plain", [EARLY_ACCESS.recordkeeping]),
-    h("p", "plain", [EARLY_ACCESS.partner]),
+    h("p", "plain", ["Design partners are not charged for 90 days, then a founder price. This page does not sign anyone."]),
     h("div", "cta-row", [
       h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com" }),
       h("a", "btn btn-secondary", ["Book a design partner slot"], {
         href: DESIGN_PARTNER_PLACEHOLDER_URL,
         rel: "nofollow noopener noreferrer",
       }),
-      h("a", "text-link", ["Read the hypotheses"], { href: "/early-access/" }),
+      h("a", "text-link", ["Read the early access page"], { href: "/early-access/" }),
     ]),
     h("p", "note", [EARLY_ACCESS.placeholder]),
   ]);
@@ -480,10 +526,10 @@ function pricing(): HTMLElement {
 
 function priceCard(name: string, price: string, detail: string): HTMLElement {
   return h("article", "card price", [
-    h("p", "kicker", ["Hypothesis"]),
+    h("p", "kicker", ["Early access"]),
     h("strong", "", [name]),
     h("p", "figure", [price]),
-    h("p", "", [detail]),
+    h("p", "", [detail.replace(/^Hypothesis:\s*/, "")]),
     h("a", "btn btn-primary", ["Request access"], { href: "https://signup.usegatepass.com" }),
   ]);
 }

@@ -10,9 +10,9 @@
     <meta property="og:type" content="website" />
     <title>GatePass · What you approved is what ran</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/instrument-serif-400-italic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-600.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       html[data-theme="light"] body { background: #F6F4EC; color: #10151B; }
       html[data-theme="dark"] body { background: #0A0E13; color: #ECEFF2; }
@@ -26,63 +26,76 @@
   <body class="paper">
     <a class="skip-link" href="#content">Skip to content</a>
     <header class="topbar site-header">
-      <a class="brand" href="/"><span class="brand-name">GatePass</span></a>
+      <a class="brand" href="/"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M11 16.4 14.1 19.4 21.2 12.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="brand-name">GatePass</span></a>
       <nav class="site-nav" aria-label="Primary">
         <a href="https://verify.usegatepass.com">Verify</a>
         <a href="/trust/">Trust</a>
       </nav>
       <div class="header-actions">
-        <button type="button" class="btn btn-ghost btn-sm theme-toggle" aria-pressed="false">Dark</button>
+        <button type="button" class="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.2a8.2 8.2 0 1 0 5.3 13.6A8.5 8.5 0 0 1 15.5 3.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M12 3.2v1.8M12 19v1.8M4.8 4.8l1.3 1.3M17.9 17.9l1.3 1.3M3.2 12h1.8M19 12h1.8M4.8 19.2l1.3-1.3M17.9 6.1l1.3-1.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></svg>
+        </button>
         <a class="btn btn-primary btn-sm" href="https://signup.usegatepass.com">Request access</a>
       </div>
     </header>
     <main id="content">
       <section class="hero-band">
-        <div class="wrap hero-grid">
-          <div class="hero-copy">
-            <p class="kicker">Agent Action Receipts</p>
-            <h1>What you approved is what <em>ran.</em></h1>
-            <p class="lede">Every agent action, with a verifiable receipt. GatePass signs a Decision Record for the exact call a person approved, so anyone can check it later.</p>
-            <p class="hero-small">Receipt everything. Interrupt rarely. A hard stop only for the irreversible call.</p>
-            <div class="cta-row">
-              <a class="btn btn-primary" href="https://verify.usegatepass.com/#gp=eyJ2IjoxLCJraW5kIjoiZ2F0ZXBhc3MuZGVjaXNpb24iLCJpZCI6ImRyX3NhbXBsZV9hY2F0IiwibmFtZXNwYWNlSWQiOiJuc19kZW1vX2JkIiwicHJvZmlsZUlkIjoiZ3BfbnNfZGVtb19iZCIsInBsYXlib29rSWQiOiJwYl9kZW1vX2JkX29wcyIsInBsYXlib29rVmVyc2lvbiI6IjIwMjYtMTAtMjkiLCJwb2xpY3lJZCI6InRpZXItc3ludGhldGljLXYxIiwicG9saWN5VmVyc2lvbiI6IjIwMjYtMTAtMjgiLCJmaXJtSWQiOiJmaXJtX2RlbW9fYmQiLCJhZ2VudElkIjoiZHJhZnRlci0wMiIsInBlcm1pdElkIjoicG1fYWNhdF9zdGF0dXMiLCJ0b29sIjoic2VuZF9zdGF0dXMiLCJjYXNlUmVmIjoiQUNBVC0xMTgyIiwiYXJnc0hhc2giOiJzaGEyNTY6OGIyNTFiYTA5YjgwZTU0YzRhYWJiOGQzNjBhZTJiMGNhYmViMjkzODU5MWNmMTFlNTZmMDNkYmM3MWYyZDViMSIsImFjdGlvbkhhc2giOiJzaGEyNTY6ZDc5YzBjNWE4OGE2MDdjMDM0Y2Q4YTBkYzJmZTg3ZmJkNDdjMWU0ODYzMGZiYzczYzBiYWExMzgxMTZhZTc0OCIsImFwcHJvdmVySWQiOiJvcHNfal9yaXZlcmEiLCJhcHByb3ZlckxhYmVsIjoiSi4gUml2ZXJhLCBPcHMiLCJwcmVzZW5jZSI6InNvZnR3YXJlIiwicmV2b2tlU3RhdHVzIjoiYWN0aXZlIiwicmVzdWx0Ijoid291bGRfaGF2ZV9zZW50IiwicmVjZWlwdElkIjoiZ3BfcmNfN1EyWCIsInJlY2VpcHRIYXNoIjoic2hhMjU2OjgzMTNiZGE4NTM0YmQ2YjUxNmZjYTNiN2YxYTZiOWU0ZGNjOWYzNGI2NGQ0YzE3ZjYyODE3M2EzMDZiOGQwNWUiLCJwcmV2SGFzaCI6bnVsbCwiYXQiOiIyMDI2LTEwLTI4VDE4OjAyOjE0LjAwMFoiLCJzeW50aGV0aWMiOnRydWUsIm1vZGVsVmVyc2lvbiI6bnVsbCwicHJvbXB0SGFzaCI6bnVsbCwib3V0cHV0SGFzaCI6bnVsbCwiYWxnIjoiZWQyNTUxOSIsInB1YmxpY0tleSI6IjVkMzU4YzAxMjQxZTAxY2JlMzk3OWU2MGZkYzhkYWM0YWQ1ZjI5OWY4Nzk4M2E1NTJhYzcwOTQ3YjEyNzA0NzkiLCJwYXlsb2FkSGFzaCI6InNoYTI1NjpjNzRjOWNhMzg2YzdkNGViMjY3ZDgwMTM3ODM5MWRkM2JlMDJjMTcyZTcyNDUxOWM0MmM0NzQwMGZkNzEyOTBkIiwic2lnbmF0dXJlIjoiZjdmZjgxZDJmNmUwYWZhYWYwZWViMjUwM2VmYmYyZDFjYzA5YTgzMjEzNTVjMzk5NTg3ZWQ4ODIwYjhlMTg1MDgxNmVkNTNlYWQ5NDVjMWJmNjFlOWQ0ZGU3ZjU3MWM1NTNlZDdkYjk1OTk3MzlkZjY2ZjhkZDdhYjY1NDdkMDAifQ">See a real record</a>
-              <a class="btn btn-secondary" href="https://signup.usegatepass.com">Request access</a>
-            </div>
-            <p class="command-pill">
-              <span class="mono" id="npx-line">$ npx gatepass-verify receipt.json</span>
-              <button type="button" class="copy-btn" data-copy="$ npx gatepass-verify receipt.json">Copy</button>
-            </p>
+        <div class="wrap hero-center">
+          <a class="announce" href="https://www.npmjs.com/package/gatepass-verify">
+            <span class="chip">New</span>
+            <span>gatepass-verify 0.2.0</span>
+          </a>
+          <h1>What you approved<br>is what <span class="ran">ran.</span></h1>
+          <p class="lede">Every agent action, with a verifiable receipt.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-glow" href="https://verify.usegatepass.com/#gp=eyJ2IjoxLCJraW5kIjoiZ2F0ZXBhc3MuZGVjaXNpb24iLCJpZCI6ImRyX3NhbXBsZV9hY2F0IiwibmFtZXNwYWNlSWQiOiJuc19kZW1vX2JkIiwicHJvZmlsZUlkIjoiZ3BfbnNfZGVtb19iZCIsInBsYXlib29rSWQiOiJwYl9kZW1vX2JkX29wcyIsInBsYXlib29rVmVyc2lvbiI6IjIwMjYtMTAtMjkiLCJwb2xpY3lJZCI6InRpZXItc3ludGhldGljLXYxIiwicG9saWN5VmVyc2lvbiI6IjIwMjYtMTAtMjgiLCJmaXJtSWQiOiJmaXJtX2RlbW9fYmQiLCJhZ2VudElkIjoiZHJhZnRlci0wMiIsInBlcm1pdElkIjoicG1fYWNhdF9zdGF0dXMiLCJ0b29sIjoic2VuZF9zdGF0dXMiLCJjYXNlUmVmIjoiQUNBVC0xMTgyIiwiYXJnc0hhc2giOiJzaGEyNTY6OGIyNTFiYTA5YjgwZTU0YzRhYWJiOGQzNjBhZTJiMGNhYmViMjkzODU5MWNmMTFlNTZmMDNkYmM3MWYyZDViMSIsImFjdGlvbkhhc2giOiJzaGEyNTY6ZDc5YzBjNWE4OGE2MDdjMDM0Y2Q4YTBkYzJmZTg3ZmJkNDdjMWU0ODYzMGZiYzczYzBiYWExMzgxMTZhZTc0OCIsImFwcHJvdmVySWQiOiJvcHNfal9yaXZlcmEiLCJhcHByb3ZlckxhYmVsIjoiSi4gUml2ZXJhLCBPcHMiLCJwcmVzZW5jZSI6InNvZnR3YXJlIiwicmV2b2tlU3RhdHVzIjoiYWN0aXZlIiwicmVzdWx0Ijoid291bGRfaGF2ZV9zZW50IiwicmVjZWlwdElkIjoiZ3BfcmNfN1EyWCIsInJlY2VpcHRIYXNoIjoic2hhMjU2OjgzMTNiZGE4NTM0YmQ2YjUxNmZjYTNiN2YxYTZiOWU0ZGNjOWYzNGI2NGQ0YzE3ZjYyODE3M2EzMDZiOGQwNWUiLCJwcmV2SGFzaCI6bnVsbCwiYXQiOiIyMDI2LTEwLTI4VDE4OjAyOjE0LjAwMFoiLCJzeW50aGV0aWMiOnRydWUsIm1vZGVsVmVyc2lvbiI6bnVsbCwicHJvbXB0SGFzaCI6bnVsbCwib3V0cHV0SGFzaCI6bnVsbCwiYWxnIjoiZWQyNTUxOSIsInB1YmxpY0tleSI6IjVkMzU4YzAxMjQxZTAxY2JlMzk3OWU2MGZkYzhkYWM0YWQ1ZjI5OWY4Nzk4M2E1NTJhYzcwOTQ3YjEyNzA0NzkiLCJwYXlsb2FkSGFzaCI6InNoYTI1NjpjNzRjOWNhMzg2YzdkNGViMjY3ZDgwMTM3ODM5MWRkM2JlMDJjMTcyZTcyNDUxOWM0MmM0NzQwMGZkNzEyOTBkIiwic2lnbmF0dXJlIjoiZjdmZjgxZDJmNmUwYWZhYWYwZWViMjUwM2VmYmYyZDFjYzA5YTgzMjEzNTVjMzk5NTg3ZWQ4ODIwYjhlMTg1MDgxNmVkNTNlYWQ5NDVjMWJmNjFlOWQ0ZGU3ZjU3MWM1NTNlZDdkYjk1OTk3MzlkZjY2ZjhkZDdhYjY1NDdkMDAifQ">See a real record</a>
+            <a class="text-link" href="https://signup.usegatepass.com">Request access</a>
           </div>
-          <article id="live-check" class="ink-panel record" aria-labelledby="live-title">
-            <div class="record-top">
-              <p class="kicker" id="live-title">Live check</p>
-              <p id="live-status" class="flow-pill flow-pill-valid">Valid</p>
-            </div>
-            <div class="steps" id="live-steps">
-              <span>Permit</span>
-              <span>Approve</span>
-              <span>Receipt</span>
-              <span aria-current="step">Valid</span>
-            </div>
-            <p id="live-line">The signature matches. The arguments are bound.</p>
-            <p class="flow-mini-k">Argument</p>
-            <p id="live-arg" class="mono">pending_at_clearing</p>
-            <p class="flow-mini-k">Argument hash</p>
-            <p id="live-hash" class="mono">sha256:8b251ba09b80e54c4aabb8d360ae2b0cabeb2938591cf11e56f03dbc71f2d5b1</p>
-            <p id="live-note">Signed with a public verification key.</p>
-            <div class="record-actions">
-              <button type="button" class="btn btn-primary" id="tamper">Tamper it</button>
-              <a class="btn btn-secondary" href="https://verify.usegatepass.com/#gp=eyJ2IjoxLCJraW5kIjoiZ2F0ZXBhc3MuZGVjaXNpb24iLCJpZCI6ImRyX3NhbXBsZV9hY2F0IiwibmFtZXNwYWNlSWQiOiJuc19kZW1vX2JkIiwicHJvZmlsZUlkIjoiZ3BfbnNfZGVtb19iZCIsInBsYXlib29rSWQiOiJwYl9kZW1vX2JkX29wcyIsInBsYXlib29rVmVyc2lvbiI6IjIwMjYtMTAtMjkiLCJwb2xpY3lJZCI6InRpZXItc3ludGhldGljLXYxIiwicG9saWN5VmVyc2lvbiI6IjIwMjYtMTAtMjgiLCJmaXJtSWQiOiJmaXJtX2RlbW9fYmQiLCJhZ2VudElkIjoiZHJhZnRlci0wMiIsInBlcm1pdElkIjoicG1fYWNhdF9zdGF0dXMiLCJ0b29sIjoic2VuZF9zdGF0dXMiLCJjYXNlUmVmIjoiQUNBVC0xMTgyIiwiYXJnc0hhc2giOiJzaGEyNTY6OGIyNTFiYTA5YjgwZTU0YzRhYWJiOGQzNjBhZTJiMGNhYmViMjkzODU5MWNmMTFlNTZmMDNkYmM3MWYyZDViMSIsImFjdGlvbkhhc2giOiJzaGEyNTY6ZDc5YzBjNWE4OGE2MDdjMDM0Y2Q4YTBkYzJmZTg3ZmJkNDdjMWU0ODYzMGZiYzczYzBiYWExMzgxMTZhZTc0OCIsImFwcHJvdmVySWQiOiJvcHNfal9yaXZlcmEiLCJhcHByb3ZlckxhYmVsIjoiSi4gUml2ZXJhLCBPcHMiLCJwcmVzZW5jZSI6InNvZnR3YXJlIiwicmV2b2tlU3RhdHVzIjoiYWN0aXZlIiwicmVzdWx0Ijoid291bGRfaGF2ZV9zZW50IiwicmVjZWlwdElkIjoiZ3BfcmNfN1EyWCIsInJlY2VpcHRIYXNoIjoic2hhMjU2OjgzMTNiZGE4NTM0YmQ2YjUxNmZjYTNiN2YxYTZiOWU0ZGNjOWYzNGI2NGQ0YzE3ZjYyODE3M2EzMDZiOGQwNWUiLCJwcmV2SGFzaCI6bnVsbCwiYXQiOiIyMDI2LTEwLTI4VDE4OjAyOjE0LjAwMFoiLCJzeW50aGV0aWMiOnRydWUsIm1vZGVsVmVyc2lvbiI6bnVsbCwicHJvbXB0SGFzaCI6bnVsbCwib3V0cHV0SGFzaCI6bnVsbCwiYWxnIjoiZWQyNTUxOSIsInB1YmxpY0tleSI6IjVkMzU4YzAxMjQxZTAxY2JlMzk3OWU2MGZkYzhkYWM0YWQ1ZjI5OWY4Nzk4M2E1NTJhYzcwOTQ3YjEyNzA0NzkiLCJwYXlsb2FkSGFzaCI6InNoYTI1NjpjNzRjOWNhMzg2YzdkNGViMjY3ZDgwMTM3ODM5MWRkM2JlMDJjMTcyZTcyNDUxOWM0MmM0NzQwMGZkNzEyOTBkIiwic2lnbmF0dXJlIjoiZjdmZjgxZDJmNmUwYWZhYWYwZWViMjUwM2VmYmYyZDFjYzA5YTgzMjEzNTVjMzk5NTg3ZWQ4ODIwYjhlMTg1MDgxNmVkNTNlYWQ5NDVjMWJmNjFlOWQ0ZGU3ZjU3MWM1NTNlZDdkYjk1OTk3MzlkZjY2ZjhkZDdhYjY1NDdkMDAifQ">Open in verify</a>
-            </div>
-          </article>
+          <p class="command-pill">
+            <span class="mono" id="npx-line"><span class="prompt">$</span> npx gatepass-verify receipt.json</span>
+            <button type="button" class="copy-btn" data-copy="npx gatepass-verify receipt.json" aria-live="polite">Copy</button>
+            <a href="/receipt.json">Download receipt.json</a>
+          </p>
+          <p class="trust-line">Open source verifier. Apache-2.0. No account needed.</p>
         </div>
-      </section>
-      <section class="proof-strip" aria-label="What you can check">
-        <div class="wrap proof-grid">
-          <p><span>Verifier</span> Free and open. <a href="https://www.npmjs.com/package/gatepass-verify">npx gatepass-verify</a>, Apache-2.0.</p>
-          <p><span>Verdicts</span> One word: Valid, Tampered, Revoked, or Rejected.</p>
-          <p><span>Public key</span> <a href="/trust/">Records are signed with a key anyone can check.</a></p>
-          <p><span>Spec</span> <a href="/SPEC.md">Decision Record spec v0.1, experimental.</a></p>
+        <div class="wrap stage">
+          <p class="stage-caption">Receipt everything. Interrupt rarely. A hard stop only for the irreversible call.</p>
+          <div class="stage-glow">
+            <article id="live-check" class="app-window ink-panel record" aria-labelledby="live-title">
+              <div class="window-bar">
+                <span class="dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <p class="window-title" id="live-title">Live check</p>
+                <p id="live-status" class="flow-pill flow-pill-valid">Valid</p>
+              </div>
+              <div class="window-body">
+                <div>
+                  <ol class="chain" id="live-steps">
+                    <li class="chain-pill is-on"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Permit</span></li>
+                    <li class="chain-pill is-on"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Approve</span></li>
+                    <li class="chain-pill is-on"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Receipt</span></li>
+                    <li class="chain-pill is-on" data-step="valid"><svg class="tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.6 10 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="chain-label">Valid</span></li>
+                  </ol>
+                  <p id="live-line">The signature matches. The arguments are bound.</p>
+                  <p id="live-note">Signed with a public verification key.</p>
+                  <div class="record-actions">
+                    <button type="button" class="btn btn-primary" id="tamper">Tamper it</button>
+                    <a class="btn btn-secondary" href="https://verify.usegatepass.com/#gp=eyJ2IjoxLCJraW5kIjoiZ2F0ZXBhc3MuZGVjaXNpb24iLCJpZCI6ImRyX3NhbXBsZV9hY2F0IiwibmFtZXNwYWNlSWQiOiJuc19kZW1vX2JkIiwicHJvZmlsZUlkIjoiZ3BfbnNfZGVtb19iZCIsInBsYXlib29rSWQiOiJwYl9kZW1vX2JkX29wcyIsInBsYXlib29rVmVyc2lvbiI6IjIwMjYtMTAtMjkiLCJwb2xpY3lJZCI6InRpZXItc3ludGhldGljLXYxIiwicG9saWN5VmVyc2lvbiI6IjIwMjYtMTAtMjgiLCJmaXJtSWQiOiJmaXJtX2RlbW9fYmQiLCJhZ2VudElkIjoiZHJhZnRlci0wMiIsInBlcm1pdElkIjoicG1fYWNhdF9zdGF0dXMiLCJ0b29sIjoic2VuZF9zdGF0dXMiLCJjYXNlUmVmIjoiQUNBVC0xMTgyIiwiYXJnc0hhc2giOiJzaGEyNTY6OGIyNTFiYTA5YjgwZTU0YzRhYWJiOGQzNjBhZTJiMGNhYmViMjkzODU5MWNmMTFlNTZmMDNkYmM3MWYyZDViMSIsImFjdGlvbkhhc2giOiJzaGEyNTY6ZDc5YzBjNWE4OGE2MDdjMDM0Y2Q4YTBkYzJmZTg3ZmJkNDdjMWU0ODYzMGZiYzczYzBiYWExMzgxMTZhZTc0OCIsImFwcHJvdmVySWQiOiJvcHNfal9yaXZlcmEiLCJhcHByb3ZlckxhYmVsIjoiSi4gUml2ZXJhLCBPcHMiLCJwcmVzZW5jZSI6InNvZnR3YXJlIiwicmV2b2tlU3RhdHVzIjoiYWN0aXZlIiwicmVzdWx0Ijoid291bGRfaGF2ZV9zZW50IiwicmVjZWlwdElkIjoiZ3BfcmNfN1EyWCIsInJlY2VpcHRIYXNoIjoic2hhMjU2OjgzMTNiZGE4NTM0YmQ2YjUxNmZjYTNiN2YxYTZiOWU0ZGNjOWYzNGI2NGQ0YzE3ZjYyODE3M2EzMDZiOGQwNWUiLCJwcmV2SGFzaCI6bnVsbCwiYXQiOiIyMDI2LTEwLTI4VDE4OjAyOjE0LjAwMFoiLCJzeW50aGV0aWMiOnRydWUsIm1vZGVsVmVyc2lvbiI6bnVsbCwicHJvbXB0SGFzaCI6bnVsbCwib3V0cHV0SGFzaCI6bnVsbCwiYWxnIjoiZWQyNTUxOSIsInB1YmxpY0tleSI6IjVkMzU4YzAxMjQxZTAxY2JlMzk3OWU2MGZkYzhkYWM0YWQ1ZjI5OWY4Nzk4M2E1NTJhYzcwOTQ3YjEyNzA0NzkiLCJwYXlsb2FkSGFzaCI6InNoYTI1NjpjNzRjOWNhMzg2YzdkNGViMjY3ZDgwMTM3ODM5MWRkM2JlMDJjMTcyZTcyNDUxOWM0MmM0NzQwMGZkNzEyOTBkIiwic2lnbmF0dXJlIjoiZjdmZjgxZDJmNmUwYWZhYWYwZWViMjUwM2VmYmYyZDFjYzA5YTgzMjEzNTVjMzk5NTg3ZWQ4ODIwYjhlMTg1MDgxNmVkNTNlYWQ5NDVjMWJmNjFlOWQ0ZGU3ZjU3MWM1NTNlZDdkYjk1OTk3MzlkZjY2ZjhkZDdhYjY1NDdkMDAifQ">Open in verify</a>
+                  </div>
+                </div>
+                <div class="ledger">
+                  <p class="flow-mini-k">Tool</p>
+                  <p class="mono">send_status</p>
+                  <p class="flow-mini-k">Case</p>
+                  <p class="mono">ACAT-1182</p>
+                  <p class="flow-mini-k">Argument</p>
+                  <p id="live-arg" class="mono">pending_at_clearing</p>
+                  <p class="flow-mini-k">Argument hash</p>
+                  <p id="live-hash" class="mono">sha256:8b251ba09b80e54c4aabb8d360ae2b0cabeb2938591cf11e56f03dbc71f2d5b1</p>
+                </div>
+              </div>
+            </article>
+          </div>
         </div>
       </section>
       <div id="below"></div>

@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4176 --strictPort",
-    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "build": "node --import tsx scripts/write-receipts.ts && tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4176 --strictPort",
     "test": "node --import tsx --test test/*.test.ts"
   },
@@ -17,7 +17,6 @@
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
-    "@fontsource/instrument-serif": "^5.3.0",
     "typescript": "^5.9.2",
     "vite": "^6.3.6"
   }
