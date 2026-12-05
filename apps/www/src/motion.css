@@ -286,6 +286,7 @@ html[data-theme="dark"] .dev-tabs.has-indicator button[aria-selected="true"] { c
   font-family: "Geist Mono", monospace;
   font-size: 12px;
 }
+.try-hint[hidden] { display: none; }
 .try-hint svg { width: 36px; height: 18px; }
 .rec-clock {
   width: 28ch;
@@ -376,11 +377,6 @@ html[data-theme="dark"] .hero-band::before {
 @keyframes drift { to { background-position: 80px 40px, 0 0, 0 0; } }
 @keyframes breath { 50% { opacity: 0.72; } }
 
-@media (min-width: 1000px) and (max-height: 980px) {
-  .slip { padding-bottom: 4px; }
-  .slip-proof { margin-bottom: 8px; }
-  .seal { width: 96px; height: 96px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .rise, .stage-glow, .chip::after, .beam, .tick path, .wordmark, .how-rail span,
   .stamp, .sig path, .match-line path, .flow-pill-valid, .verdict-word, .dev-panel, .type-line, .chain-pill {
