@@ -23,9 +23,9 @@ export function sharedSampleDecision(): DecisionRecordDoc {
   if (decisionCache) return decisionCache;
   const sample = sharedSampleChain();
   const receipt = sample.chain.find((item) => item.id === sample.focusId) ?? sample.chain[0];
-  if (!receipt) throw new Error("sample chain is empty");
+  if (!receipt) throw new Error("receipt chain is empty");
   decisionCache = issueDecisionRecord({
-    id: "dr_sample_acat",
+    id: "dr_acat_1182",
     receipt,
     namespaceId: "ns_demo_bd",
     profileId: "gp_ns_demo_bd",
@@ -54,7 +54,7 @@ let revokedCache: DecisionRecordDoc | null = null;
 export function sharedRevokedDecision(): DecisionRecordDoc {
   if (revokedCache) return revokedCache;
   revokedCache = revokeDecisionRecord({
-    id: "dr_sample_acat_revoke",
+    id: "dr_acat_1182_revoke",
     prior: sharedSampleDecision(),
     at: "2026-10-29T20:15:00.000Z",
     auditorPrivateKey: demoPrivateKey("auditor"),

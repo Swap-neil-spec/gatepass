@@ -32,7 +32,7 @@ export const STORAGE_KEY = "gatepass.mandateTheme";
 const SAMPLE_POLICY_ID = "tier-synthetic-v1";
 
 export function publicPolicyName(id: string): string {
-  return id === SAMPLE_POLICY_ID ? "Sample policy" : id;
+  return id === SAMPLE_POLICY_ID ? "Public policy" : id;
 }
 
 export const THEME_NAME: Record<ThemeId, string> = {

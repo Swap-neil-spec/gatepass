@@ -9,6 +9,29 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const specPath = path.resolve(root, "../../docs/SPEC.md");
 const waitlistFile = fileURLToPath(new URL("../signup/data/waitlist.jsonl", import.meta.url));
 
+const csp = "script-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'";
+
+function securityHeaders(): Plugin {
+  const apply = (server: ViteDevServer) => {
+    server.middlewares.use((req, res, next) => {
+      res.setHeader("Content-Security-Policy", csp);
+      const pathOnly = (req.url ?? "").split("?")[0];
+      if (pathOnly === "/mars" || pathOnly === "/mars/") {
+        res.statusCode = 301;
+        res.setHeader("Location", "/");
+        res.end();
+        return;
+      }
+      next();
+    });
+  };
+  return {
+    name: "gatepass-security",
+    configureServer: apply,
+    configurePreviewServer: apply,
+  };
+}
+
 function specFile(): Plugin {
   const source = () => readFileSync(specPath);
   return {
@@ -29,6 +52,7 @@ export default defineConfig({
   envPrefix: ["VITE_", "GATEPASS_"],
   plugins: [
     specFile(),
+    securityHeaders(),
     {
       name: "waitlist",
       configureServer(server: ViteDevServer) {
@@ -54,7 +78,6 @@ export default defineConfig({
         main: path.resolve(root, "index.html"),
         verify: path.resolve(root, "verify/index.html"),
         signup: path.resolve(root, "signup/index.html"),
-        mars: path.resolve(root, "mars/index.html"),
         trust: path.resolve(root, "trust/index.html"),
         earlyAccess: path.resolve(root, "early-access/index.html"),
       },

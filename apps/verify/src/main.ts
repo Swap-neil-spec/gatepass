@@ -35,7 +35,7 @@ const sameParty = buildSamePartyDecision(tierPolicy);
 type Mode = "sample" | "tampered" | "decision" | "revoked" | "rejected" | "paste";
 
 const MODES: Array<[string, Mode]> = [
-  ["Sample", "decision"],
+  ["Valid", "decision"],
   ["Tampered", "tampered"],
   ["Revoked", "revoked"],
   ["Rejected", "rejected"],
@@ -99,7 +99,7 @@ function topbar(): HTMLElement {
     href: home,
   });
   brand.setAttribute("aria-label", "GatePass home");
-  const right = h("div", "top-actions", [h("span", "sample-label", ["Sample"])]);
+  const right = h("div", "top-actions", [h("span", "record-label", ["Public record"])]);
   right.append(themeToggle(), copyLinkButton());
   const share = shareButton();
   if (share) right.append(share);
@@ -168,9 +168,8 @@ function currentPayload(): string | null {
 
 function shareLine(url: string): string {
   const word = state.decision ? verdictWord(state.decision) : state.view ? (state.view.tone === "verified" ? "Verified" : "Invalid") : "Record";
-  const id = state.decision?.record?.id;
   const synthetic = state.decision?.record?.synthetic === true;
-  return `${word} Decision Record${id ? ` ${id}` : ""}.${synthetic ? " Sample record." : ""} Check the signature: ${url}`;
+  return `${word} Decision Record.${synthetic ? " Public verification key." : ""} Check the signature: ${url}`;
 }
 
 function stage(): HTMLElement {
@@ -209,7 +208,7 @@ function linkNote(): HTMLElement {
   });
   if (state.linkBroken) {
     const open = el("button", { type: "button", class: "btn btn-secondary btn-sm" });
-    open.textContent = "Open the sample";
+    open.textContent = "Open the record";
     open.addEventListener("click", () => {
       box.remove();
       selectMode("decision");
@@ -429,7 +428,7 @@ function currentMandateGraph() {
 function sampleFoot(): HTMLElement {
   const text = state.mode === "paste"
     ? "A match is a signature check. Not a certification."
-    : "Sample receipts use a public test key. A match is a signature check.";
+    : "Public verification key. A match is a signature check.";
   return h("p", "footnote", [text]);
 }
 
@@ -449,7 +448,7 @@ function resultActions(issue: boolean): HTMLElement {
 
 function recover(): HTMLElement {
   const open = el("button", { type: "button", class: "btn btn-secondary" });
-  open.textContent = "Open the sample";
+  open.textContent = "Open the record";
   open.addEventListener("click", () => selectMode("decision"));
   return h("div", "cta-row", [open]);
 }
@@ -511,7 +510,7 @@ function issueCta(): HTMLElement {
 function emptyPaste(): HTMLElement {
   return h("section", "card empty", [
     h("h2", "", ["Paste a receipt or drop a JSON file."]),
-    h("p", "", ["Or open the sample. No account. A message body does not belong in a receipt."]),
+    h("p", "", ["Or open the record. No account. A message body does not belong in a receipt."]),
     recover(),
   ]);
 }
@@ -771,11 +770,11 @@ function humanResult(value: string): string {
 }
 
 function publicFirm(label: string): string {
-  return label === SAMPLE_FIRM_LABEL ? "Sample" : label;
+  return label === SAMPLE_FIRM_LABEL ? "Public desk" : label;
 }
 
 function publicPlaybook(id: string, version: string): string {
-  return id === "pb_demo_bd_ops" ? `Sample ${version}` : `${id} ${version}`;
+  return id === "pb_demo_bd_ops" ? `Public ${version}` : `${id} ${version}`;
 }
 
 function shortHash(value: string): string {

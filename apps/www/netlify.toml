@@ -29,10 +29,22 @@
   to = "/signup/"
   status = 301
 
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "script-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
+
 [[redirects]]
   from = "/mars"
-  to = "/mars/"
+  to = "/"
   status = 301
+  force = true
+
+[[redirects]]
+  from = "/mars/"
+  to = "/"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/trust"

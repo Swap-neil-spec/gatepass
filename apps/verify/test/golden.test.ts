@@ -24,7 +24,7 @@ test("the sample decision share link opens Valid with no tab click", () => {
   assert.equal(check.errors.length, 0);
   assert.equal(check.record?.synthetic, true);
   assert.equal(check.record?.revokeStatus, "active");
-  assert.equal(check.record?.id, "dr_sample_acat");
+  assert.equal(check.record?.id, "dr_acat_1182");
   assert.equal(check.callable, true);
 });
 
@@ -50,7 +50,7 @@ test("revoked keeps the signature and drops the authority", () => {
 test("the check page labels the sample playbook without saying demo", () => {
   const source = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
   assert.match(source, /publicPlaybook\(record\.playbookId, record\.playbookVersion\)/);
-  assert.match(source, /id === "pb_demo_bd_ops" \? `Sample \$\{version\}`/);
+  assert.match(source, /id === "pb_demo_bd_ops" \? `Public \$\{version\}`/);
   const shown = source.slice(source.indexOf("function decisionCard"), source.indexOf("function receiptCard"));
   assert.equal(/\bdemo\b/i.test(shown), false);
   assert.equal(shown.includes("\u2014"), false);

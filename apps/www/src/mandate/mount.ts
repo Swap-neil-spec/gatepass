@@ -133,7 +133,7 @@ export function mountMandate(
   }
 
   function header(graph: MandateGraph): HTMLElement {
-    const badge = graph.synthetic ? h("p", "mandate-badge", ["Sample"]) : h("p", "");
+    const badge = graph.synthetic ? h("p", "mandate-badge", ["Public record"]) : h("p", "");
     return h("div", "mandate-head", [
       h("p", "kicker", [THEME_NAME[prefs.theme]]),
       h("h2", "", ["Agent, then action, then approval, then the record."], { id: "mandate-title", tabindex: "-1" }),
@@ -153,7 +153,7 @@ export function mountMandate(
       render();
     }));
     if (options.context === "apex") {
-      bar.append(choice("Sample", "sample", SAMPLE_IDS.map((id) => [SAMPLE_LABEL[id], id]), payloadMode ? "" : sampleId, (value) => {
+      bar.append(choice("Record", "case", SAMPLE_IDS.map((id) => [SAMPLE_LABEL[id], id]), payloadMode ? "" : sampleId, (value) => {
         sampleId = value as SampleId;
         payloadMode = false;
         incoming = null;
@@ -334,7 +334,7 @@ export function mountMandate(
 
   function emptyPanel(graph: MandateGraph): HTMLElement {
     const open = el("button", { type: "button", class: "btn btn-primary" });
-    open.textContent = "Open the sample";
+    open.textContent = "Open the record";
     open.addEventListener("click", () => {
       if (options.onOpenSample) {
         options.onOpenSample();

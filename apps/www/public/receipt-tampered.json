@@ -1,0 +1,34 @@
+{
+  "profile": "gatepass-decision-record",
+  "records": [
+    {
+      "id": "dr_acat_1182",
+      "alg": "Ed25519",
+      "publicKey": "XTWMASQeAcvjl55g_cjaxK1fKZ-HmDpVKscJR7EnBHk",
+      "issuedAt": "2026-10-28T18:02:14.000Z",
+      "approver": {
+        "id": "ops_j_rivera",
+        "label": "J. Rivera, Ops"
+      },
+      "approved": {
+        "tool": "send_status",
+        "argsHash": "8b251ba09b80e54c4aabb8d360ae2b0cabeb2938591cf11e56f03dbc71f2d5b1"
+      },
+      "executed": {
+        "tool": "send_status",
+        "argsHash": "f79bfcd729cd4eac91f2a16f20518ac3a66392b25b243a672b48a8d896f14925"
+      },
+      "materials": {
+        "approvedArgs": {
+          "caseRef": "ACAT-1182",
+          "template": "pending_at_clearing"
+        },
+        "executedArgs": {
+          "caseRef": "ACAT-1182",
+          "template": "settled_at_clearing"
+        }
+      },
+      "signature": "o7qx_9foo7ViyxZngwEI9LuzoHiCicS-l1ZCg5ViL7exQCB72WgZJnmf8ZM78ghbJ2wybVYCsORSdieVAeXHDw"
+    }
+  ]
+}

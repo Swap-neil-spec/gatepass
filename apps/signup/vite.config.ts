@@ -1,7 +1,23 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type ViteDevServer } from "vite";
+import { defineConfig, type Plugin, type ViteDevServer } from "vite";
+
+const csp = "script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'";
+
+function securityHeaders(): Plugin {
+  const apply = (server: ViteDevServer) => {
+    server.middlewares.use((_req, res, next) => {
+      res.setHeader("Content-Security-Policy", csp);
+      next();
+    });
+  };
+  return {
+    name: "gatepass-security",
+    configureServer: apply,
+    configurePreviewServer: apply,
+  };
+}
 import { handleWaitlist } from "./server/handle.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +45,7 @@ export default defineConfig({
     strictPort: true,
   },
   plugins: [
+    securityHeaders(),
     {
       name: "waitlist",
       configureServer(server: ViteDevServer) {

@@ -12,8 +12,8 @@ app.append(
       h("h1", "display", ["What this site is, and is not."]),
       h("div", "grid-2", [
         fact(
-          "Sample Decision Records",
-          "Sample Decision Records use a public sample key. The desk in the sample is not a customer. Nothing on this site sends a wire or changes a production tool.",
+          "Public verification key",
+          "Decision Records on this site use a public verification key. This desk is not a customer. No wire is sent, and no production tool is changed.",
         ),
         fact(
           "The check",
@@ -21,15 +21,11 @@ app.append(
         ),
         fact(
           "Presence",
-          "A high-risk approval can ask for a local presence check in the browser. That check is not a passkey product. The recording on the home page uses a checkbox.",
+          "A high-risk approval can ask for a local presence check in the browser. That check is not a passkey product.",
         ),
         fact(
           "The access list",
           "The form keeps an address when this host is configured to. No count is published. If this host does not keep addresses, the page says so.",
-        ),
-        fact(
-          "Mars",
-          "Mars consumes a sample Decision Record. It does not issue one. A heal runs in the sample only when the record is Valid. The Mars product is not linked from this site.",
         ),
         fact(
           "No logos yet",

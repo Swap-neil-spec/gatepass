@@ -22,7 +22,7 @@
   text-decoration: none;
 }
 
-.sample-label {
+.record-label {
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 11px;
