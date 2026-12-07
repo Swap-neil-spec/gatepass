@@ -16,3 +16,11 @@ A revoked record still has a valid signature. The line says `Revoke status revok
 A record whose `approverId` equals `agentId` prints `Rejected` and `same_party`, and the command exits 1. The requester is the agent id. A matching signature does not make that approval valid.
 
 `modelVersion`, `promptHash`, and `outputHash` may be null. They are designed to support recordkeeping. They are not a certification.
+
+A draft-14 decision receipt, DSSE or COSE_Sign1, verifies on the same command when the file was exported here. The line says `draft-14 (experimental)`. An outcome receipt needs `--decision` and the decision receipt of the same binding. The audit time, when you omit `--t`, is the decision time.
+
+```bash
+node --import tsx packages/cli/src/main.ts evidence --agent drafter-02 --from 2026-10-28 --to 2026-10-28 --out /tmp/gatepass-evidence
+```
+
+The directory is sample data for Demo BD. It is not a books-and-records program.

@@ -74,6 +74,14 @@ The request bodies follow Stripe's public REST docs and are labeled illustrative
 
 `@gatepass/aer1` exports a Decision Record as an AER-1 receipt and imports an AER-1 receipt into `gatepass verify`. The corpus table is [docs/AER1.md](docs/AER1.md). It is not the AER-1 reference runner. AER-1 already publishes that runner.
 
+`@gatepass/decision-receipt` exports a Decision Record, and the SEP-2848 outcome entry that names it, as a decision receipt and an outcome receipt from [draft-gruszka-audit-decision-receipts-14](https://datatracker.ietf.org/doc/draft-gruszka-audit-decision-receipts/). The bindings are DSSE/in-toto and COSE_Sign1. The payload is RFC 8785 canonical JSON, the signature is Ed25519, and `proposedAction.parametersDigest` is SHA-256 of the exact action bytes. `gatepass verify` reads the receipt back. It is compatible with draft-14 (experimental) for the checks in Sections 3.2 to 3.4, 3.8, 3.9, and 3.10, and for Appendix B steps 1, 2, 3, and 6. The published vector package named in Appendix A.5, SHA-256 `bafec66f7d357a8d317e2bea30795598fade438c6b88a839c002a7aac200a8df`, has 199 of those vectors passing here. 62 vectors are not run: Section 3.5 over a set of receipts, Section 3.11 and Section 3.11.6 approver signatures and passkeys, Section 3.12 cited evaluation receipts, Section 4 consumption, and the SCITT registration examples in Section 3.7. A shadow outcome uses status `partial` or `refused`, so it does not pass Case 3. `validity.expiresAt` is a local 24-hour window, because the Decision Record has no expiry, and `notChecked` says so. This package is not an IETF submission and not a certification.
+
+```bash
+npm run gatepass -- evidence --agent drafter-02 --from 2026-10-28 --to 2026-10-28 --out /tmp/gatepass-evidence
+```
+
+That command writes one offline bundle for the sample agent. It answers five questions: who owns the agent, what the playbook and permit allow, which agent it is, how a revocation stops it, and what the Decision Record and outcome chain say it did. `MANIFEST.sha256` is the hash of `manifest.json`. `finra-columns.json` reuses the BD/RIA field map, including the Rule 3260 row. `regulator-columns.json` is the generic map. The directory is labeled sample data. There are no customers in it. It is not a books-and-records program. The same bytes are in [packages/evidence/fixtures/sample-bundle](packages/evidence/fixtures/sample-bundle).
+
 `make install`, `make test`, and `make build` call the same three root commands.
 
 ## Deploy (free)
@@ -94,6 +102,8 @@ Until that exists, the pages to show are still local: signup on port 4175, verif
 | [packages/aqta-action](packages/aqta-action/README.md) | Experimental ACTION-v1-shaped map. Sample key |
 | [packages/stripe-treasury](packages/stripe-treasury/README.md) | Fixture-only Stripe-shaped money movement. No Stripe key |
 | [packages/aer1](packages/aer1/README.md) | Decision Record export and AER-1 import. Not the reference runner |
+| [packages/decision-receipt](packages/decision-receipt/README.md) | draft-14 decision and outcome receipts. Experimental |
+| [packages/evidence](packages/evidence/README.md) | Sample evidence bundle for one agent. Not a books-and-records program |
 | [apps/verify](apps/verify) | Check a receipt, no account, port 4173 |
 | [apps/tier-demo](apps/tier-demo) | Synthetic approval queue, port 4174 |
 
