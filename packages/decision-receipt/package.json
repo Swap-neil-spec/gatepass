@@ -1,0 +1,25 @@
+{
+  "name": "@gatepass/decision-receipt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Export a GatePass Decision Record as a draft-14 decision receipt and check those receipts offline. Experimental. Not a certification.",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@gatepass/kit": "*",
+    "@gatepass/mcp-gatepass": "*"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}

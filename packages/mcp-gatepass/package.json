@@ -5,6 +5,9 @@
   "type": "module",
   "license": "MIT",
   "description": "A small MCP stub that gates two synthetic desk tools through GatePass.",
+  "exports": {
+    "./sep2848": "./src/sep2848.ts"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "start": "node --import tsx src/server.ts",
