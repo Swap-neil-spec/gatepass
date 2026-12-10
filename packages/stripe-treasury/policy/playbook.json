@@ -1,0 +1,15 @@
+{
+  "id": "pb_treasury_fixture",
+  "name": "Treasury fixture",
+  "version": "2026-11-23",
+  "policyId": "treasury-fixture-v1",
+  "retention": "json_csv",
+  "notes": "Synthetic playbook for Stripe-shaped fixture calls. Nothing is sent to Stripe.",
+  "approverIds": ["ops_j_rivera"],
+  "tools": [
+    { "name": "outbound_transfer", "risk": "high", "scope": "once" },
+    { "name": "payout", "risk": "high", "scope": "once" },
+    { "name": "outbound_payment", "risk": "high", "scope": "once" },
+    { "name": "currency_conversion", "risk": "high", "scope": "once" }
+  ]
+}

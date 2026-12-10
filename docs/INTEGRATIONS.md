@@ -72,3 +72,9 @@ The patterns are the ones used by continuity systems such as namespaces, profile
 ## Decision Record
 
 A gated call now also emits a signed Decision Record: argument hash, approver, policy version, playbook version, revoke status, and the previous record's hash. The spec is [DECISION_RECORD.md](DECISION_RECORD.md). `gatepass verify` checks the file with no account. The MCP proxy appends that JSON to a completed `tools/call`. Paste accepts the same file on the verify page.
+
+## Stripe-shaped fixture and AER-1
+
+`npm run treasury -- demo --out /tmp/gatepass-treasury` writes Decision Records for four fixture call shapes: outbound transfer, payout, vendor payment, and currency conversion. Stripe enforces the limit; GatePass gives you the receipt your auditor can verify offline. There is no Stripe key and no network call. The note is [packages/stripe-treasury/README.md](../packages/stripe-treasury/README.md).
+
+`npm run aer1 -- export` writes an AER-1 receipt for one of those records. `gatepass verify` reads it. The corpus pass, skip, and mismatch counts are in [AER1.md](AER1.md).

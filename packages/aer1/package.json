@@ -1,0 +1,26 @@
+{
+  "name": "@gatepass/aer1",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Export a Decision Record as an AER-1 receipt and check AER-1 receipts offline. Not the AER-1 reference runner and not a certification.",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "aer1": "node --import tsx src/cli.ts",
+    "corpus": "node --import tsx scripts/fetch-corpus.ts"
+  },
+  "dependencies": {
+    "@gatepass/kit": "*"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}

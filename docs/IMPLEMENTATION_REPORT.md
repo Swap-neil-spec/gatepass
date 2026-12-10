@@ -129,3 +129,9 @@ Licensing: the permit-map package in this repository is MIT. The `gatepass-verif
 Implementation experience: the three profiles disagree on the fixture chains in Section 4. The corpus run in Section 6 classified 261 vectors as unsupported and zero as pass. That is the result the harness is supposed to print when the bytes are not one of the four implemented receipt formats.
 
 Contact: this repository. No message was sent to the authors of the drafts or to an IETF list.
+
+## 8. AER-1 bridge, later local run
+
+23 November 2026. This section does not replace Section 6. That run passed every AER-1 vector to `gatepass-verify`, which does not implement the format, and counted 143 unsupported. That command still does that.
+
+`@gatepass/aer1` is a separate checker. `npm run aer1-corpus` fetched kit 1.5.7, confirmed the evaluated-set digest `sha256:60bf73f325793e16843370cfa24903bb0d017525cb297e42bebc35857e2db0d2`, and classified 146 checks: 146 pass, 0 skip, 0 mismatch. The table and the limits are [AER1.md](AER1.md). The bytes were not committed. This is not the reference runner and not a certification.

@@ -28,3 +28,5 @@ Attenuation and cascade revocation are already specified in public IETF individu
 An equal-scope child is the split. The hulea-01 profile accepts it. The nelson-11 profile rejects it. The hamr-04 profile accepts it, because Section 6 is set containment. A revoked middle ancestor fails the hulea-01 and nelson-11 walks. Hamr-04 Section 17 defines no revocation, so that profile does not fail the same chain for the revoked flag. The playbook profile only looks at the immediate parent. None of this is an RFC, and none of it checks a signature.
 
 `modelVersion`, `promptHash`, and `outputHash` stay designed to support recordkeeping. They are not a FINRA or SEC certification.
+
+Stripe Treasury's public preview (19 November 2026) lets an agent move funds within limits set on Stripe. `@gatepass/stripe-treasury` does not call Stripe. It records an exact-argument permit and a Decision Record a counterparty can check offline. AER-1 (draft-zambo-aer1-26) is a receipt vocabulary this repo maps into and out of. The map is [AER1.md](AER1.md). Asqav and the AER-1 reference runner already publish cross-format checks. This map is not those runners.

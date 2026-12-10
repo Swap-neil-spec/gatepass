@@ -1,0 +1,28 @@
+{
+  "id": "treasury-fixture-v1",
+  "version": "2026-11-23",
+  "notes": "Fixture policy for Stripe-shaped money movement. Not legal advice. The kit hard-denies the money effect, so these tools are recorded as send. An approval becomes would_have_sent. Nothing is sent to Stripe.",
+  "approvalWindowSeconds": 300,
+  "tools": {
+    "outbound_transfer": { "effect": "send", "decision": "require_approval" },
+    "payout": { "effect": "send", "decision": "require_approval" },
+    "outbound_payment": { "effect": "send", "decision": "require_approval" },
+    "currency_conversion": { "effect": "send", "decision": "require_approval" },
+    "close_treasury_fixture": { "effect": "close", "decision": "require_approval" }
+  },
+  "effects": {
+    "read": "standing",
+    "draft": "standing",
+    "send": "require_approval",
+    "close": "require_approval",
+    "delete": "deny",
+    "money": "deny",
+    "permission": "deny"
+  },
+  "advice": { "appliesTo": [], "phrases": [] },
+  "closeConfirmation": {
+    "tool": "close_treasury_fixture",
+    "field": "clearingConfirmed",
+    "equals": true
+  }
+}
