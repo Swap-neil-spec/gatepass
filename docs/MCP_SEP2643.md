@@ -45,3 +45,5 @@ The draft says a server must not attach the envelope when the operation has alre
 The 16 November 2026 commit says a client must not retry an `undisclosed` call unchanged until it learns the remediation is complete. This stub answers that repeat with the same open request. It does not add a second error for the early retry.
 
 `gatepass_exact_call` is a local `authorization_details` type so the exact arguments have a place to sit. [RFC 9396](https://datatracker.ietf.org/doc/html/rfc9396) requires `type` and leaves the rest to the type. Nothing here registers that type.
+
+The form consent path and the draft SEP-2848 task path have a reviewer command in docs/SEP-2643-2848-PROTOTYPE.md. That note is experimental.

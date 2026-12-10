@@ -12,5 +12,6 @@ coverage/
 *.tsbuildinfo
 .npm/
 tmp/
+packages/mcp-gatepass/prototype/out/
 .cache/
 apps/signup/data/

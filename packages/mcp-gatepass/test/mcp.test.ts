@@ -10,6 +10,7 @@ test("the stub lists the gated tools and the continuity tools", async () => {
     "draft_status_update",
     "send_status",
     "send_client_message",
+    "consent_close",
     "close_case",
     "assign_playbook",
     "get_governance_profile",
@@ -17,7 +18,7 @@ test("the stub lists the gated tools and the continuity tools", async () => {
     "forget_decision",
   ]);
   const listed = await dispatch({ jsonrpc: "2.0", id: 1, method: "tools/list" }, createDemoSession());
-  assert.equal((listed?.result as { tools: unknown[] }).tools.length, 8);
+  assert.equal((listed?.result as { tools: unknown[] }).tools.length, 9);
 });
 
 test("a draft is recorded and a close waits for a person", async () => {

@@ -8,6 +8,13 @@
 import { randomBytes } from "node:crypto";
 import { canonical, digest, type DecisionRecordDoc, type Gateway } from "@gatepass/kit";
 import { DEMO_AGENT, DEMO_NOW, ROUTED_MCP, gateArgSpec, routeForGate, runGated, type ApprovalRoute } from "./session.js";
+import {
+  DISPOSITION_KEY,
+  JOINED_KEY,
+  dispositionText,
+  recordOutcome,
+  type Disposition,
+} from "./sep2848.js";
 
 export const SEP2643_COMMIT = "36d1052cc930370c10df2d694ae0db1a1aa85c50";
 export const AUTHORIZATION_META_KEY = "io.modelcontextprotocol/authorization";
@@ -16,13 +23,33 @@ export const CLIENT_CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabiliti
 export const TASKS_EXTENSION = "io.modelcontextprotocol/tasks";
 export const APPROVAL_URL = "https://example.com/gatepass/approve";
 export const EXACT_DETAIL_TYPE = "gatepass_exact_call";
+export const CONSENT_TOOL = "consent_close";
 
 const CONTROL = new Set(["agentId", "gatepassDecision", "unattended", "presence", "presenceStub", "namespaceId"]);
 const TTL_MS = 604800000;
 const POLL_MS = 5000;
 
+let demoIds = false;
+let demoCount = 0;
+
+export function useDemoIds(): void {
+  demoIds = true;
+  demoCount = 0;
+}
+
+export function useRandomIds(): void {
+  demoIds = false;
+}
+
+function freshHex(bytes: number): string {
+  if (!demoIds) return randomBytes(bytes).toString("hex");
+  demoCount += 1;
+  return demoCount.toString(16).padStart(bytes * 2, "0").slice(-bytes * 2);
+}
+
 interface ClientCaps {
   url: boolean;
+  form: boolean;
   tasks: boolean;
 }
 
@@ -40,6 +67,9 @@ interface Pending {
   status: "pending" | "used" | "denied";
   text: string;
   isError: boolean;
+  disposition: Disposition | null;
+  invocations: number;
+  decisionRecordId: string | null;
 }
 
 interface Store {
@@ -70,21 +100,22 @@ function metaOf(value: unknown): Record<string, unknown> {
 
 export function readClientCaps(params: unknown): ClientCaps {
   const caps = metaOf(params)[CLIENT_CAPABILITIES_KEY];
-  if (!caps || typeof caps !== "object" || Array.isArray(caps)) return { url: false, tasks: false };
+  if (!caps || typeof caps !== "object" || Array.isArray(caps)) return { url: false, form: false, tasks: false };
   const record = caps as Record<string, unknown>;
   const elicitation = record.elicitation;
-  const url =
-    !!elicitation &&
-    typeof elicitation === "object" &&
-    !Array.isArray(elicitation) &&
-    Object.hasOwn(elicitation, "url");
+  const elicitationRecord =
+    !!elicitation && typeof elicitation === "object" && !Array.isArray(elicitation)
+      ? (elicitation as Record<string, unknown>)
+      : null;
+  const url = !!elicitationRecord && Object.hasOwn(elicitationRecord, "url");
+  const form = !!elicitationRecord && (Object.hasOwn(elicitationRecord, "form") || Object.keys(elicitationRecord).length === 0);
   const extensions = record.extensions;
   const tasks =
     !!extensions &&
     typeof extensions === "object" &&
     !Array.isArray(extensions) &&
     Object.hasOwn(extensions, TASKS_EXTENSION);
-  return { url, tasks };
+  return { url, form, tasks };
 }
 
 function contextIdOf(params: unknown): string | null {
@@ -98,14 +129,27 @@ function requestStateOf(params: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
-function elicitationAction(params: unknown): string | null {
+function elicitationBody(params: unknown): Record<string, unknown> | null {
   if (!params || typeof params !== "object") return null;
   const responses = (params as { inputResponses?: unknown }).inputResponses;
   if (!responses || typeof responses !== "object" || Array.isArray(responses)) return null;
-  const approval = (responses as Record<string, unknown>).gatepass_approval;
-  if (!approval || typeof approval !== "object" || Array.isArray(approval)) return null;
-  const action = (approval as { action?: unknown }).action;
+  const record = responses as Record<string, unknown>;
+  const body = record.gatepass_consent ?? record.gatepass_approval;
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  return body as Record<string, unknown>;
+}
+
+function elicitationAction(params: unknown): string | null {
+  const body = elicitationBody(params);
+  const action = body?.action;
   return typeof action === "string" ? action : null;
+}
+
+function consentConfirmed(params: unknown): boolean {
+  const body = elicitationBody(params);
+  const content = body?.content;
+  if (!content || typeof content !== "object" || Array.isArray(content)) return false;
+  return (content as { confirm?: unknown }).confirm === true;
 }
 
 function envelope(contextId: string, remediation: "available" | "unavailable" | "undisclosed", hints?: unknown[]): Record<string, unknown> {
@@ -175,17 +219,66 @@ function authorizationDetails(item: Pending): Record<string, unknown> {
   };
 }
 
-function denialShape(item: Pending, caps: ClientCaps): Record<string, unknown> {
+function formMessage(item: Pending): string {
+  return `Consent to this exact call of ${item.gateName} with arguments ${JSON.stringify(item.args)}. Accept writes a Decision Record for these arguments only. Decline writes a signed refusal. A later call with different arguments is rejected.`;
+}
+
+function denialShape(item: Pending, caps: ClientCaps, joined = false): Record<string, unknown> {
+  if (item.mcpName === CONSENT_TOOL) {
+    if (caps.form) {
+      return {
+        resultType: "input_required",
+        inputRequests: {
+          gatepass_consent: {
+            method: "elicitation/create",
+            params: {
+              mode: "form",
+              message: formMessage(item),
+              requestedSchema: {
+                type: "object",
+                properties: {
+                  confirm: {
+                    type: "boolean",
+                    title: "I consent to these exact arguments",
+                    description: "True records a Decision Record for this call only.",
+                  },
+                },
+                required: ["confirm"],
+              },
+            },
+          },
+        },
+        requestState: item.requestState,
+        _meta: envelope(item.contextId, "available"),
+      };
+    }
+    return {
+      resultType: "complete",
+      isError: true,
+      content: [
+        {
+          type: "text",
+          text: "Needs a person to consent in a form. This client did not declare elicitation.form, so the form is not included.",
+        },
+      ],
+      _meta: envelope(item.contextId, "undisclosed"),
+    };
+  }
   if (item.route === "reviewer" && caps.tasks && item.taskId) {
+    const meta = envelope(item.contextId, "available", [{ type: "task" }]);
+    if (joined) meta[JOINED_KEY] = true;
     return {
       resultType: "task",
       taskId: item.taskId,
       status: "working",
+      statusMessage: joined
+        ? "This call matched an existing approval task. No second call was scheduled."
+        : "This call requires approval.",
       createdAt: item.createdAt,
       lastUpdatedAt: item.createdAt,
       ttlMs: TTL_MS,
       pollIntervalMs: POLL_MS,
-      _meta: envelope(item.contextId, "available", [{ type: "task" }]),
+      _meta: meta,
     };
   }
   if (item.route === "attended" && caps.url) {
@@ -239,11 +332,30 @@ function errorResult(item: Pending, text: string, remediation: "unavailable" | "
   };
 }
 
-function successResult(text: string): Record<string, unknown> {
-  return {
+function successResult(text: string, disposition: Disposition | null): Record<string, unknown> {
+  const result: Record<string, unknown> = {
     resultType: "complete",
     isError: false,
     content: [{ type: "text", text }],
+  };
+  if (disposition) result._meta = { [DISPOSITION_KEY]: disposition };
+  return result;
+}
+
+function dispositionResult(item: Pending): Record<string, unknown> {
+  const disposition = item.disposition;
+  if (disposition === "approved-executed") return successResult(item.text, disposition);
+  if (disposition === "denied-not-executed") {
+    const result = errorResult(item, item.text, "unavailable");
+    const meta = result._meta as Record<string, unknown>;
+    meta[DISPOSITION_KEY] = disposition;
+    return result;
+  }
+  return {
+    resultType: "complete",
+    isError: true,
+    content: [{ type: "text", text: item.text }],
+    _meta: disposition ? { [DISPOSITION_KEY]: disposition } : {},
   };
 }
 
@@ -260,9 +372,9 @@ function taskPoll(item: Pending): Record<string, unknown> {
       _meta: envelope(item.contextId, "available", [{ type: "task" }]),
     };
   }
-  const nested = item.isError
+  const nested = item.disposition ? dispositionResult(item) : item.isError
     ? errorResult(item, item.text, "unavailable")
-    : successResult(item.text);
+    : successResult(item.text, null);
   return {
     resultType: "complete",
     taskId: item.taskId,
@@ -274,30 +386,40 @@ function taskPoll(item: Pending): Record<string, unknown> {
   };
 }
 
-function openPending(gateway: Gateway, mcpName: string, gateName: string, route: ApprovalRoute, agentId: string, args: Record<string, unknown>): Pending {
+function openPending(
+  gateway: Gateway,
+  mcpName: string,
+  gateName: string,
+  route: ApprovalRoute,
+  agentId: string,
+  args: Record<string, unknown>,
+): { item: Pending; joined: boolean } {
   const store = storeFor(gateway);
   const argsHash = exactArgsHash(args);
   const existing = store.items.find(
     (item) => item.status === "pending" && item.mcpName === mcpName && item.agentId === agentId && item.argsHash === argsHash,
   );
-  if (existing) return existing;
+  if (existing) return { item: existing, joined: true };
   const item: Pending = {
-    contextId: `authzctx_${randomBytes(8).toString("hex")}`,
-    taskId: route === "reviewer" ? `task_${randomBytes(4).toString("hex")}` : null,
+    contextId: `authzctx_${freshHex(8)}`,
+    taskId: route === "reviewer" ? `task_${freshHex(4)}` : null,
     mcpName,
     gateName,
     agentId,
     args,
     argsHash,
     route,
-    requestState: randomBytes(16).toString("base64url"),
+    requestState: freshHex(16),
     createdAt: DEMO_NOW,
     status: "pending",
     text: "",
     isError: true,
+    disposition: null,
+    invocations: 0,
+    decisionRecordId: null,
   };
   store.items.push(item);
-  return item;
+  return { item, joined: false };
 }
 
 function approvalSignal(item: Pending, raw: Record<string, unknown>, params: unknown): "approve" | "deny" | "wait" {
@@ -305,8 +427,14 @@ function approvalSignal(item: Pending, raw: Record<string, unknown>, params: unk
   if (item.route === "attended") {
     const action = elicitationAction(params);
     const state = requestStateOf(params);
-    if (action === "accept" && state === item.requestState) return "approve";
-    if ((action === "decline" || action === "cancel") && state === item.requestState) return "deny";
+    if (state !== item.requestState) return "wait";
+    if (item.mcpName === CONSENT_TOOL) {
+      if (action === "accept" && consentConfirmed(params)) return "approve";
+      if (action === "decline" || action === "cancel") return "deny";
+      return "wait";
+    }
+    if (action === "accept") return "approve";
+    if (action === "decline" || action === "cancel") return "deny";
     return "wait";
   }
   if (raw.gatepassDecision === "approve") return "approve";
@@ -314,30 +442,104 @@ function approvalSignal(item: Pending, raw: Record<string, unknown>, params: unk
   return "wait";
 }
 
-async function settle(gateway: Gateway, item: Pending, raw: Record<string, unknown>, decision: "approve" | "deny"): Promise<Record<string, unknown>> {
-  const ran = await runGated(gateway, item.gateName, {
-    ...item.args,
-    agentId: item.agentId,
-    gatepassDecision: decision,
-    presence: raw.presence === "webauthn_local" ? "webauthn_local" : raw.presence,
+export type ReviewerFault = "execution-error" | "outcome-unknown" | "approved-not-executed";
+
+function shadowOutput(gateName: string): Record<string, unknown> {
+  return gateName === "close_transfer" ? { closed: false, shadow: true } : { queued: true, shadow: true };
+}
+
+function remember(gateway: Gateway, item: Pending, invoked: boolean): void {
+  if (!item.disposition || !item.taskId) return;
+  recordOutcome(gateway, {
+    id: `oc_${freshHex(8)}`,
+    taskId: item.taskId,
+    contextId: item.contextId,
+    tool: item.gateName,
+    argsHash: item.argsHash,
+    disposition: item.disposition,
+    decisionRecordId: item.decisionRecordId,
+    invoked,
+    at: item.createdAt,
   });
+}
+
+function finishTask(gateway: Gateway, item: Pending, disposition: Disposition, text: string, invoked: boolean, doc: DecisionRecordDoc | null): Record<string, unknown> {
+  item.status = disposition === "denied-not-executed" ? "denied" : "used";
+  item.isError = disposition !== "approved-executed";
+  item.disposition = disposition;
+  item.decisionRecordId = doc?.id ?? null;
+  item.text = doc ? `${text}\n${JSON.stringify(doc)}` : text;
+  remember(gateway, item, invoked);
+  return dispositionResult(item);
+}
+
+async function settle(
+  gateway: Gateway,
+  item: Pending,
+  raw: Record<string, unknown>,
+  decision: "approve" | "deny",
+  fault?: ReviewerFault,
+): Promise<Record<string, unknown>> {
+  const task = item.route === "reviewer" && !!item.taskId;
+  if (task && decision === "approve" && fault === "outcome-unknown") {
+    item.invocations += 1;
+    // The shadow callback runs and the return value is dropped. No success Decision Record is written.
+    shadowOutput(item.gateName);
+    return finishTask(gateway, item, "outcome-unknown", dispositionText("outcome-unknown"), true, null);
+  }
+  if (task && decision === "approve" && fault === "approved-not-executed") {
+    return finishTask(gateway, item, "approved-not-executed", dispositionText("approved-not-executed"), false, null);
+  }
+  const ran = await runGated(
+    gateway,
+    item.gateName,
+    {
+      ...item.args,
+      agentId: item.agentId,
+      gatepassDecision: decision,
+      presence: raw.presence === "webauthn_local" ? "webauthn_local" : raw.presence,
+    },
+    () => {
+      item.invocations += 1;
+      if (fault === "execution-error") throw new Error("callback_failed");
+      return shadowOutput(item.gateName);
+    },
+  );
   if (decision === "approve" && ran.result?.status === "done") {
+    const doc = decisionFromText(ran.text);
+    if (task) return finishTask(gateway, item, "approved-executed", dispositionText("approved-executed"), true, doc);
     item.status = "used";
     item.text = ran.text;
     item.isError = false;
-    return successResult(ran.text);
+    item.decisionRecordId = doc?.id ?? null;
+    return successResult(ran.text, null);
   }
   if (decision === "approve" && ran.result?.reason === "presence_required") {
-    return errorResult(
+    return errorResult(item, "Denied (presence_required). The permit request is still open.", "undisclosed");
+  }
+  if (task && decision === "approve" && ran.result?.reason === "execute_failed") {
+    return finishTask(gateway, item, "execution-error", dispositionText("execution-error"), true, null);
+  }
+  const doc = decisionFromText(ran.text);
+  if (task) {
+    const detail = decision === "deny" ? "" : ` ${ran.text.split("\n")[0] ?? ""}`.trimEnd();
+    return finishTask(
+      gateway,
       item,
-      "Denied (presence_required). The permit request is still open.",
-      "undisclosed",
+      "denied-not-executed",
+      `${dispositionText("denied-not-executed")}${detail ? ` ${detail}` : ""}`,
+      false,
+      doc,
     );
   }
   item.status = "denied";
-  item.text = decision === "deny" ? "The access request was not approved." : ran.text;
   item.isError = true;
-  if (ran.text.includes("{")) item.text = `${item.text}\n${ran.text.slice(ran.text.lastIndexOf("{"))}`;
+  item.decisionRecordId = doc?.id ?? null;
+  const lead =
+    item.mcpName === CONSENT_TOOL || decision === "deny"
+      ? "The access request was not approved. Signed refusal. The tool was not invoked."
+      : ran.text;
+  item.text = doc ? `${lead}\n${JSON.stringify(doc)}` : lead;
   return errorResult(item, item.text, "unavailable");
 }
 
@@ -345,11 +547,16 @@ export async function settleReviewerTask(
   gateway: Gateway,
   taskId: string,
   decision: "approve" | "deny",
+  fault?: ReviewerFault,
 ): Promise<"settled" | "missing"> {
   const item = storeFor(gateway).items.find((row) => row.taskId === taskId);
   if (!item || item.status !== "pending") return "missing";
-  await settle(gateway, item, { presence: "webauthn_local" }, decision);
+  await settle(gateway, item, { presence: "webauthn_local" }, decision, fault);
   return "settled";
+}
+
+export function reviewerInvocations(gateway: Gateway, taskId: string): number {
+  return storeFor(gateway).items.find((row) => row.taskId === taskId)?.invocations ?? 0;
 }
 
 export function handleTasksGet(gateway: Gateway, id: unknown, params: unknown): Record<string, unknown> {
@@ -418,20 +625,20 @@ export async function handleToolsCall(
   }
 
   if (raw.unattended === true) {
-    const item = openPending(gateway, name, gateName, route, cleaned.agentId, cleaned.args);
-    item.status = "denied";
-    item.text = "Denied (unattended_denied).";
-    return rpcResult(id, errorResult(item, item.text, "unavailable"));
+    const opened = openPending(gateway, name, gateName, route, cleaned.agentId, cleaned.args);
+    opened.item.status = "denied";
+    opened.item.text = "Denied (unattended_denied).";
+    return rpcResult(id, errorResult(opened.item, opened.item.text, "unavailable"));
   }
 
   const probe = await runGated(gateway, gateName, { ...cleaned.args, agentId: cleaned.agentId });
   if (probe.result?.status === "denied") {
     const final = probe.result.reason === "agent_revoked" || probe.result.reason === "permit_revoked" || probe.result.reason === "unattended_denied";
     if (final) {
-      const item = openPending(gateway, name, gateName, route, cleaned.agentId, cleaned.args);
-      item.status = "denied";
-      item.text = probe.text;
-      return rpcResult(id, errorResult(item, probe.text, "unavailable"));
+      const opened = openPending(gateway, name, gateName, route, cleaned.agentId, cleaned.args);
+      opened.item.status = "denied";
+      opened.item.text = probe.text;
+      return rpcResult(id, errorResult(opened.item, probe.text, "unavailable"));
     }
     return rpcResult(id, {
       resultType: "complete",
@@ -447,6 +654,6 @@ export async function handleToolsCall(
     });
   }
 
-  const item = openPending(gateway, name, gateName, route, cleaned.agentId, cleaned.args);
-  return rpcResult(id, denialShape(item, caps));
+  const opened = openPending(gateway, name, gateName, route, cleaned.agentId, cleaned.args);
+  return rpcResult(id, denialShape(opened.item, caps, opened.joined));
 }
