@@ -26,7 +26,7 @@ That is the 60-second path in the README. If a claim is not one of those four, i
 - A live Apex connection, client data, revenue, or a signed pilot. None of those exist.
 - A rehearsal as traction.
 
-The rehearsal was six synthetic buyer personas, three rounds, run as objection discovery. The top objection was record-keeping: who approved what, what was said, and whether the firm could rebuild it. Two were pilot-conditional, two said wait, two said reject for now. One ACAT near-miss was caught by a human. Zero unsafe actions completed in that rehearsal. It is directional. It is not demand.
+The rehearsal was six synthetic buyers, three rounds, run as objection discovery. The top objection was record-keeping: who approved what, what was said, and whether the firm could rebuild it. Two were pilot-conditional, two said wait, two said reject for now. One ACAT near-miss was caught by a human. Zero unsafe actions completed in that rehearsal. It is directional. It is not demand.
 
 ## Two rooms, one company
 

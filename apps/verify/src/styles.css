@@ -361,6 +361,35 @@
   justify-content: center;
 }
 
+.status-words {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  max-width: 62ch;
+}
+
+.status-words div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 8px 12px;
+}
+
+.status-words dt {
+  margin: 0;
+  font-weight: 650;
+}
+
+.status-words dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.paste-actions .btn,
+.modes button,
+.empty .btn {
+  min-height: 44px;
+}
+
 @media (max-width: 720px) {
   .stage {
     width: min(100% - 32px, 840px);
@@ -378,6 +407,16 @@
   }
   .glance-word {
     font-size: 44px;
+  }
+  .status-words div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .paste-actions {
+    display: grid;
+  }
+  .paste-actions .btn {
+    width: 100%;
   }
   .receipt {
     padding: 20px 16px 16px;

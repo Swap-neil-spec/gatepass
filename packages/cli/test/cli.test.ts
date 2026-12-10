@@ -31,6 +31,25 @@ test("verify names a sample key", async () => {
   assert.equal(text.includes("\u2014"), false);
 });
 
+test("--sample is the installed command", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gatepass-flag-"));
+  const file = join(dir, "decision.json");
+  assert.equal(await run(["--sample", "--out", file]), 0);
+  const doc = JSON.parse(readFileSync(file, "utf8")) as {
+    kind: string;
+    namespaceId: string;
+    policyId: string;
+    playbookId: string;
+    firmId: string;
+  };
+  assert.equal(doc.kind, "gatepass.decision");
+  assert.equal(doc.namespaceId, "ns_sample_desk");
+  assert.equal(doc.policyId, "tier-sample-v1");
+  const shown = [doc.namespaceId, doc.policyId, doc.playbookId, doc.firmId].join(" ");
+  assert.equal(/\bdemo\b/i.test(shown), false);
+  assert.equal(/synthetic/i.test(shown), false);
+});
+
 test("sample writes a record the verify command accepts", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gatepass-"));
   const file = join(dir, "decision.json");
@@ -60,6 +79,20 @@ test("sample writes a record the verify command accepts", async () => {
     process.stdout.write = write;
   }
   const text = lines.join("");
+  const targets = join(dir, "targets.json");
+  writeFileSync(targets, JSON.stringify([{ key: "path", input: "notes.txt", resolved: "/tmp/notes.txt" }]));
+  const targetLines: string[] = [];
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    targetLines.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    assert.equal(await run(["verify", file, "--targets", targets]), 1);
+  } finally {
+    process.stdout.write = write;
+  }
+  assert.match(targetLines.join(""), /Tampered/);
+  assert.match(targetLines.join(""), /target_unbound/);
   assert.match(text, /Rejected/);
   assert.match(text, /same_party/);
   assert.match(text, /same party/);

@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import { bindChild, mandatePermit, withAuthority, type PermitShape } from "../src/map.js";
 
 const require = createRequire(import.meta.url);
-const playbook = require("@gatepass/kit/policy/playbook-tier.json") as unknown;
+const playbook = require("@gatepass/kit/policy/playbook-tier.json") as { id: string };
 
 const BINDING = "a32d9518cbe8f32aa666132f3098e24729c11cb11193b91ffbe96d45c76698d9";
 
@@ -76,7 +76,7 @@ export function buildChainFixtures(): Record<string, ViewedPermit> {
   );
   const denialParent = retarget(root, root.id, null, {
     max_depth: 1,
-    denied_actions: [{ operation: "use", resource: "pb_demo_bd_ops/refund_order" }],
+    denied_actions: [{ operation: "use", resource: `${playbook.id}/refund_order` }],
   });
   const denialChild = asChild(
     retarget(

@@ -3,16 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script>
-      (function () {
-        var root = document.documentElement;
-        var page = root.getAttribute("data-theme-default") || "light";
-        var stored = null;
-        try { stored = localStorage.getItem("gp-theme"); } catch (e) {}
-        var theme = stored === "light" || stored === "dark" ? stored : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : page);
-        root.setAttribute("data-theme", theme);
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <meta name="robots" content="noindex" />
     <meta
       name="description"
@@ -20,13 +11,8 @@
     />
     <title>GatePass · Request access</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <style>
-      .mint-jump { margin: 0; padding: 10px 24px; background: #e3f2f3; color: #0b1220; font: 14px/1.4 Inter, system-ui, sans-serif; }
-      .mint-jump a { color: #0e6e77; font-weight: 600; }
-    </style>
   </head>
   <body>
-    <p class="mint-jump"><a href="/mint/">Issue a record in this browser</a>. The key stays in this browser. It is a public test key, not a hosted production key.</p>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

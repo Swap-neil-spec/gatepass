@@ -1,6 +1,7 @@
 import {
   canonical,
   digest,
+  publicSamplePolicy,
   verifyDecisionRecord,
   verifyPayload,
   type DecisionCheck,
@@ -29,10 +30,8 @@ export type GraphState = "ready" | "empty" | "loading" | "error" | "partial";
 
 export const STORAGE_KEY = "gatepass.mandateTheme";
 
-const SAMPLE_POLICY_ID = "tier-synthetic-v1";
-
 export function publicPolicyName(id: string): string {
-  return id === SAMPLE_POLICY_ID ? "Sample policy" : id;
+  return publicSamplePolicy(id) ?? id;
 }
 
 export const THEME_NAME: Record<ThemeId, string> = {

@@ -1,15 +1,19 @@
 # gatepass verify
 
-Check a decision record, or an older receipt, without an account and without a network call. The demo key is a public fixture.
+Check a decision record, or an older receipt, without an account and without a network call. The sample key is a public fixture.
+
+Node 20 or newer. Package `gatepass-verify`, version 0.1.0.
 
 ```bash
-node --import tsx packages/cli/src/main.ts sample --out /tmp/gatepass-decision.json
-node --import tsx packages/cli/src/main.ts verify /tmp/gatepass-decision.json
+npx gatepass-verify --sample
+npx gatepass-verify verify record.json --args args.json
 ```
 
-From the repo root the same commands are `npm run gatepass -- sample --out /tmp/gatepass-decision.json` and `npm run gatepass -- verify /tmp/gatepass-decision.json`.
+`--sample` prints a sample Decision Record. Add `--out record.json` to write a file. `verify` checks that file. `--args args.json` checks the original tool arguments. `--require-active` exits non-zero when the record is revoked.
 
-`verify --args args.json` checks that those arguments hash to the record. A mismatch prints Invalid and withholds the rest.
+`verify --args args.json` checks that those arguments hash to the record. A mismatch prints Tampered and withholds the rest.
+
+`--targets targets.json` checks the resolved paths. `--tool tool.json` checks the tool name, description, and input schema. `--mandate mandate.json` checks the signed mandate a record points at. A chain file plus `--checkpoint` and `--witness` checks the hash chain and the outside witness. A missing binding is Tampered, not a pass. The fields are in [docs/DECISION_RECORD.md](../../docs/DECISION_RECORD.md).
 
 A revoked record still has a valid signature. The line says `Revoke status revoked`.
 
