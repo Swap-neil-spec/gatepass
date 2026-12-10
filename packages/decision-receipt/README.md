@@ -8,7 +8,7 @@ Those 62 are the vectors for Section 3.5 over a set of receipts, Section 3.11 an
 
 ## What an export says
 
-The payload is RFC 8785 JSON. The signature is Ed25519. `proposedAction.parametersDigest.sha256` is SHA-256 of the canonical action bytes: firm, agent, permit, tool, and arguments. That is the same preimage as `actionHash`.
+The payload is RFC 8785 JSON. The signature is Ed25519. `proposedAction.parametersDigest.sha256` is SHA-256 of the canonical action bytes: firm, agent, permit, tool, and arguments. That is the same preimage as `actionHash`. The local passkey prototype in `@gatepass/kit` uses that digest as the WebAuthn challenge. See [packages/kit/README.md](../kit/README.md).
 
 DSSE uses payload type `application/vnd.in-toto+json` and predicate type `https://signed-evidence.org/receipts/decision/v0.1` or `https://signed-evidence.org/receipts/outcome/v0.1`. COSE_Sign1 is tag 18, `alg` -8, content type `application/json`, and a `kid` that is the COSE Key Thumbprint of the OKP key. The COSE payload is the object `{predicate, type}`.
 
