@@ -54,4 +54,4 @@ The advice check is a phrase list in `packages/kit/policy/tier.json`. It folds c
 
 The audit export is an integrity aid for the demo. It is not a books-and-records program, not a CAT submission, and not a seven-year retention system. Public receipts store authorization facts and hashes. They do not store the draft text.
 
-A rehearsal with six synthetic personas is not this eval, and it is not traction.
+A rehearsal with six synthetic buyers is not this eval, and it is not traction.

@@ -105,6 +105,7 @@ export function readHapsFixture(
 
 function methodFor(presence: DecisionRecordDoc["presence"]): string {
   if (presence === "webauthn_local") return "webauthn.local";
+  if (presence === "ed25519_local") return "ed25519.local";
   if (presence === "passkey_stub") return "passkey.stub";
   if (presence === "software") return "software.approver";
   return "policy.standing";

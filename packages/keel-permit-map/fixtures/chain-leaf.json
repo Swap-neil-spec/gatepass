@@ -5,7 +5,7 @@
   "subject_type": "gatepass.agent",
   "subject_id": "drafter-02",
   "action_name": "draft_status",
-  "policy_id": "tier-synthetic-v1",
+  "policy_id": "tier-sample-v1",
   "policy_version": "2026-10-28",
   "created_at": "2026-10-29T00:00:00.000Z",
   "binding_request_hash": "a32d9518cbe8f32aa666132f3098e24729c11cb11193b91ffbe96d45c76698d9",
@@ -16,15 +16,15 @@
     "scitt": false,
     "gatepass_kind": "gatepass.decision",
     "gatepass_id": "dr_chain_leaf",
-    "playbook_id": "pb_demo_bd_ops",
+    "playbook_id": "pb_sample_desk_ops",
     "playbook_version": "2026-10-29",
     "revoke_status": "active",
     "gatepass_authority_lineage": {
       "comparator_profile": "gatepass.playbook-exact-arg.v1",
       "parent_permit_id": "pm_sub_demo_bd",
-      "parent_authority_hash": "6e2e1e17168427c5c051ccdc7d4d7e6f91847e0e8ed4a72425d38a5c38edca29",
+      "parent_authority_hash": "481945f49f8be1ca6b891116d6a05b359a3a9fb1f0ef9f3553a642715d2c4aa0",
       "authority_representation": {
-        "playbook_id": "pb_demo_bd_ops",
+        "playbook_id": "pb_sample_desk_ops",
         "playbook_version": "2026-10-29",
         "tools": [
           "draft_status"
@@ -34,7 +34,7 @@
         "use": "once",
         "binding_request_hash": "a32d9518cbe8f32aa666132f3098e24729c11cb11193b91ffbe96d45c76698d9"
       },
-      "authority_hash": "b135431869ed5e254161dc793bbb6a47b06b2e87a965a3ad36c87ef06fe46603"
+      "authority_hash": "06b203b1a7a5e9ed2e17d14cb0fc24231ba1972f807f7b342c15653ccc7bfb85"
     },
     "gatepass_local_draft_view": {
       "max_depth": 0

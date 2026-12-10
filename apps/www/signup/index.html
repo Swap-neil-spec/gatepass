@@ -4,16 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="gatepass-site" content="apex" />
-    <script>
-      (function () {
-        var root = document.documentElement;
-        var page = root.getAttribute("data-theme-default") || "light";
-        var stored = null;
-        try { stored = localStorage.getItem("gp-theme"); } catch (e) {}
-        var theme = stored === "light" || stored === "dark" ? stored : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : page);
-        root.setAttribute("data-theme", theme);
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <meta
       name="description"
       content="Request access to GatePass. A signed Decision Record anyone can verify. Sample record. Not a certification."

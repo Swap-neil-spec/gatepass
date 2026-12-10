@@ -22,7 +22,7 @@ const draft = JSON.parse(readFileSync(new URL("../fixtures/draft-appendix-a1.jso
 
 function desk() {
   const gateway = createGateway({ policy, playbook, namespace: "ns_demo_bd" });
-  gateway.assignPlaybook("drafter-02", "pb_demo_bd_ops");
+  gateway.assignPlaybook("drafter-02", "pb_sample_desk_ops");
   return gateway;
 }
 
