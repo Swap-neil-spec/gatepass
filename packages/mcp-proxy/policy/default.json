@@ -1,0 +1,28 @@
+{
+  "id": "gp-proxy-v1",
+  "version": "2026-11-17",
+  "thresholds": {
+    "currency": {
+      "USD": "0.00",
+      "EUR": "0.00",
+      "GBP": "0.00"
+    },
+    "tools": {}
+  },
+  "budgets": [
+    {
+      "id": "small_moves",
+      "tools": ["issue_refund", "refund_order", "transfer_funds", "send_wire", "create_transfer", "send_payment", "stripe_api_write"],
+      "currency": "USD",
+      "windowSeconds": 86400,
+      "maxCount": 25,
+      "maxSum": "500.00"
+    }
+  ],
+  "multi": [
+    { "currency": "USD", "atOrAbove": "10000.00", "required": 2, "pool": 2 },
+    { "currency": "EUR", "atOrAbove": "10000.00", "required": 2, "pool": 2 },
+    { "currency": "GBP", "atOrAbove": "10000.00", "required": 2, "pool": 2 }
+  ],
+  "destructiveHold": true
+}

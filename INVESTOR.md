@@ -69,7 +69,7 @@ The signup page stores addresses in a local file that is not committed. There is
 | High-risk desk approval needs a localhost WebAuthn create and get. The record says `webauthn_local` | A passkey product, HAPS conformance, or a check of the authenticator signature inside the kit |
 | Early access page, local waitlist | A public waitlist, a signup count, or a public URL |
 
-The eval write-up is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). A six-persona rehearsal was objection discovery, not traction. The top objection was record-keeping. I do not call that demand.
+The eval write-up is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). A rehearsal with six synthetic buyers was objection discovery, not traction. The top objection was record-keeping. I do not call that demand.
 
 The 60-second script is [docs/DEMO_60S.md](docs/DEMO_60S.md). Synthetic desk only.
 

@@ -131,10 +131,10 @@ export function createGateway(input: {
   const policy = parsePolicy(input.policy);
   const playbook = loadPlaybook(input.playbook);
   if (playbook.policyId !== policy.id) throw new Error("playbook_policy_mismatch");
-  const namespace = parseNamespace(input.namespace ?? "ns_demo_bd");
+  const namespace = parseNamespace(input.namespace ?? "ns_sample_desk");
   const profile = input.profile ? loadProfile(input.profile, namespace, playbook) : standingProfile(namespace, playbook);
-  const firmId = input.firmId ?? "firm_demo_bd";
-  const firmLabel = input.firmLabel ?? "Demo BD (synthetic)";
+  const firmId = input.firmId ?? "firm_sample_desk";
+  const firmLabel = input.firmLabel ?? "Sample desk";
   const allowPresenceStub = input.allowPresenceStub === true;
   const issuedAt = input.issuedAt ?? ISSUED_AT;
   const expiresAt = input.expiresAt ?? EXPIRES_AT;
@@ -598,7 +598,7 @@ export function createControlPlane(): ControlPlane {
   const desks = new Map<string, Gateway>();
   return {
     open(input) {
-      const namespace = parseNamespace(input.namespace ?? "ns_demo_bd");
+      const namespace = parseNamespace(input.namespace ?? "ns_sample_desk");
       const existing = desks.get(namespace.id);
       if (existing) return existing;
       const gateway = createGateway({ ...input, namespace });

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gates</title>
+    <meta name="description" content="Check a sample record, approve a payment, and read the evidence an auditor would see." />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("gates-theme");
+          var theme = stored === "light" || stored === "dark"
+            ? stored
+            : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+          var hash = location.hash.replace(/^#\/?/, "");
+          if (hash && hash !== "start") document.documentElement.setAttribute("data-route", "inner");
+        } catch (error) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2312161c'/%3E%3Cpath d='M5 3.5v9M11 3.5v9' stroke='%23f4f5f7' stroke-width='1.4'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <a class="gp-skip" href="#main">Skip to content</a>
+    <header class="gp-header">
+      <div class="gp-wrap gp-header-row">
+        <a class="gp-logo" href="#timeline">
+          <span class="gp-logo-mark" aria-hidden="true"></span>
+          <span>GatePass</span>
+        </a>
+        <nav class="gp-nav" aria-label="Pages">
+          <a href="./index.html" aria-current="page">Gates</a>
+          <a href="./approval.html">Approval</a>
+          <a href="./evidence.html">Evidence</a>
+        </nav>
+        <div class="gp-header-actions">
+          <button type="button" class="gp-btn gp-btn-secondary" id="command-button" aria-keyshortcuts="Control+K Meta+K">
+            <span>Commands</span>
+            <kbd class="gp-kbd gp-command-kbd" id="command-kbd">Ctrl K</kbd>
+          </button>
+          <button type="button" class="gp-btn gp-btn-secondary" id="theme-toggle">Dark</button>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="gp-wrap gp-page">
+      <p class="gp-sample"><span class="gp-sample-mark">Synthetic sample</span> These receipts are fixtures, not live approvals.</p>
+      <h1>Gates</h1>
+      <p class="gp-lede">See a verdict on a sample record, then pick the kind of work that should wait for a person.</p>
+      <div class="gp-actions" id="start-cta">
+        <button type="button" class="gp-btn gp-btn-primary" id="check-sample">Check the sample record</button>
+      </div>
+      <div id="app"></div>
+    </main>
+    <footer class="gp-footer">
+      <div class="gp-wrap">
+        <p>Verification runs in this browser. Nothing is uploaded.</p>
+      </div>
+    </footer>
+    <div class="gp-veil" role="status">Drop a receipt to verify</div>
+    <div id="toasts" class="gp-toast-host" aria-live="polite"></div>
+    <script>
+      (function () {
+        var dark = document.documentElement.getAttribute("data-theme") === "dark";
+        var button = document.getElementById("theme-toggle");
+        if (!button) return;
+        button.textContent = dark ? "Light" : "Dark";
+        button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+        button.setAttribute("aria-pressed", dark ? "true" : "false");
+      })();
+    </script>
+    <script type="module" src="/src/main.ts" defer></script>
+  </body>
+</html>

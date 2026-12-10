@@ -1,4 +1,5 @@
 import { actionHash, verifyApproval } from "./approve.js";
+import { safeEqual } from "./crypto.js";
 import { findAdvice, parsePolicy } from "./policy.js";
 import { verifyPermit } from "./permit.js";
 import { isRestrictedSystemClass } from "./restricted.js";
@@ -87,11 +88,11 @@ export function evaluate(input: EvaluateInput): GateDecision {
 
   const directory = input.approverKeys ?? {};
   const expectedKey = directory[approval.approverId];
-  if (!expectedKey || expectedKey !== approval.publicKey) return deny("approver_unknown");
+  if (!expectedKey || !safeEqual(expectedKey, approval.publicKey)) return deny("approver_unknown");
   if (approval.permitId !== permit.id || approval.firmId !== permit.firmId || approval.agentId !== permit.agentId) {
     return deny("approval_permit_mismatch");
   }
-  if (approval.actionHash !== actionHashValue) return deny("arguments_changed");
+  if (!safeEqual(approval.actionHash, actionHashValue)) return deny("arguments_changed");
   if (approval.decision !== "approve") return deny("approval_denied");
 
   const decided = parseTime(approval.decidedAt);

@@ -1,0 +1,29 @@
+name: gates
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build the verifier the UI imports
+        working-directory: gatepass-verify
+        run: npm ci && npm run build
+      - name: Test the design system and write the static pages
+        working-directory: packages/ui
+        run: npm ci && npm test && npm run pages
+      - name: Test and build the gates UI
+        working-directory: apps/gates
+        run: npm ci && npm test && npm run build
+      - name: Install a browser for accessibility checks
+        working-directory: packages/ui
+        run: npx playwright install --with-deps chromium
+      - name: Run axe on the static pages
+        working-directory: packages/ui
+        run: npm run a11y

@@ -11,7 +11,7 @@ export const DEMO_AGENT = "drafter-02";
 const TOOLS = [
   {
     name: "draft_status_update",
-    description: "Draft a status note on a synthetic transfer. Standing under the Demo BD ops playbook. Nothing is sent.",
+    description: "Draft a status note on a synthetic transfer. Standing under the Sample desk ops playbook. Nothing is sent.",
     inputSchema: {
       type: "object",
       required: ["caseRef", "body"],
@@ -213,7 +213,7 @@ export async function runGated(
       name: gateName,
       argsSchema: spec,
       risk: "high",
-      policyId: "tier-synthetic-v1",
+      policyId: "tier-sample-v1",
     },
     gateway,
   );
@@ -233,7 +233,7 @@ export async function runGated(
 
 export function createDemoSession(): Gateway {
   const gateway = createGateway({ policy, playbook });
-  gateway.assignPlaybook(DEMO_AGENT, "pb_demo_bd_ops");
+  gateway.assignPlaybook(DEMO_AGENT, "pb_sample_desk_ops");
   return gateway;
 }
 
@@ -266,7 +266,7 @@ export async function callDemoTool(
         name: "draft_status",
         argsSchema: { required: ["caseRef", "body"], types: { caseRef: "string", body: "string" } },
         risk: "low",
-        policyId: "tier-synthetic-v1",
+        policyId: "tier-sample-v1",
       },
       gateway,
     );
@@ -295,7 +295,7 @@ export async function callDemoTool(
 
 function assignPlaybook(gateway: Gateway, raw: Record<string, unknown>): { isError: boolean; text: string } {
   const agentId = typeof raw.agentId === "string" ? raw.agentId : "";
-  const playbookId = typeof raw.playbookId === "string" ? raw.playbookId : "pb_demo_bd_ops";
+  const playbookId = typeof raw.playbookId === "string" ? raw.playbookId : "pb_sample_desk_ops";
   try {
     const seated = gateway.assignPlaybook(agentId, playbookId);
     return {

@@ -13,7 +13,7 @@ const now = "2026-10-28T18:02:14.000Z";
 
 async function recorded() {
   const gateway = createGateway({ policy, playbook, namespace: "ns_demo_bd" });
-  gateway.assignPlaybook("drafter-02", "pb_demo_bd_ops");
+  gateway.assignPlaybook("drafter-02", "pb_sample_desk_ops");
   const result = await gateway.invoke({
     agentId: "drafter-02",
     agentRole: "drafter",
