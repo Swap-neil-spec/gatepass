@@ -25,11 +25,77 @@ GatePass is still permit, approve, signed receipt, revoke. The Decision Record s
 
 `kind` is `gatepass.decision`. Extra fields fail the check. A changed byte fails the signature, and the verifier withholds the facts.
 
+Version 2 adds `rawArgsHash`, `budgetRef`, `amount`, `currency`, `approvalsRequired`, `signatures`, and `budgetGrant`. `argsHash` and `rawArgsHash` are the same value: the SHA-256 of the canonical original arguments. `caseRef` is not part of that object. `signatures` lists every approver. Each signature is over the action hash, the approver id, the decision, and the time. Two signatures with the same key fail the check. `budgetRef` is the payload hash of the budget record that covered the call, or null. `budgetGrant` is set on the record that opened a budget.
+
+Version 1 records remain valid. They have no `rawArgsHash`. Their argument hash includes `caseRef` inside the arguments. The checker accepts the original arguments for a version 1 record by adding the `caseRef` printed on the record when it is missing.
+
+Version 3 keeps every version 2 field and adds the bindings below. The proxy issues version 3. Version 2 records still verify. A verifier that wants to check paths, tool definitions, mandates, and witnesses has to accept version 3. The binding rules are in [SPEC_BINDING.md](SPEC_BINDING.md).
+
+| Field | Meaning |
+| --- | --- |
+| `toolDefinitionHash` | SHA-256 of canonical `{ name, description, inputSchema }`, or null when the tool was not pinned. `description` is `""` when the server sent none. `inputSchema` is null when the server sent none. |
+| `resolvedTargets` | Array of `{ key, input, resolved }`, sorted by `key` then `input`. `resolved` is the absolute path after symlink resolution. |
+| `targetHash` | SHA-256 of the canonical `resolvedTargets` array, including the empty array. |
+| `mandateRef` | Payload hash of the `gatepass.mandate` that covered the call, or null. |
+| `seq` | Position in the log, starting at 1, with no gaps. |
+| `logId` | Stable id of that log. The public sample log is `log_sample`. |
+
+`targetHash` must equal the hash of `resolvedTargets` or the record is `schema_invalid`. A caller that supplies targets recomputes `targetHash`. A mismatch is `target_mismatch`, and the verdict is Tampered. A caller that supplies a tool definition recomputes `toolDefinitionHash`. A mismatch is `tool_definition`. If the caller asked for either check and the record does not bind it, the error is `target_unbound` or `tool_unbound`. That is Tampered. A skipped check is not a pass.
+
+On a version 3 chain, `seq` is 1, 2, 3, and so on, every record shares `logId`, and the first `prevHash` is null. A gap is `chain_broken`. Cutting the tail still leaves a contiguous prefix, so the tail is caught by the witness, not by `prevHash` alone.
+
+## Mandate
+
+`kind` is `gatepass.mandate`. `v` is 1. The signature is over the canonical JSON of every field except `payloadHash` and `signature`.
+
+| Field | Meaning |
+| --- | --- |
+| `tools` | Sorted unique tool names. One to 32. |
+| `currency`, `maxAmount` | Both null, or an ISO currency and a major amount `123.45`. |
+| `maxCount` | How many covered calls this mandate allows, including the first. |
+| `expiresAt` | UTC timestamp. The gate rejects an expiry more than 24 hours out. |
+| `argumentLimits` | `{ key, op, value }` with `op` of `eq`, `prefix`, or `max`. |
+| `pathPrefixes` | Resolved directory prefixes. A target must equal a prefix or sit inside it. A sibling such as `work-evil` does not match `work`. |
+| `toolDefinitionHashes` | `{ tool, hash }` for definitions pinned when the mandate was signed. |
+| `approverId`, `approverLabel` | The person who signed. |
+| `signer`, `proof` | `ed25519` with `proof` null, or `webauthn` with a passkey assertion. |
+| `publicKey`, `signature` | Ed25519 over the mandate body. |
+
+The passkey challenge is the SHA-256 of the canonical terms, which are every field except `signer`, `proof`, `alg`, `publicKey`, `payloadHash`, and `signature`. A decision record's `mandateRef` must equal this file's `payloadHash`. A different file is `mandate_mismatch`.
+
+The page default, when the person does not type a scope, is the tool on the screen, the amount on that call, 5 uses, 15 minutes, and the parent directory of each resolved path. A prefix of `/` is not assumed.
+
+## Checkpoint and witness
+
+`kind` is `gatepass.checkpoint`. `v` is 1. The signature uses a key the agent process does not hold.
+
+| Field | Meaning |
+| --- | --- |
+| `logId` | Same id as the records. |
+| `seq` | Number of records the checkpoint covers. |
+| `head` | Payload hash of the latest record. |
+| `first` | Payload hash of record 1. |
+| `prevCheckpoint` | Payload hash of the previous checkpoint, or null. |
+| `at` | UTC time the checkpoint was signed. |
+
+A witness proof is `kind: "gatepass.witness"`, `v: 1`, `witness` of `file`, `git`, `rekor`, or `rfc3161`, and `checkpointHash` equal to the checkpoint's `payloadHash`.
+
+| Witness | `body` | Offline check |
+| --- | --- | --- |
+| `file` | `{ checkpoint }` the signed checkpoint | The embedded checkpoint verifies and its payload hash matches. |
+| `git` | `{ commit, head }` with `commit` 40 hex characters | `head` is the checkpoint payload hash. |
+| `rekor` | `{ uuid, hash }` | `hash` is the 64 hex characters of the payload hash, without the `sha256:` prefix. The free log is `https://rekor.sigstore.dev`. |
+| `rfc3161` | `{ token }` base64 | The token bytes contain the raw 32-byte SHA-256 of the checkpoint payload. One free authority is `https://freetsa.org/tsr`. |
+
+The chain check fails closed: `truncated` when `seq` does not equal the number of records, `head_mismatch` when the head or the first hash differs, `log_mismatch` when the log id differs, `witness_mismatch` when the proof names another checkpoint, `chain_broken` when `prevHash` or `seq` skips. Use the latest witness proof. An older checkpoint that still verifies only shows that an earlier head once existed.
+
+The witness stores hashes. It does not store arguments.
+
 ## Kit
 
 `issueDecisionRecord` signs one record from a receipt that already verifies. `verifyDecisionRecord` checks the signature, then the parties. Pass `args` and a different object returns `args_mismatch`. Pass `namespaceId` and the wrong desk returns `namespace_mismatch`. Pass `requireActive` and a revoked record returns `revoked`.
 
-If `approverId` is present and equal to `agentId`, the requester and the approver are the same party. The signature can still match. `verifyDecisionRecord` returns `same_party`, `ok: false`, and `callable: false`. `gatepass verify` prints `Rejected` and exits 1. A later edit that only changes the approver id breaks the signature, so that file is `Invalid`, not a repaired approval. Standing policy keeps `approverId` null and is not same-party.
+If `approverId` is present and equal to `agentId`, the requester and the approver are the same party. The signature can still match. `verifyDecisionRecord` returns `same_party`, `ok: false`, and `callable: false`. `gatepass verify` prints `Rejected` and exits 1. A later edit that only changes the approver id breaks the signature, so that file is `Tampered`, not a repaired approval. Standing policy keeps `approverId` null and is not same-party.
 
 `modelVersion`, `promptHash`, and `outputHash` are null unless the issuer set them. They are designed to support recordkeeping. GatePass does not claim those rules are met, and a null field means the value was not on the record. A record that omits the keys fails the schema, the same way any other missing field does.
 
@@ -65,8 +131,8 @@ FINRA Rule 3260(b) says no member or registered representative shall exercise an
 ## Check one
 
 ```bash
-node --import tsx packages/cli/src/main.ts sample --out /tmp/gatepass-decision.json
-node --import tsx packages/cli/src/main.ts verify /tmp/gatepass-decision.json
+npx gatepass-verify --sample
+npx gatepass-verify verify record.json --args args.json
 ```
 
-The verify page at port 4173 has a Decision record tab for the synthetic sample, and Paste accepts the same JSON.
+The verify page at port 4173 has a Decision record tab for the sample, and Paste accepts the same JSON.

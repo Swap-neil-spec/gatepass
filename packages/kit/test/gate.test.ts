@@ -344,7 +344,7 @@ test("scout cannot send, and a denial cannot be receipted as a send", () => {
   const realScout = issuePermit(
     {
       id: "pm_scout_read",
-      firmId: "firm_demo_bd",
+      firmId: "firm_sample_desk",
       agentId: "scout-01",
       taskClass: "read",
       tools: ["read_case"],

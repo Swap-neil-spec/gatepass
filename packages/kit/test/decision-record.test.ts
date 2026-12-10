@@ -19,8 +19,8 @@ const playbookJson = JSON.parse(readFileSync(new URL("../policy/playbook-tier.js
 };
 
 function desk() {
-  const gateway = createGateway({ policy: loadPolicy(), playbook: playbookJson, namespace: "ns_demo_bd" });
-  gateway.assignPlaybook("drafter-02", "pb_demo_bd_ops");
+  const gateway = createGateway({ policy: loadPolicy(), playbook: playbookJson, namespace: "ns_sample_desk" });
+  gateway.assignPlaybook("drafter-02", "pb_sample_desk_ops");
   return gateway;
 }
 
@@ -212,7 +212,7 @@ test("a HAPS fixture that embeds a same-party record is rejected", () => {
     claims: {
       intent_hash: "sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
       presentation_hash: "sha256:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-      aud: "did:web:firm_demo_bd",
+      aud: "did:web:firm_sample_desk",
       jti: doc.id,
       assurance: { method: "software.approver" },
     },

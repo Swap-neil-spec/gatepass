@@ -19,8 +19,8 @@ import {
 export const TIER_NOW = "2026-10-28T18:02:14.000Z";
 const ISSUED_AT = "2026-10-28T14:00:00.000Z";
 const EXPIRES_AT = "2026-11-03T22:00:00.000Z";
-const FIRM_ID = "firm_demo_bd";
-const FIRM_LABEL = "Demo BD (synthetic)";
+const FIRM_ID = "firm_sample_desk";
+const FIRM_LABEL = "Sample desk";
 
 export const LEAST_TOOLS = [
   "read_case",

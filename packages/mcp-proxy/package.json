@@ -1,0 +1,43 @@
+{
+  "name": "gatepass-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Drop-in MCP approval gate that signs a Decision Record. The npm name is gatepass-mcp. This package is private. Do not publish.",
+  "bin": {
+    "gatepass-mcp": "./bin/gatepass-mcp.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "restricted",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --emitDeclarationOnly && node scripts/bundle.mjs",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@noble/ed25519": "2.2.3",
+    "@noble/hashes": "1.7.1"
+  },
+  "devDependencies": {
+    "@gatepass/kit": "*",
+    "esbuild": "0.28.2",
+    "tsx": "4.20.5",
+    "typescript": "5.9.2"
+  }
+}

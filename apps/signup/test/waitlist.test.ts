@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -8,7 +8,8 @@ import { isEmail, normalizeRole } from "../src/email.js";
 import { normalizeActionsPerDay, normalizeProduct } from "../src/qualify.js";
 import { queueWaitlistConfirm } from "../server/confirm.js";
 import { handler } from "../netlify/functions/waitlist.js";
-import { handleWaitlist } from "../server/handle.js";
+import { handleWaitlist, originAllowed } from "../server/handle.js";
+import { allowKv } from "../server/rate-limit.js";
 import { addSignup, allowRequest, netlifyFunctionEnv, rememberBlob, retentionMode } from "../server/store.js";
 
 test("email check accepts a normal address and rejects blanks", () => {
@@ -100,7 +101,8 @@ test("blob storage off Netlify does not claim the address was kept", async () =>
     hits: new Map(),
   });
   assert.equal(missing.status, 503);
-  assert.equal(missing.body.error, "Blob storage only runs on Netlify. The address was not kept.");
+  assert.equal(missing.body.error, "That request could not be saved.");
+  assert.equal(JSON.stringify(missing.body).includes("ops@firm.example"), false);
 });
 
 test("the Netlify function appends a file when WAITLIST_STORE=file", async () => {
@@ -174,7 +176,8 @@ test("blob mode on a function without Netlify signals returns 503", async () => 
       body: JSON.stringify({ email: "ops@firm.example", role: "ops" }),
     });
     assert.equal(result.statusCode, 503);
-    assert.match(result.body, /Blob storage only runs on Netlify/);
+    assert.match(result.body, /That request could not be saved/);
+    assert.equal(result.body.includes("ops@firm.example"), false);
   } finally {
     for (const key of keys) {
       const value = previous.get(key);
@@ -331,4 +334,63 @@ test("a burst from one address is limited", () => {
   for (let i = 0; i < 5; i += 1) assert.equal(allowRequest("127.0.0.1", now + i, hits), true);
   assert.equal(allowRequest("127.0.0.1", now + 6, hits), false);
   assert.equal(allowRequest("127.0.0.1", now + 61_000, hits), true);
+});
+
+test("a honeypot, a bad origin, and an oversized body do not keep an address", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "gatepass-guard-")), "list.jsonl");
+  const honeypot = await handleWaitlist({
+    method: "POST",
+    ip: "10.9.0.1",
+    body: { email: "hidden@firm.example", website: "https://spam.example" },
+    env: { WAITLIST_STORE: "file" },
+    file,
+    now: 30,
+    hits: new Map(),
+  });
+  assert.equal(honeypot.status, 200);
+  assert.equal(honeypot.body.ok, true);
+  assert.equal(JSON.stringify(honeypot.body).includes("hidden@firm.example"), false);
+  assert.equal(existsSync(file), false);
+
+  const blocked = await handleWaitlist({
+    method: "POST",
+    ip: "10.9.0.2",
+    body: { email: "ada@firm.example" },
+    origin: "https://evil.example",
+    env: { WAITLIST_STORE: "file" },
+    file,
+    now: 31,
+    hits: new Map(),
+  });
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.body.error, "That request could not be saved.");
+  assert.equal(originAllowed("https://signup.usegatepass.com", {}), true);
+
+  const large = await handleWaitlist({
+    method: "POST",
+    ip: "10.9.0.3",
+    body: { email: "ada@firm.example" },
+    rawLength: 5000,
+    env: { WAITLIST_STORE: "file" },
+    file,
+    now: 32,
+    hits: new Map(),
+  });
+  assert.equal(large.status, 400);
+  assert.equal(existsSync(file), false);
+});
+
+test("the KV limiter counts a hashed key and stops the sixth try", async () => {
+  const saved = new Map<string, string>();
+  const kv = {
+    async get(key: string) {
+      return saved.get(key) ?? null;
+    },
+    async put(key: string, value: string) {
+      saved.set(key, value);
+    },
+  };
+  for (let i = 0; i < 5; i += 1) assert.equal(await allowKv(kv, "203.0.113.8", 1_000 + i), true);
+  assert.equal(await allowKv(kv, "203.0.113.8", 1_006), false);
+  assert.equal([...saved.keys()].some((key) => key.includes("203.0.113.8")), false);
 });

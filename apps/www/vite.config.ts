@@ -69,18 +69,24 @@ export default defineConfig({
 
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
   let body: unknown = {};
+  let rawLength = 0;
   if (req.method === "POST") {
     try {
       const raw = await readBody(req);
+      rawLength = raw.length;
       body = raw ? (JSON.parse(raw) as unknown) : {};
     } catch {
       body = {};
+      rawLength = MAX_WAITLIST_BODY + 1;
     }
   }
+  const originHeader = req.headers.origin;
   const result = await handleWaitlist({
     method: req.method,
     ip: req.socket.remoteAddress ?? "local",
     body,
+    origin: typeof originHeader === "string" ? originHeader : undefined,
+    rawLength,
     env: process.env,
     file: waitlistFile,
   });
@@ -89,13 +95,15 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   res.end(JSON.stringify(result.body));
 }
 
+const MAX_WAITLIST_BODY = 4_096;
+
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     req.on("data", (chunk: Buffer) => {
       size += chunk.length;
-      if (size > 2000) {
+      if (size > MAX_WAITLIST_BODY) {
         reject(new Error("large"));
         req.destroy();
         return;

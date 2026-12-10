@@ -24,8 +24,8 @@ import {
   type ReviewResult,
 } from "./runner.js";
 
-const PLAYBOOK_ID = "pb_demo_bd_ops";
-const PLAYBOOK_NAME = "Demo BD ops";
+const PLAYBOOK_ID = "pb_sample_desk_ops";
+const PLAYBOOK_NAME = "Sample desk ops";
 const STUB_FLAG = new URLSearchParams(location.search).get("presence") === "stub";
 const HIGH_TOOLS = new Set(
   (playbookJson as { tools: Array<{ name: string; risk: string }> }).tools.filter((tool) => tool.risk === "high").map((tool) => tool.name),
@@ -199,7 +199,7 @@ function workPane(current: QueueCase | null, visible: QueueCase[]): HTMLElement 
     pane.append(
       h("div", "card empty", [
         h("h2", "", ["No agent challenge open."]),
-        h("p", "", ["Pick a draft. Approve or deny is the decision. Demo BD is synthetic."]),
+        h("p", "", ["Pick a draft. Approve or deny is the decision. The desk is a sample."]),
       ]),
     );
   } else {
@@ -211,13 +211,30 @@ function workPane(current: QueueCase | null, visible: QueueCase[]): HTMLElement 
 
 function detail(item: QueueCase): HTMLElement {
   const args = displayArgs(item);
-  const block = h("div", "", [
+  const exact = h("div", "exact-args", [], { tabindex: "0", role: "region", "aria-label": "Exact arguments" });
+  exact.append(h("p", "draft-label", ["Exact arguments"]), h("pre", "draft", [canonical(args)]));
+  const primary = h("div", "decision-primary", [
     h("p", "section-label", [`${riskWord(item)} risk`]),
     h("h1", "", [item.title]),
     h("p", "mono challenge-id", [`${item.agent} · ${PLAYBOOK_NAME} · ${item.caseRef}`]),
     h("p", "summary", [item.summary]),
     h("p", "impact", [item.whatChanges]),
+    exact,
   ]);
+  const approve = action("Approve", "btn btn-primary", () => decide(item, "approve"));
+  const deny = action("Deny", "btn btn-secondary", () => run(item, "deny", "deny"));
+  const escalate = action(
+    item.kind === "advice" ? "Send to review" : "Hold for a person",
+    item.kind === "advice" ? "btn btn-primary" : "btn btn-secondary",
+    () => run(item, item.kind === "advice" ? "approve" : "deny", "escalate"),
+  );
+  const timeout = action("Let it time out", "btn btn-ghost", () => run(item, "timeout", "timeout"));
+  deny.className = "btn btn-danger";
+  const side = h("div", "decision-side", [
+    h("div", "challenge-actions", [approve, deny], { role: "group", "aria-label": "Decision" }),
+    h("div", "actions quiet-actions", [escalate, timeout]),
+  ]);
+  const block = h("div", "", [h("div", "decision-layout", [primary, side])]);
   const doc = docFor(item.caseRef);
   if (doc) block.append(recordCard(doc));
   if (doc && approvedHere(item.caseRef)) block.append(invitePanel());
@@ -234,23 +251,12 @@ function detail(item: QueueCase): HTMLElement {
       box,
       h("span", "", [
         "Clearing confirmation is on file",
-        h("small", "", ["A flag in this demo. Not a live clearing message."]),
+        h("small", "", ["A flag on this page. Not a live clearing message."]),
       ]),
     );
     block.append(label);
   }
   if (HIGH_TOOLS.has(item.tool)) block.append(presencePanel());
-  const approve = action("Approve", "btn btn-primary", () => decide(item, "approve"));
-  const deny = action("Deny", "btn btn-secondary", () => run(item, "deny", "deny"));
-  const escalate = action(
-    item.kind === "advice" ? "Send to review" : "Hold for a person",
-    item.kind === "advice" ? "btn btn-primary" : "btn btn-secondary",
-    () => run(item, item.kind === "advice" ? "approve" : "deny", "escalate"),
-  );
-  const timeout = action("Let it time out", "btn btn-ghost", () => run(item, "timeout", "timeout"));
-  deny.className = "btn btn-danger";
-  block.append(h("div", "challenge-actions", [approve, deny]));
-  block.append(h("div", "actions quiet-actions", [escalate, timeout]));
   if (state.revoked) {
     block.append(alertBox("revoked", "Revoked", "drafter-02 no longer has authority. Later calls are denied."));
   }
@@ -267,8 +273,6 @@ function detail(item: QueueCase): HTMLElement {
         pair("Tool", item.tool),
         pair("Limit", item.irreversible),
       ]),
-      h("p", "draft-label", ["Draft the approver sees"]),
-      h("pre", "draft", [canonical(args)]),
     ]),
     assignPanel(),
   );

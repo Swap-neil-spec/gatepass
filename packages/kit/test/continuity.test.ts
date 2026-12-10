@@ -10,17 +10,17 @@ const playbookJson = JSON.parse(readFileSync(new URL("../policy/playbook-tier.js
   approverIds: string[];
 };
 
-function desk(namespace: unknown = "ns_demo_bd") {
+function desk(namespace: unknown = "ns_sample_desk") {
   return createGateway({ policy: loadPolicy(), playbook: playbookJson, namespace });
 }
 
 test("a second agent inherits the standing profile and the same policy", async () => {
   const gateway = desk();
-  const first = gateway.assignPlaybook("drafter-02", "pb_demo_bd_ops");
-  const second = gateway.assignPlaybook("drafter-03", "pb_demo_bd_ops");
+  const first = gateway.assignPlaybook("drafter-02", "pb_sample_desk_ops");
+  const second = gateway.assignPlaybook("drafter-03", "pb_sample_desk_ops");
   assert.equal(first.profileId, second.profileId);
-  assert.equal(first.namespaceId, "ns_demo_bd");
-  assert.equal(gateway.profile().playbookId, "pb_demo_bd_ops");
+  assert.equal(first.namespaceId, "ns_sample_desk");
+  assert.equal(gateway.profile().playbookId, "pb_sample_desk_ops");
   assert.deepEqual(gateway.profile().approverIds, playbookJson.approverIds);
   const prior = await gateway.invoke({
     agentId: "drafter-02",
@@ -68,7 +68,7 @@ test("one desk cannot read another desk's log", async () => {
     policy: loadPolicy(),
     playbook: playbookJson,
   });
-  deskA.assignPlaybook("drafter-02", "pb_demo_bd_ops");
+  deskA.assignPlaybook("drafter-02", "pb_sample_desk_ops");
   let ran = false;
   await deskA.invoke({
     agentId: "drafter-02",
@@ -104,7 +104,7 @@ test("one desk cannot read another desk's log", async () => {
 
 test("soft forget leaves the audit row and drops active recall", async () => {
   const gateway = desk();
-  gateway.assignPlaybook("drafter-02", "pb_demo_bd_ops");
+  gateway.assignPlaybook("drafter-02", "pb_sample_desk_ops");
   const done = await gateway.invoke({
     agentId: "drafter-02",
     agentRole: "drafter",
@@ -133,7 +133,7 @@ test("soft forget leaves the audit row and drops active recall", async () => {
 });
 
 test("a profile cannot drop the playbook approver or mark high risk as always", () => {
-  const namespace = { id: "ns_demo_bd", label: "Demo BD desk" };
+  const namespace = { id: "ns_sample_desk", label: "Sample desk" };
   const playbook = JSON.parse(readFileSync(new URL("../policy/playbook-tier.json", import.meta.url), "utf8")) as unknown;
   const loaded = createGateway({ policy: loadPolicy(), playbook, namespace }).profile();
   assert.throws(
