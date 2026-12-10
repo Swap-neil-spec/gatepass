@@ -1,0 +1,45 @@
+# Apex site for usegatepass.com. Base directory in Netlify: apps/www.
+# Site id prefix given for this host: fb244c21.
+# Publish directory is apps/www/dist. This file does not call Netlify.
+
+[build]
+  command = "cd ../.. && npm install && npm run build -w @gatepass/www"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+  GATEPASS_WAITLIST_BANNER = "sample"
+
+[functions]
+  directory = "../signup/netlify/functions"
+
+[[redirects]]
+  from = "/api/waitlist"
+  to = "/.netlify/functions/waitlist"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/verify"
+  to = "/verify/"
+  status = 301
+
+[[redirects]]
+  from = "/signup"
+  to = "/signup/"
+  status = 301
+
+[[redirects]]
+  from = "/mars"
+  to = "/mars/"
+  status = 301
+
+[[redirects]]
+  from = "/trust"
+  to = "/trust/"
+  status = 301
+
+[[redirects]]
+  from = "/early-access"
+  to = "/early-access/"
+  status = 301

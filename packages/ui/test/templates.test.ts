@@ -10,6 +10,10 @@ import { sampleApproval, sampleEvidence } from "../src/templates/sample.js";
 
 const css = readTokensCss();
 
+function literalPattern(value: string): RegExp {
+  return new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+}
+
 describe("approval template", () => {
   it("shows the action before the explanation", () => {
     const html = approvalDocument(css);
@@ -46,7 +50,7 @@ describe("approval template", () => {
 
   it("keeps the static script on the same decision copy", () => {
     assert.match(PAGE_SCRIPT, new RegExp(decisionResult("approve").title));
-    assert.match(PAGE_SCRIPT, new RegExp(decisionResult("deny").body.replace(/[.]/g, "\\.")));
+    assert.match(PAGE_SCRIPT, literalPattern(decisionResult("deny").body));
   });
 });
 

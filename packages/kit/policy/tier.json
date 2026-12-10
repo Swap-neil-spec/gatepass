@@ -1,0 +1,69 @@
+{
+  "id": "tier-sample-v1",
+  "version": "2026-10-28",
+  "notes": "Sample policy for ACAT status and account-opening exceptions. Not legal advice. Not a supervision program. The phrase list is data, not an intent model.",
+  "approvalWindowSeconds": 300,
+  "tools": {
+    "read_case": { "effect": "read" },
+    "draft_status": { "effect": "draft" },
+    "send_status": { "effect": "send" },
+    "send_client_message": { "effect": "send" },
+    "close_transfer": { "effect": "close" },
+    "delete_customer": { "effect": "delete", "decision": "deny" },
+    "refund_order": { "effect": "money", "decision": "deny" },
+    "send_email": { "effect": "send", "decision": "deny" },
+    "change_permission": { "effect": "permission", "decision": "deny" }
+  },
+  "effects": {
+    "read": "standing",
+    "draft": "standing",
+    "send": "require_approval",
+    "close": "require_approval",
+    "delete": "deny",
+    "money": "deny",
+    "permission": "deny"
+  },
+  "advice": {
+    "appliesTo": ["send", "close"],
+    "phrases": [
+      "you should",
+      "we recommend",
+      "i recommend",
+      "recommend you",
+      "suitable for",
+      "suitability",
+      "guaranteed",
+      "guarantee",
+      "will outperform",
+      "expected return",
+      "you ought",
+      "best for you",
+      "investment advice",
+      "risk tolerance",
+      "consider purchasing",
+      "additional shares",
+      "i advise",
+      "we advise",
+      "appropriate for you",
+      "outperform",
+      "allocate your",
+      "your portfolio",
+      "buy this",
+      "sell this",
+      "sell the",
+      "hold this",
+      "purchase this",
+      "purchase additional",
+      "personalized recommendation",
+      "you must buy",
+      "you must sell",
+      "right for you",
+      "fits your goals"
+    ]
+  },
+  "closeConfirmation": {
+    "tool": "close_transfer",
+    "field": "clearingConfirmed",
+    "equals": true
+  }
+}

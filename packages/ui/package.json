@@ -1,7 +1,8 @@
 {
   "name": "@gatepass/ui",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {
@@ -15,6 +16,11 @@
     "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js",
     "pages": "tsc -p tsconfig.test.json && node dist-test/scripts/write-pages.js",
     "a11y": "node test/a11y.mjs"
+  },
+  "dependencies": {
+    "@fontsource/fraunces": "5.2.8",
+    "@fontsource/inter": "5.2.8",
+    "@fontsource/jetbrains-mono": "5.2.8"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

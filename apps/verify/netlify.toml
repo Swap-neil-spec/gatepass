@@ -1,0 +1,36 @@
+# Verify site only. In the Netlify UI the base directory is apps/verify.
+# Publish is apps/verify/dist. This file does not create a site and does not set a domain.
+
+[build]
+  command = "cd ../.. && npm install && npm run build -w @gatepass/verify"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# A shared receipt link keeps the record in #gp=. The path /s/<verdict>/ is what
+# Slack and X fetch, because they do not send the hash. Those paths are real files.
+[[redirects]]
+  from = "/s/valid"
+  to = "/s/valid/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/s/tampered"
+  to = "/s/tampered/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/s/revoked"
+  to = "/s/revoked/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/s/rejected"
+  to = "/s/rejected/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

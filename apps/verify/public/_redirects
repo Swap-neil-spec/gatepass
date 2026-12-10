@@ -1,0 +1,10 @@
+# Hash fragments such as #gp= stay in the browser. Verdict paths carry the unfurl image.
+/s/valid      /s/valid/index.html      200
+/s/valid/     /s/valid/index.html      200
+/s/tampered   /s/tampered/index.html   200
+/s/tampered/  /s/tampered/index.html   200
+/s/revoked    /s/revoked/index.html    200
+/s/revoked/   /s/revoked/index.html    200
+/s/rejected   /s/rejected/index.html   200
+/s/rejected/  /s/rejected/index.html   200
+/*            /index.html              200

@@ -1,0 +1,13 @@
+{
+  "requesterId": "drafter-02",
+  "approverId": "drafter-02",
+  "approverLabel": "Drafter 02",
+  "namespaceId": "ns_sample_desk",
+  "profileId": "gp_ns_sample_desk",
+  "playbookId": "pb_sample_desk_ops",
+  "playbookVersion": "2026-10-29",
+  "firmId": "firm_sample_desk",
+  "firmLabel": "Sample desk",
+  "agentRole": "drafter",
+  "agentVersion": "v1.4"
+}

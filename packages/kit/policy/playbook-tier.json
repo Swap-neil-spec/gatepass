@@ -1,0 +1,16 @@
+{
+  "id": "pb_sample_desk_ops",
+  "name": "Sample desk ops",
+  "version": "2026-10-29",
+  "policyId": "tier-sample-v1",
+  "retention": "json_csv",
+  "notes": "Sample desk playbook for ops. Not legal advice. Assign the same id to another agent to reuse it.",
+  "approverIds": ["ops_j_rivera"],
+  "tools": [
+    { "name": "read_case", "risk": "low", "scope": "always" },
+    { "name": "draft_status", "risk": "low", "scope": "session" },
+    { "name": "send_status", "risk": "high", "scope": "once" },
+    { "name": "send_client_message", "risk": "high", "scope": "once" },
+    { "name": "close_transfer", "risk": "high", "scope": "once" }
+  ]
+}
