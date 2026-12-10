@@ -126,6 +126,27 @@ export function finra2027Files(query: EvidenceQuery): { machine: Record<string, 
   return { machine, markdown: summary(query, calls, touched) };
 }
 
+function sameOfficialPage(value: string, expected: string): boolean {
+  try {
+    const left = new URL(value);
+    const right = new URL(expected);
+    return (
+      left.protocol === right.protocol &&
+      left.hostname === right.hostname &&
+      left.pathname === right.pathname &&
+      left.search === right.search &&
+      left.hash === right.hash
+    );
+  } catch {
+    return false;
+  }
+}
+
+function markdownCites(markdown: string, expected: string): boolean {
+  const links = markdown.match(/https:\/\/[^\s)>]+/g) ?? [];
+  return links.some((link) => sameOfficialPage(link, expected));
+}
+
 export function checkFinra2027Bundle(dir: string, names: string[]): string[] {
   if (!names.includes("finra-2027.json") && !names.includes("FINRA-2027.md")) return [];
   const errors: string[] = [];
@@ -147,7 +168,9 @@ export function checkFinra2027Bundle(dir: string, names: string[]): string[] {
   if (COMPLIANT.test(markdown) || COMPLIANT.test(packed)) errors.push("finra_2027_claim_language");
   if (!markdown.includes("SYNTHETIC") || !markdown.includes("No customers")) errors.push("finra_2027_label");
   if (!markdown.includes(FINRA_2027_CLAIM) || machine.claim !== FINRA_2027_CLAIM) errors.push("finra_2027_claim");
-  if (!markdown.includes(FINRA_2027_AI_URL) || machine.source?.url !== FINRA_2027_AI_URL) errors.push("finra_2027_source");
+  if (!markdownCites(markdown, FINRA_2027_AI_URL) || !sameOfficialPage(machine.source?.url ?? "", FINRA_2027_AI_URL)) {
+    errors.push("finra_2027_source");
+  }
   for (const quote of Object.values(FINRA_2027_QUOTES)) {
     if (!markdown.includes(quote) || !packed.includes(quote)) errors.push("finra_2027_quote");
   }
