@@ -216,7 +216,7 @@ try {
   const rejected = spawnSync(process.execPath, ["--import", "tsx", "packages/cli/src/main.ts", "verify", tamperedFile], {
     encoding: "utf8",
   });
-  if (rejected.status === 0 || !rejected.stdout.includes("Invalid")) fail("a changed record still verified");
+  if (rejected.status === 0 || !rejected.stdout.includes("Tampered")) fail("a changed record still verified");
 
   await page.goto("http://127.0.0.1:4173", { waitUntil: "networkidle" });
   const description = await page.locator('meta[name="description"]').getAttribute("content");
@@ -229,7 +229,7 @@ try {
   if ((await page.locator('meta[name="robots"]').count()) !== 0) fail("verify page still sets robots");
   await page.getByRole("tab", { name: "Paste" }).click();
   await page.locator("#payload").fill(raw);
-  await page.getByRole("button", { name: "Check receipt" }).click();
+  await page.getByRole("button", { name: "Check this link" }).click();
   await page.locator("#glance-status", { hasText: "Valid. Arguments bound. Not revoked." }).waitFor({ timeout: 8000 });
   await text(page, recordId);
   await page.getByRole("link", { name: "Issue your own Decision Record", exact: true }).waitFor({ timeout: 4000 });

@@ -28,7 +28,7 @@ const tampered = JSON.parse(readFileSync(new URL("../fixtures/public/002-tampere
 
 function desk() {
   const gateway = createGateway({ policy, playbook, namespace: "ns_demo_bd" });
-  gateway.assignPlaybook("drafter-02", "pb_demo_bd_ops");
+  gateway.assignPlaybook("drafter-02", "pb_sample_desk_ops");
   return gateway;
 }
 

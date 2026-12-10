@@ -10,7 +10,7 @@ const playbook = JSON.parse(readFileSync(new URL("../policy/playbook-tier.json",
 const args = { caseRef: "ACAT-1182", template: "pending_at_clearing" };
 
 async function record() {
-  const gateway = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_demo_bd" });
+  const gateway = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_sample_desk" });
   gateway.assignPlaybook("drafter-02", playbook.id);
   const done = await gateway.invoke({
     agentId: "drafter-02",
@@ -64,7 +64,7 @@ test("a HAPS claims file without a GatePass record is not called valid", () => {
 });
 
 test("a local WebAuthn ceremony is labeled as local, not as a vendor passkey", async () => {
-  const gateway = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_demo_bd" });
+  const gateway = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_sample_desk" });
   gateway.assignPlaybook("drafter-02", playbook.id);
   const done = await gateway.invoke({
     agentId: "drafter-02",
@@ -83,7 +83,7 @@ test("a local WebAuthn ceremony is labeled as local, not as a vendor passkey", a
 });
 
 test("a high-risk approval without the presence stub does not run", async () => {
-  const gateway = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_demo_bd" });
+  const gateway = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_sample_desk" });
   gateway.assignPlaybook("drafter-02", playbook.id);
   let ran = false;
   const denied = await gateway.invoke({
@@ -103,7 +103,7 @@ test("a high-risk approval without the presence stub does not run", async () => 
 });
 
 test("the checkbox stub is not presence unless that desk allows it", async () => {
-  const gateway = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_demo_bd" });
+  const gateway = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_sample_desk" });
   gateway.assignPlaybook("drafter-02", playbook.id);
   const denied = await gateway.invoke({
     agentId: "drafter-02",
@@ -117,7 +117,7 @@ test("the checkbox stub is not presence unless that desk allows it", async () =>
   });
   assert.equal(denied.status, "denied");
   assert.equal(denied.reason, "presence_required");
-  const allowed = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_demo_bd", allowPresenceStub: true });
+  const allowed = createGateway({ policy: loadPolicy(), playbook, namespace: "ns_sample_desk", allowPresenceStub: true });
   allowed.assignPlaybook("drafter-02", playbook.id);
   const done = await allowed.invoke({
     agentId: "drafter-02",

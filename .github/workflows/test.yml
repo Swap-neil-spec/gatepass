@@ -16,3 +16,23 @@ jobs:
       - run: npm install
       - run: npm test
       - run: npm run build
+      # Production dependencies only. Vite pulls picomatch, and that advisory has no patched release. It is not on the gate runtime path.
+      - run: npm audit --omit=dev --audit-level=moderate
+
+  fresh-install:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm install
+      - run: npm run build -w gatepass-mcp
+      - run: mkdir -p "$RUNNER_TEMP/gatepass-pack"
+      - run: npm pack -w gatepass-mcp --pack-destination "$RUNNER_TEMP/gatepass-pack"
+      - run: node scripts/fresh-install.mjs "$RUNNER_TEMP"/gatepass-pack/gatepass-mcp-*.tgz

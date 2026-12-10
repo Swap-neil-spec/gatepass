@@ -19,7 +19,7 @@ export interface GovernanceProfile {
   notes: string;
 }
 
-export function parseNamespace(input: unknown, fallbackLabel = "Demo BD desk"): Namespace {
+export function parseNamespace(input: unknown, fallbackLabel = "Sample desk"): Namespace {
   if (typeof input === "string") {
     if (!LOWER_ID.test(input)) throw new Error("namespace_invalid");
     return { id: input, label: fallbackLabel };

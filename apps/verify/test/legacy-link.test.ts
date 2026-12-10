@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { LEGACY_SAMPLE_FIRM_LABEL, publicSampleFirm, publicSamplePlaybook, publicSamplePolicy, verifyDecisionRecord } from "@gatepass/kit";
+import { payloadFromHash } from "../src/share.js";
+
+const PREVIOUS_SAMPLE_URL = "https://verify.usegatepass.com/#gp=eyJ2IjoxLCJraW5kIjoiZ2F0ZXBhc3MuZGVjaXNpb24iLCJpZCI6ImRyX3NhbXBsZV9hY2F0IiwibmFtZXNwYWNlSWQiOiJuc19kZW1vX2JkIiwicHJvZmlsZUlkIjoiZ3BfbnNfZGVtb19iZCIsInBsYXlib29rSWQiOiJwYl9kZW1vX2JkX29wcyIsInBsYXlib29rVmVyc2lvbiI6IjIwMjYtMTAtMjkiLCJwb2xpY3lJZCI6InRpZXItc3ludGhldGljLXYxIiwicG9saWN5VmVyc2lvbiI6IjIwMjYtMTAtMjgiLCJmaXJtSWQiOiJmaXJtX2RlbW9fYmQiLCJhZ2VudElkIjoiZHJhZnRlci0wMiIsInBlcm1pdElkIjoicG1fYWNhdF9zdGF0dXMiLCJ0b29sIjoic2VuZF9zdGF0dXMiLCJjYXNlUmVmIjoiQUNBVC0xMTgyIiwiYXJnc0hhc2giOiJzaGEyNTY6OGIyNTFiYTA5YjgwZTU0YzRhYWJiOGQzNjBhZTJiMGNhYmViMjkzODU5MWNmMTFlNTZmMDNkYmM3MWYyZDViMSIsImFjdGlvbkhhc2giOiJzaGEyNTY6ZDc5YzBjNWE4OGE2MDdjMDM0Y2Q4YTBkYzJmZTg3ZmJkNDdjMWU0ODYzMGZiYzczYzBiYWExMzgxMTZhZTc0OCIsImFwcHJvdmVySWQiOiJvcHNfal9yaXZlcmEiLCJhcHByb3ZlckxhYmVsIjoiSi4gUml2ZXJhLCBPcHMiLCJwcmVzZW5jZSI6InNvZnR3YXJlIiwicmV2b2tlU3RhdHVzIjoiYWN0aXZlIiwicmVzdWx0Ijoid291bGRfaGF2ZV9zZW50IiwicmVjZWlwdElkIjoiZ3BfcmNfN1EyWCIsInJlY2VpcHRIYXNoIjoic2hhMjU2OjgzMTNiZGE4NTM0YmQ2YjUxNmZjYTNiN2YxYTZiOWU0ZGNjOWYzNGI2NGQ0YzE3ZjYyODE3M2EzMDZiOGQwNWUiLCJwcmV2SGFzaCI6bnVsbCwiYXQiOiIyMDI2LTEwLTI4VDE4OjAyOjE0LjAwMFoiLCJzeW50aGV0aWMiOnRydWUsIm1vZGVsVmVyc2lvbiI6bnVsbCwicHJvbXB0SGFzaCI6bnVsbCwib3V0cHV0SGFzaCI6bnVsbCwiYWxnIjoiZWQyNTUxOSIsInB1YmxpY0tleSI6IjVkMzU4YzAxMjQxZTAxY2JlMzk3OWU2MGZkYzhkYWM0YWQ1ZjI5OWY4Nzk4M2E1NTJhYzcwOTQ3YjEyNzA0NzkiLCJwYXlsb2FkSGFzaCI6InNoYTI1NjpjNzRjOWNhMzg2YzdkNGViMjY3ZDgwMTM3ODM5MWRkM2JlMDJjMTcyZTcyNDUxOWM0MmM0NzQwMGZkNzEyOTBkIiwic2lnbmF0dXJlIjoiZjdmZjgxZDJmNmUwYWZhYWYwZWViMjUwM2VmYmYyZDFjYzA5YTgzMjEzNTVjMzk5NTg3ZWQ4ODIwYjhlMTg1MDgxNmVkNTNlYWQ5NDVjMWJmNjFlOWQ0ZGU3ZjU3MWM1NTNlZDdkYjk1OTk3MzlkZjY2ZjhkZDdhYjY1NDdkMDAifQ";
+
+test("an earlier shared check link still decodes and verifies", () => {
+  const text = payloadFromHash(PREVIOUS_SAMPLE_URL.slice(PREVIOUS_SAMPLE_URL.indexOf("#")));
+  assert.ok(text);
+  const check = verifyDecisionRecord(JSON.parse(text));
+  assert.equal(check.ok, true);
+  assert.equal(check.record?.id, "dr_sample_acat");
+  assert.equal(publicSamplePolicy(check.record?.policyId ?? ""), "Sample policy");
+  assert.equal(publicSamplePlaybook(check.record?.playbookId ?? "", check.record?.playbookVersion ?? ""), "Sample 2026-10-29");
+  assert.equal(publicSampleFirm(LEGACY_SAMPLE_FIRM_LABEL), "Sample");
+});

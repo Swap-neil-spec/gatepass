@@ -30,7 +30,7 @@ export function statusIcon(word: string): SVGElement {
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = PATHS[key] ?? PATHS.pending;
+  svg.innerHTML = PATHS[key] ?? PATHS.pending ?? "";
   return svg;
 }
 

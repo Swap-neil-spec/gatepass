@@ -1,7 +1,7 @@
 {
-  "id": "tier-synthetic-v1",
+  "id": "tier-sample-v1",
   "version": "2026-10-28",
-  "notes": "Synthetic Tier policy for ACAT status and account-opening exceptions. Not legal advice. Not a supervision program. The phrase list is data, not an intent model.",
+  "notes": "Sample policy for ACAT status and account-opening exceptions. Not legal advice. Not a supervision program. The phrase list is data, not an intent model.",
   "approvalWindowSeconds": 300,
   "tools": {
     "read_case": { "effect": "read" },

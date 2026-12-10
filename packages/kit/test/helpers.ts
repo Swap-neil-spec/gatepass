@@ -19,7 +19,7 @@ export function drafterPermit(policy: Policy, tools?: string[]): Permit {
   return issuePermit(
     {
       id: "pm_acat_status",
-      firmId: "firm_demo_bd",
+      firmId: "firm_sample_desk",
       agentId: "drafter-02",
       taskClass: "acat_status",
       tools: tools ?? ["read_case", "draft_status", "send_status", "send_client_message", "close_transfer"],
@@ -33,8 +33,8 @@ export function drafterPermit(policy: Policy, tools?: string[]): Permit {
 
 export function call(tool: string, args: Record<string, unknown>, permitId = "pm_acat_status"): ActionCall {
   return {
-    firmId: "firm_demo_bd",
-    firmLabel: "Demo BD (synthetic)",
+    firmId: "firm_sample_desk",
+    firmLabel: "Sample desk",
     agentId: "drafter-02",
     agentRole: "drafter",
     agentVersion: "v1.4",
