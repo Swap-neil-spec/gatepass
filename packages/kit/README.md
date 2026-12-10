@@ -110,3 +110,19 @@ Deny wins. A missing permit, an unknown tool, a timeout, a bad signature, and an
 The demo seeds in `src/keys.ts` are public fixtures so the sample receipt can be rebuilt. They are not a firm secret. Do not reuse them. A receipt signed by that auditor key has to be marked synthetic.
 
 Receipts carry authorization facts and hashes. They do not carry the draft text. If the signature fails, treat the payload as untrusted.
+
+## Passkey bound to the exact action
+
+A local prototype. No authenticator device and no hosted relying party.
+
+`createSoftwarePasskey` makes a P-256 credential for one approver. `bindPasskeyDecision` carries a WebAuthn assertion beside a Decision Record. The assertion challenge is the SHA-256 of the canonical action bytes. Those bytes are the same preimage as `actionHash` and as `proposedAction.parametersDigest` on a decision receipt: firm, agent, permit, tool, and arguments, in the canonical JSON this kit already hashes. The signed client data also names the Decision Record id.
+
+The v1 Decision Record stays a closed document. The assertion sits beside it as `gatepass.passkey-decision`. `verifyPasskeyDecision` checks that envelope offline against the approver's registered public key and the exact arguments.
+
+Matching arguments verify. An amount of `250.01` does not verify an assertion made for `250.00`. An assertion signed for one action does not verify a different action. A revoked approver key does not verify. The signature can still be intact. The registration is what fails.
+
+The desk page records `webauthn_local` after a browser ceremony on `http://localhost:4174`. That flag is presence. This check is the argument binding.
+
+```bash
+npm test -w @gatepass/kit
+```
