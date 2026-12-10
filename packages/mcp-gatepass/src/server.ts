@@ -1,4 +1,5 @@
 import type { Gateway } from "@gatepass/kit";
+import { handleTasksGet, handleToolsCall } from "./sep2643.js";
 import { callDemoTool, createDemoSession, toolList } from "./session.js";
 
 type Rpc = { jsonrpc?: string; id?: unknown; method?: string; params?: unknown };
@@ -11,11 +12,18 @@ export async function dispatch(message: unknown, gateway: Gateway): Promise<Reco
   if (rpc.method === "initialize") {
     return ok(id, {
       protocolVersion: "2024-11-05",
-      capabilities: { tools: {} },
+      capabilities: {
+        tools: {},
+        extensions: {
+          "io.modelcontextprotocol/structured-authorization-denials": {},
+          "io.modelcontextprotocol/tasks": {},
+        },
+      },
       serverInfo: { name: "gatepass", version: "0.1.0" },
     });
   }
   if (rpc.method === "tools/list") return ok(id, { tools: toolList() });
+  if (rpc.method === "tasks/get") return handleTasksGet(gateway, id, rpc.params);
   if (rpc.method === "tools/call") {
     const params = rpc.params;
     if (!params || typeof params !== "object") return fail(id, -32602, "invalid_params");
@@ -24,6 +32,8 @@ export async function dispatch(message: unknown, gateway: Gateway): Promise<Reco
     if (typeof name !== "string" || !args || typeof args !== "object" || Array.isArray(args)) {
       return fail(id, -32602, "invalid_params");
     }
+    const shaped = await handleToolsCall(gateway, id, name, args as Record<string, unknown>, params);
+    if (shaped) return shaped;
     const called = await callDemoTool(gateway, name, args as Record<string, unknown>);
     return ok(id, { content: [{ type: "text", text: called.text }], isError: called.isError });
   }

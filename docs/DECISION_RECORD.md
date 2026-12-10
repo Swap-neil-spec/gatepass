@@ -111,7 +111,7 @@ Soft forget hides a log row from active recall. The signed Decision Record stays
 
 ## Retention and supervision, as a map
 
-These rows say which field a reviewer would look at. They are not a certification, not a 17a-4 opinion, and not a FINRA 3110 program.
+These rows say which field a reviewer would look at. They are not a certification, not a 17a-4 opinion, not a FINRA 3110 program, and not a FINRA 3260 program.
 
 | Reviewer question | Field | Limit |
 | --- | --- | --- |
@@ -122,8 +122,11 @@ These rows say which field a reviewer would look at. They are not a certificatio
 | Can the file be silently replaced? | `prevHash`, signature | The chain breaks if a middle record changes. This repo does not provide WORM storage. |
 | Was authority withdrawn? | `revokeStatus` | A later link says revoked. The earlier signature remains. |
 | How long is it kept? | export of the log, including soft-forgotten rows | Retention is the firm's. The demo keeps the file in memory and in the export. |
+| Was this discretionary action authorized in writing before the agent chose the security, the amount, or whether to act? | `approverId`, `approverLabel`, `argsHash`, `actionHash`, `at` | Designed to support recordkeeping. A person is named only when the approver fields are set. The hashes bind the exact arguments. `at` is the record time. The approval on the receipt is earlier than that time. This is not a FINRA 3260 program. The customer's prior written authorization, the member's written acceptance of the account, and the time-and-price exception are not fields on this record. |
 
 SEC Rule 17a-4 is a books-and-records rule for broker-dealers. FINRA Rule 3110 is a supervision rule for member firms. The customer firm, if it is a broker-dealer or an RIA, stays the regulated entity. GatePass does not claim those rules are met.
+
+FINRA Rule 3260(b) says no member or registered representative shall exercise any discretionary power in a customer's account unless the customer has given prior written authorization to a stated individual or individuals and the account has been accepted in writing by the member, in accordance with Rule 3110. Rule 3260(c) says each discretionary order shall be approved promptly in writing. Rule 3260(d)(1) excepts discretion only as to the price at which, or the time when, an order the customer already gave for a definite amount of a specified security shall be executed. That exception lasts until the end of that business day unless the customer signed and dated a contrary indication. An agent that chooses the security, the amount, or whether to trade is outside that exception. The public text is [FINRA Rule 3260](https://www.finra.org/rules-guidance/rulebooks/finra-rules/3260). The row above is designed to support recordkeeping of which action was approved, and by whom. GatePass does not claim the rule is met.
 
 ## Check one
 

@@ -24,6 +24,38 @@ const TOOLS = [
     },
   },
   {
+    name: "send_status",
+    description: "Ask to send a synthetic status. The playbook routes this to the reviewer queue. Nothing is sent.",
+    inputSchema: {
+      type: "object",
+      required: ["caseRef", "template"],
+      properties: {
+        caseRef: { type: "string" },
+        template: { type: "string" },
+        agentId: { type: "string" },
+        gatepassDecision: { type: "string", enum: ["approve", "deny"] },
+        presence: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "send_client_message",
+    description: "Ask to send a synthetic client note. The playbook treats the arguments as one exact call. Nothing is sent.",
+    inputSchema: {
+      type: "object",
+      required: ["caseRef", "body"],
+      properties: {
+        caseRef: { type: "string" },
+        body: { type: "string" },
+        agentId: { type: "string" },
+        gatepassDecision: { type: "string", enum: ["approve", "deny"] },
+        presence: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "close_case",
     description: "Ask to close a synthetic transfer. Needs a person and clearingConfirmed true. The stub does not contact a counterparty.",
     inputSchema: {
@@ -34,6 +66,7 @@ const TOOLS = [
         clearingConfirmed: { type: "boolean" },
         agentId: { type: "string" },
         gatepassDecision: { type: "string", enum: ["approve", "deny"] },
+        presence: { type: "string" },
         unattended: { type: "boolean" },
       },
       additionalProperties: false,
@@ -94,6 +127,88 @@ export function toolList() {
   return TOOLS.map((tool) => ({ ...tool }));
 }
 
+export type ApprovalRoute = "reviewer" | "attended" | "transaction";
+
+const GATED: Record<
+  string,
+  { required: string[]; types: Record<string, "string" | "boolean"> }
+> = {
+  close_transfer: {
+    required: ["caseRef", "clearingConfirmed"],
+    types: { caseRef: "string", clearingConfirmed: "boolean" },
+  },
+  send_status: {
+    required: ["caseRef", "template"],
+    types: { caseRef: "string", template: "string" },
+  },
+  send_client_message: {
+    required: ["caseRef", "body"],
+    types: { caseRef: "string", body: "string" },
+  },
+};
+
+export const ROUTED_MCP: Record<string, string> = {
+  close_case: "close_transfer",
+  send_status: "send_status",
+  send_client_message: "send_client_message",
+};
+
+export function gateArgSpec(gateName: string): { required: string[]; types: Record<string, "string" | "boolean"> } | null {
+  return GATED[gateName] ?? null;
+}
+
+export function routeForGate(gateName: string): ApprovalRoute | null {
+  const tools = (playbook as { tools?: Array<{ name?: string; route?: string }> }).tools ?? [];
+  const route = tools.find((tool) => tool.name === gateName)?.route;
+  if (route === "reviewer" || route === "attended" || route === "transaction") return route;
+  return null;
+}
+
+export interface GatedRun {
+  isError: boolean;
+  text: string;
+  result: InvokeResult | null;
+}
+
+export async function runGated(gateway: Gateway, gateName: string, raw: Record<string, unknown>): Promise<GatedRun> {
+  const spec = GATED[gateName];
+  if (!spec) return { isError: true, text: "Unknown tool.", result: null };
+  if (typeof raw.namespaceId === "string" && raw.namespaceId !== gateway.namespace().id) {
+    return { isError: true, text: "Denied (namespace_mismatch).", result: null };
+  }
+  const agentId = typeof raw.agentId === "string" ? raw.agentId : DEMO_AGENT;
+  const decision = raw.gatepassDecision === "approve" || raw.gatepassDecision === "deny" ? raw.gatepassDecision : undefined;
+  const unattended = raw.unattended === true;
+  const args = { ...raw };
+  delete args.agentId;
+  delete args.gatepassDecision;
+  delete args.unattended;
+  delete args.presenceStub;
+  delete args.presence;
+  const presence = raw.presence === "webauthn_local" ? "webauthn_local" as const : "software" as const;
+  const tool = wrapTool(
+    {
+      name: gateName,
+      argsSchema: spec,
+      risk: "high",
+      policyId: "tier-sample-v1",
+    },
+    gateway,
+  );
+  const result = await tool.invoke({
+    agentId,
+    agentRole: agentId.startsWith("scout") ? "scout" : "drafter",
+    args,
+    now: DEMO_NOW,
+    unattended,
+    decision,
+    presence,
+    execute: () => (gateName === "close_transfer" ? { closed: false, shadow: true } : { queued: true, shadow: true }),
+  });
+  const rendered = withDecision(gateway, result, render(result));
+  return { ...rendered, result };
+}
+
 export function createDemoSession(): Gateway {
   const gateway = createGateway({ policy, playbook });
   gateway.assignPlaybook(DEMO_AGENT, "pb_sample_desk_ops");
@@ -146,30 +261,11 @@ export async function callDemoTool(
     return withDecision(gateway, result, render(result));
   }
 
-  if (name === "close_case") {
-    const tool = wrapTool(
-      {
-        name: "close_transfer",
-        argsSchema: {
-          required: ["caseRef", "clearingConfirmed"],
-          types: { caseRef: "string", clearingConfirmed: "boolean" },
-        },
-        risk: "high",
-        policyId: "tier-sample-v1",
-      },
-      gateway,
-    );
-    const result = await tool.invoke({
-      agentId,
-      agentRole: agentId.startsWith("scout") ? "scout" : "drafter",
-      args,
-      now: DEMO_NOW,
-      unattended,
-      decision,
-      presence,
-      execute: () => ({ closed: false, shadow: true }),
-    });
-    return withDecision(gateway, result, render(result));
+  if (name === "close_case" || name === "send_status" || name === "send_client_message") {
+    const gateName = ROUTED_MCP[name];
+    if (!gateName) return { isError: true, text: "Unknown tool." };
+    const ran = await runGated(gateway, gateName, raw);
+    return { isError: ran.isError, text: ran.text };
   }
 
   return { isError: true, text: "Unknown tool." };
