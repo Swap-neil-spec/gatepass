@@ -1,3 +1,4 @@
+import { isRestrictedSystemClass, type RestrictedSystemClass } from "./restricted.js";
 import { isPlainObject, LOWER_ID, OPAQUE_ID, TOOL_NAME } from "./shape.js";
 
 export type ToolRisk = "low" | "high";
@@ -7,6 +8,7 @@ export interface PlaybookTool {
   name: string;
   risk: ToolRisk;
   scope: ToolScope;
+  systemClass?: RestrictedSystemClass;
 }
 
 export interface Playbook {
@@ -44,7 +46,10 @@ export function loadPlaybook(input: unknown): Playbook {
     const risk: ToolRisk = tool.risk;
     const scope = tool.scope as ToolScope;
     if (risk === "high" && scope === "always") throw new Error("playbook_invalid");
-    return { name: tool.name, risk, scope };
+    if (tool.systemClass === undefined) return { name: tool.name, risk, scope };
+    if (!isRestrictedSystemClass(tool.systemClass)) throw new Error("playbook_invalid");
+    if (risk !== "high" || scope !== "once") throw new Error("playbook_invalid");
+    return { name: tool.name, risk, scope, systemClass: tool.systemClass };
   });
   return {
     id: input.id,

@@ -138,4 +138,5 @@ export interface EvaluateInput {
   approval?: Approval | null;
   revocations?: Revocation[];
   approverKeys?: Record<string, string>;
+  systemClass?: "trading" | "payment" | "account_modification";
 }

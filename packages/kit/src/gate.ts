@@ -2,6 +2,7 @@ import { actionHash, verifyApproval } from "./approve.js";
 import { safeEqual } from "./crypto.js";
 import { findAdvice, parsePolicy } from "./policy.js";
 import { verifyPermit } from "./permit.js";
+import { isRestrictedSystemClass } from "./restricted.js";
 import { verifyRevocation } from "./revoke.js";
 import { LABEL, LOWER_ID, ROLE, VERSION, isPlainObject, parseTime } from "./shape.js";
 import type { ActionCall, EvaluateInput, GateDecision, Policy } from "./types.js";
@@ -69,13 +70,19 @@ export function evaluate(input: EvaluateInput): GateDecision {
     if (input.action.args[field] !== true) return deny("confirmation_invalid", field);
   }
 
-  if (effectDecision === "standing") {
+  if (input.systemClass !== undefined && !isRestrictedSystemClass(input.systemClass)) {
+    return deny("restricted_class_invalid");
+  }
+  const restricted = input.systemClass !== undefined;
+  if (effectDecision === "standing" && !restricted) {
     return decision("allow", "standing_policy", policy.id, actionHashValue, input.action.tool);
   }
-  if (effectDecision !== "require_approval") return deny("ambiguous_scope");
+  if (effectDecision !== "require_approval" && !(effectDecision === "standing" && restricted)) {
+    return deny("ambiguous_scope");
+  }
 
   const approval = input.approval ?? null;
-  if (!approval) return deny("approval_missing");
+  if (!approval) return deny(restricted ? "restricted_class_approval_missing" : "approval_missing");
   if (!verifyApproval(approval)) return deny("approval_signature_invalid");
   if (!approval.approverId || !approval.approverLabel.trim()) return deny("approver_missing");
 

@@ -41,6 +41,7 @@ Screen captures from local pages are not committed. The reproducible files are t
 | 2026-10-29. GitHub Action scaffold prints a comment with a local `#gp=` link and does not post without a token. Topics are documented, not set. | Synthetic | `.github/actions/decision-record/`, [QUICKSTART.md](QUICKSTART.md) |
 | 2026-10-29. After a desk approval, the next step copies a local `#ask=` link. The next person still proves presence. No mail and no count. | Synthetic | `apps/tier-demo/src/ask.ts`, `apps/tier-demo/src/main.ts`, [VIRAL_LOOP.md](VIRAL_LOOP.md) |
 | 2026-10-29. `@gatepass/verifier` checks a Decision Record with ed25519 only. Not published to npm. The page package keeps the name `@gatepass/verify`. | Synthetic | `packages/verifier`, [SPEC.md](SPEC.md) |
+| 2026-12-10. `gatepass evidence --profile finra-2027` is mapped to FINRA's 2027 Oversight Report effective practices. Restricted classes are trading, payment, and account modification. Deny without a Decision Record, exact-arg approval, drifted arguments rejected, and a revocation stops a later call. Not a certification. | Synthetic | `packages/evidence`, `packages/kit/policy/playbook-restricted.json`, [Artificial Intelligence: Continuing and Emerging Trends](https://www.finra.org/rules-guidance/guidance/reports/2027-finra-annual-regulatory-oversight-report/ai) |
 
 ## What is not in this index
 

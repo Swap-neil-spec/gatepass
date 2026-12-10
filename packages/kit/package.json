@@ -12,7 +12,9 @@
     },
     "./policy/tier.json": "./policy/tier.json",
     "./policy/playbook-tier.json": "./policy/playbook-tier.json",
-    "./policy/default.json": "./policy/default.json"
+    "./policy/default.json": "./policy/default.json",
+    "./policy/restricted.json": "./policy/restricted.json",
+    "./policy/playbook-restricted.json": "./policy/playbook-restricted.json"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

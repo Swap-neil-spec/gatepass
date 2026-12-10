@@ -19,6 +19,9 @@ const playbookJson = require("@gatepass/kit/policy/playbook-tier.json") as unkno
 export interface DeskDecision {
   record: DecisionRecordDoc;
   args: Record<string, unknown>;
+  reason?: string;
+  scenario?: string;
+  systemClass?: string | null;
 }
 
 export interface EvidenceDesk {

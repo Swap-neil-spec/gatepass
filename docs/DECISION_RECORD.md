@@ -109,6 +109,8 @@ Two more packages read a record that already verifies. `@gatepass/keel-permit-ma
 
 `@gatepass/decision-receipt` exports the same record, and a SEP-2848 outcome entry, as a draft-14 decision receipt and outcome receipt. The note is [packages/decision-receipt/README.md](../packages/decision-receipt/README.md). `@gatepass/evidence` writes the sample bundle that uses the field map below, including the Rule 3260 row, plus a generic regulator map. The command is `gatepass evidence`. The bundle is sample data. It is not a books-and-records program.
 
+`gatepass evidence --profile finra-2027` writes that map again, plus a one-page summary and a machine crosswalk. The crosswalk is mapped to FINRA's 2027 Oversight Report effective practices for AI agents: narrow permit scope, a restricted system class for trading, payment, and account modification, an exact-arg human Decision Record before a call in that class, the Decision Record and outcome chain as the activity log, and a revocation as shutdown. The source text is the AI Agents subsection of the 7 December 2026 report. The profile is not a certification and not a statement that a practice is met. The sample is SYNTHETIC. The note is [packages/evidence/README.md](../packages/evidence/README.md).
+
 Soft forget hides a log row from active recall. The signed Decision Record stays in the export.
 
 ## Retention and supervision, as a map
