@@ -115,7 +115,7 @@ Receipts carry authorization facts and hashes. They do not carry the draft text.
 
 A local prototype. No authenticator device and no hosted relying party.
 
-`createSoftwarePasskey` makes a P-256 credential for one approver. `bindPasskeyDecision` carries a WebAuthn assertion beside a Decision Record. The assertion challenge is the SHA-256 of the canonical action bytes. Those bytes are the same preimage as `actionHash` and as `proposedAction.parametersDigest` on a decision receipt: firm, agent, permit, tool, and arguments, in the canonical JSON this kit already hashes. The signed client data also names the Decision Record id.
+`createSoftwarePasskey` makes a P-256 credential for one approver. `bindPasskeyDecision` carries a WebAuthn assertion beside a Decision Record. The assertion challenge is the SHA-256 of the canonical action bytes. Those bytes are the same preimage as `actionHash` and as `proposedAction.parametersDigest` on a decision receipt: firm, agent, permit, tool, and arguments, in the canonical JSON this kit already hashes. The signed client data also names the Decision Record id. A browser ceremony can append a nonce of 16 to 64 bytes after that digest. `exactActionChallenge` builds those bytes. The parameters digest stays the action hash. `apps/approve` is the local mobile approver that uses this check.
 
 The v1 Decision Record stays a closed document. The assertion sits beside it as `gatepass.passkey-decision`. `verifyPasskeyDecision` checks that envelope offline against the approver's registered public key and the exact arguments.
 

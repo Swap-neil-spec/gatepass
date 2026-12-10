@@ -1,0 +1,21 @@
+{
+  "name": "@gatepass/approve",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4177 --strictPort",
+    "test": "node --import tsx --test test/*.test.ts && npm run build && node test/smoke.mjs"
+  },
+  "dependencies": {
+    "@gatepass/kit": "*",
+    "@gatepass/verifier": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2",
+    "vite": "^6.3.6"
+  }
+}
