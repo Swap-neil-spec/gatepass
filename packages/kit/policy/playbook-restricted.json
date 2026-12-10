@@ -1,0 +1,15 @@
+{
+  "id": "pb_synthetic_bd_restricted",
+  "name": "Synthetic BD restricted class",
+  "version": "2026-12-10",
+  "policyId": "restricted-synthetic-v1",
+  "retention": "json_csv",
+  "notes": "SYNTHETIC Demo BD playbook. Trading, payment, and account modification are restricted classes. A call in those classes needs an exact-arg human decision. Not legal advice.",
+  "approverIds": ["ops_j_rivera"],
+  "tools": [
+    { "name": "read_exception_note", "risk": "low", "scope": "always" },
+    { "name": "submit_vendor_payment", "risk": "high", "scope": "once", "systemClass": "payment" },
+    { "name": "update_account_instruction", "risk": "high", "scope": "once", "systemClass": "account_modification" },
+    { "name": "enter_order", "risk": "high", "scope": "once", "systemClass": "trading" }
+  ]
+}

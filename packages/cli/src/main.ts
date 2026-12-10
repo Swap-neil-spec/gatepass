@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
 import { isAer1Receipt, readAer1 } from "@gatepass/aer1";
 import { embeddedRecordTime, receiptKind, verifyExportedDecision, verifyExportedOutcome, type Binding } from "@gatepass/decision-receipt";
-import { sampleDesk, verifyEvidence, writeEvidence } from "@gatepass/evidence";
+import { restrictedDesk, sampleDesk, verifyEvidence, writeEvidence } from "@gatepass/evidence";
 import { createGateway, readHapsFixture, verifyDecisionChain, verifyDecisionRecord, verifyPayload, writeHapsFixture, type DecisionRecordDoc } from "@gatepass/kit";
 
 const require = createRequire(import.meta.url);
@@ -16,7 +16,7 @@ export function run(argv: string[]): number | Promise<number> {
   if (command === "verify") return verify(rest);
   if (command === "evidence") return evidence(rest);
   process.stderr.write(
-    "Usage: gatepass sample --out <file>\n       gatepass verify <record.json> [--args <args.json>] [--require-active] [--t <time>] [--decision <file>]\n       gatepass evidence --agent <id> --from <date> --to <date> --out <dir>\n",
+    "Usage: gatepass sample --out <file>\n       gatepass verify <record.json> [--args <args.json>] [--require-active] [--t <time>] [--decision <file>]\n       gatepass evidence --agent <id> --from <date> --to <date> --out <dir> [--profile finra-2027]\n",
   );
   return 2;
 }
@@ -57,20 +57,26 @@ function evidence(argv: string[]): Promise<number> {
   const from = flag(argv, "--from");
   const to = flag(argv, "--to");
   const out = flag(argv, "--out");
-  if (!agentId || !from || !to || !out) {
-    process.stderr.write("Usage: gatepass evidence --agent <id> --from <date> --to <date> --out <dir>\n");
+  const profile = flag(argv, "--profile");
+  if (!agentId || !from || !to || !out || (profile !== undefined && profile !== "finra-2027")) {
+    process.stderr.write(
+      "Usage: gatepass evidence --agent <id> --from <date> --to <date> --out <dir> [--profile finra-2027]\n",
+    );
     return Promise.resolve(2);
   }
-  return sampleDesk()
+  const profileId = profile === "finra-2027" ? "finra-2027" : undefined;
+  const deskPromise = profileId ? restrictedDesk() : sampleDesk();
+  return deskPromise
     .then((desk) => {
-      const written = writeEvidence({ desk, agentId, from, to, outDir: out });
+      const written = writeEvidence({ desk, agentId, from, to, outDir: out, profile: profileId });
       const check = verifyEvidence(out);
       if (!check.ok) {
         process.stderr.write(`Evidence bundle did not verify. ${check.errors.join(", ")}\n`);
         return 1;
       }
+      const label = profileId ? ` SYNTHETIC. Profile ${profileId}. Summary FINRA-2027.md.` : "";
       process.stdout.write(
-        `Wrote ${out}. Sample data. No customers. Agent ${agentId}. Manifest ${written.manifestHash}.\n`,
+        `Wrote ${out}. Sample data. No customers. Agent ${agentId}.${label} Manifest ${written.manifestHash}.\n`,
       );
       return 0;
     })

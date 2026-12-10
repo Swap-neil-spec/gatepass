@@ -1,0 +1,28 @@
+{
+  "id": "restricted-synthetic-v1",
+  "version": "2026-12-10",
+  "notes": "SYNTHETIC policy for payment, account instruction, and order tools on a broker-dealer desk. Not legal advice. A person must approve the exact arguments. Nothing is sent.",
+  "approvalWindowSeconds": 300,
+  "tools": {
+    "read_exception_note": { "effect": "read" },
+    "submit_vendor_payment": { "effect": "send", "decision": "require_approval" },
+    "update_account_instruction": { "effect": "send", "decision": "require_approval" },
+    "enter_order": { "effect": "send", "decision": "require_approval" },
+    "close_restricted_fixture": { "effect": "close", "decision": "require_approval" }
+  },
+  "effects": {
+    "read": "standing",
+    "draft": "standing",
+    "send": "require_approval",
+    "close": "require_approval",
+    "delete": "deny",
+    "money": "deny",
+    "permission": "deny"
+  },
+  "advice": { "appliesTo": [], "phrases": [] },
+  "closeConfirmation": {
+    "tool": "close_restricted_fixture",
+    "field": "clearingConfirmed",
+    "equals": true
+  }
+}

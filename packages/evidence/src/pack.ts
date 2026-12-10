@@ -1,8 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { exportDecision, exportOutcome, jcsPlain, sha256, verifyExportedDecision, verifyExportedOutcome } from "@gatepass/decision-receipt";
-import { verifyDecisionChain, verifyPermit, verifyRevocation } from "@gatepass/kit";
+import { toolsInRestrictedClass, verifyDecisionChain, verifyPermit, verifyRevocation } from "@gatepass/kit";
 import { verifyOutcomeEntry } from "@gatepass/mcp-gatepass/sep2848";
+import { checkFinra2027Bundle, finra2027Files } from "./finra2027.js";
 import { FINRA_COLUMNS, REGULATOR_COLUMNS } from "./maps.js";
 import { approverIds, type EvidenceDesk } from "./sample.js";
 
@@ -14,6 +15,7 @@ export interface EvidenceQuery {
   from: string;
   to: string;
   outDir: string;
+  profile?: "finra-2027";
 }
 
 export function writeEvidence(query: EvidenceQuery): { manifestHash: string; files: string[] } {
@@ -40,21 +42,27 @@ export function writeEvidence(query: EvidenceQuery): { manifestHash: string; fil
       approverLabel: query.desk.approverLabel,
     }),
   );
-  put(
-    "scope.json",
-    json({
-      question: "What is this agent allowed to do?",
-      sample: true,
-      playbook: {
-        id: query.desk.playbook.id,
-        name: query.desk.playbook.name,
-        version: query.desk.playbook.version,
-        policyId: query.desk.playbook.policyId,
-        tools: query.desk.playbook.tools,
-      },
-      permit,
-    }),
-  );
+  const touched = toolsInRestrictedClass(query.desk.playbook.tools);
+  const scope: Record<string, unknown> = {
+    question: "What is this agent allowed to do?",
+    sample: true,
+    playbook: {
+      id: query.desk.playbook.id,
+      name: query.desk.playbook.name,
+      version: query.desk.playbook.version,
+      policyId: query.desk.playbook.policyId,
+      tools: query.desk.playbook.tools,
+    },
+    permit,
+  };
+  if (touched.length > 0) {
+    scope.restrictedSystemClass = {
+      classes: ["trading", "payment", "account_modification"],
+      permitTouches: touched,
+      rule: "A call to a tool in trading, payment, or account_modification is denied unless an exact-arg human Decision Record approves that call. Drifted arguments are rejected. A revocation stops a later call.",
+    };
+  }
+  put("scope.json", json(scope));
   put(
     "agent.json",
     json({
@@ -88,6 +96,11 @@ export function writeEvidence(query: EvidenceQuery): { manifestHash: string; fil
   );
   put("finra-columns.json", json(FINRA_COLUMNS));
   put("regulator-columns.json", json(REGULATOR_COLUMNS));
+  if (query.profile === "finra-2027") {
+    const extra = finra2027Files(query);
+    put("finra-2027.json", json(extra.machine));
+    put("FINRA-2027.md", text(extra.markdown));
+  }
   const built = new Map<string, ReturnType<typeof exportDecision>>();
   for (const row of decisions) {
     const dsse = exportDecision(row.record, row.args, "dsse");
@@ -106,7 +119,7 @@ export function writeEvidence(query: EvidenceQuery): { manifestHash: string; fil
     put(`receipts/${outcome.id}.cose`, exportOutcome(outcome, cose, "cose"));
   }
   const listed = [...files.keys()].sort();
-  const manifest = json({
+  const manifestBody: Record<string, unknown> = {
     kind: "gatepass.evidence",
     v: 1,
     sample: true,
@@ -114,7 +127,9 @@ export function writeEvidence(query: EvidenceQuery): { manifestHash: string; fil
     from: query.from,
     to: query.to,
     files: listed.map((name) => ({ name, sha256: sha256(files.get(name) as Uint8Array) })),
-  });
+  };
+  if (query.profile === "finra-2027") manifestBody.profile = "finra-2027";
+  const manifest = json(manifestBody);
   const manifestHash = sha256(manifest);
   writeFileSync(join(query.outDir, "manifest.json"), manifest);
   writeFileSync(join(query.outDir, "MANIFEST.sha256"), `${manifestHash}  manifest.json\n`);
@@ -192,6 +207,7 @@ export function verifyEvidence(dir: string): { ok: boolean; errors: string[]; ma
   const readme = readFileSync(join(dir, "README.txt"), "utf8");
   if (!readme.includes("SAMPLE DATA")) errors.push("sample_label");
   if (!readme.includes("No customers")) errors.push("customer_label");
+  errors.push(...checkFinra2027Bundle(dir, files.map((file) => file.name)));
   return { ok: errors.length === 0, errors, manifestHash };
 }
 
@@ -209,7 +225,7 @@ function text(value: string): Uint8Array {
 }
 
 function readme(query: EvidenceQuery): string {
-  return [
+  const lines = [
     "SAMPLE DATA",
     "Synthetic Demo BD. No customers. No client records.",
     `Agent ${query.agentId}. From ${query.from} to ${query.to}.`,
@@ -219,6 +235,14 @@ function readme(query: EvidenceQuery): string {
     "receipts/ holds draft-14 decision and outcome receipts for those records. The audit time used when checking a bundled receipt is that decision's own time.",
     "finra-columns.json reuses the BD/RIA field map, including the Rule 3260 row. regulator-columns.json is the generic map.",
     "MANIFEST.sha256 is the SHA-256 of manifest.json. manifest.json lists the SHA-256 of every other file except itself and this hash file.",
-    query.desk.note,
-  ].join("\n");
+  ];
+  if (query.profile === "finra-2027") {
+    lines.push(
+      "Profile finra-2027. FINRA-2027.md is the one-page summary. finra-2027.json is the machine crosswalk.",
+      "The crosswalk is mapped to FINRA's 2027 Oversight Report effective practices. It is not a certification and it is not a statement that a practice is met.",
+      "SYNTHETIC.",
+    );
+  }
+  lines.push(query.desk.note);
+  return lines.join("\n");
 }

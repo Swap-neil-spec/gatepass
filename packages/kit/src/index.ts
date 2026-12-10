@@ -8,6 +8,7 @@ export { createControlPlane, createGateway, wrapTool } from "./gateway.js";
 export { loadProfile, parseNamespace, standingProfile } from "./continuity.js";
 export { evaluate } from "./gate.js";
 export { loadPlaybook } from "./playbook.js";
+export { isRestrictedSystemClass, RESTRICTED_SYSTEM_CLASSES, toolsInRestrictedClass } from "./restricted.js";
 export {
   DEMO_APPROVER_ID,
   DEMO_APPROVER_LABEL,
@@ -36,6 +37,7 @@ export type { ArgsSchema, ControlPlane, DecisionQuery, DecisionRecord, Gateway, 
 export type { GovernanceProfile, Namespace } from "./continuity.js";
 export type { DecisionCheck, DecisionRecordDoc } from "./decision-record.js";
 export type { HapsFixture } from "./haps.js";
-export type { Playbook, ToolRisk, ToolScope } from "./playbook.js";
+export type { Playbook, PlaybookTool, ToolRisk, ToolScope } from "./playbook.js";
+export type { RestrictedSystemClass } from "./restricted.js";
 export type { SampleChain } from "./demo.js";
 export type { VerificationView } from "./receipt.js";

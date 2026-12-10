@@ -24,3 +24,9 @@ node --import tsx packages/cli/src/main.ts evidence --agent drafter-02 --from 20
 ```
 
 The directory is sample data for Demo BD. It is not a books-and-records program.
+
+```bash
+node --import tsx packages/cli/src/main.ts evidence --profile finra-2027 --agent pay_clerk_01 --from 2026-12-10 --to 2026-12-10 --out /tmp/gatepass-finra-2027
+```
+
+`--profile finra-2027` writes `FINRA-2027.md` and `finra-2027.json` for the SYNTHETIC restricted-class playbook. The crosswalk is mapped to FINRA's 2027 Oversight Report effective practices. It is not a certification. `finra-columns.json` still includes the Rule 3260 row. The note is [packages/evidence/README.md](../evidence/README.md).

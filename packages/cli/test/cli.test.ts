@@ -101,4 +101,44 @@ test("evidence writes sample data and verify reads the draft-14 receipt", async 
     0,
   );
   assert.equal(await run(["evidence", "--agent", "nobody", "--from", "2026-10-28", "--to", "2026-10-28", "--out", dir]), 1);
+  assert.equal(await run(["evidence", "--agent", "drafter-02", "--from", "2026-10-28", "--to", "2026-10-28", "--out", dir, "--profile", "other"]), 2);
+});
+
+test("evidence --profile finra-2027 writes the restricted-class summary", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gatepass-finra-cli-"));
+  const lines: string[] = [];
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    lines.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    assert.equal(
+      await run([
+        "evidence",
+        "--agent",
+        "pay_clerk_01",
+        "--from",
+        "2026-12-10",
+        "--to",
+        "2026-12-10",
+        "--out",
+        dir,
+        "--profile",
+        "finra-2027",
+      ]),
+      0,
+    );
+  } finally {
+    process.stdout.write = write;
+  }
+  const text = lines.join("");
+  assert.match(text, /SYNTHETIC/);
+  assert.match(text, /No customers/);
+  assert.match(text, /finra-2027/);
+  const summary = readFileSync(join(dir, "FINRA-2027.md"), "utf8");
+  assert.match(summary, /mapped to FINRA's 2027 Oversight Report effective practices/);
+  assert.equal(/\bFINRA[-\s]+compliant\b/i.test(summary), false);
+  const finra = JSON.parse(readFileSync(join(dir, "finra-columns.json"), "utf8")) as { rule3260: string };
+  assert.match(finra.rule3260, /3260/);
 });

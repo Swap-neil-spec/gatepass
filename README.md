@@ -82,6 +82,18 @@ npm run gatepass -- evidence --agent drafter-02 --from 2026-10-28 --to 2026-10-2
 
 That command writes one offline bundle for the sample agent. It answers five questions: who owns the agent, what the playbook and permit allow, which agent it is, how a revocation stops it, and what the Decision Record and outcome chain say it did. `MANIFEST.sha256` is the hash of `manifest.json`. `finra-columns.json` reuses the BD/RIA field map, including the Rule 3260 row. `regulator-columns.json` is the generic map. The directory is labeled sample data. There are no customers in it. It is not a books-and-records program. The same bytes are in [packages/evidence/fixtures/sample-bundle](packages/evidence/fixtures/sample-bundle).
 
+## FINRA 2027 map
+
+```bash
+npm run gatepass -- evidence --profile finra-2027 --agent pay_clerk_01 --from 2026-12-10 --to 2026-12-10 --out /tmp/gatepass-finra-2027
+```
+
+That command writes the same kind of offline bundle for a SYNTHETIC broker-dealer playbook, plus `FINRA-2027.md` and `finra-2027.json`. The crosswalk is mapped to FINRA's 2027 Oversight Report effective practices. The source is the AI Agents subsection of [Artificial Intelligence: Continuing and Emerging Trends](https://www.finra.org/rules-guidance/guidance/reports/2027-finra-annual-regulatory-oversight-report/ai), published 7 December 2026. The PDF is [2027-annual-regulatory-oversight-report.pdf](https://www.finra.org/sites/default/files/2026-12/2027-annual-regulatory-oversight-report.pdf).
+
+The map has four rows. `scope.json` is the permit and the narrow tool list, and it flags a restricted system class when a tool is trading, payment, or account modification. A call in one of those classes is denied unless a person approved those exact arguments. A different argument is rejected. `activity.json` and `receipts/` are the Decision Record and outcome chain. `revocations.json` is the kill switch, and a later call with the previously approved arguments is denied. `finra-columns.json` still holds the Rule 3260 row. The report also describes deepfake audio and video under AI-enabled fraud in the [cybersecurity section](https://www.finra.org/rules-guidance/guidance/reports/2027-finra-annual-regulatory-oversight-report/cybersecurity). This bundle does not detect deepfakes.
+
+The report's practice is that AI cannot reach trading, payment, or account modification systems. This profile flags a permit that lists those classes and denies the call without an exact-arg human Decision Record. That is a map. It is not a certification, not a FINRA program, and not a statement that a practice is met. The desk is SYNTHETIC. Nothing is sent. The customer firm, if it is a broker-dealer or an RIA, stays the regulated entity.
+
 `make install`, `make test`, and `make build` call the same three root commands.
 
 ## Deploy (free)
@@ -103,7 +115,7 @@ Until that exists, the pages to show are still local: signup on port 4175, verif
 | [packages/stripe-treasury](packages/stripe-treasury/README.md) | Fixture-only Stripe-shaped money movement. No Stripe key |
 | [packages/aer1](packages/aer1/README.md) | Decision Record export and AER-1 import. Not the reference runner |
 | [packages/decision-receipt](packages/decision-receipt/README.md) | draft-14 decision and outcome receipts. Experimental |
-| [packages/evidence](packages/evidence/README.md) | Sample evidence bundle for one agent. Not a books-and-records program |
+| [packages/evidence](packages/evidence/README.md) | Sample evidence bundle for one agent. FINRA 2027 map is not a certification. Not a books-and-records program |
 | [apps/verify](apps/verify) | Check a receipt, no account, port 4173 |
 | [apps/tier-demo](apps/tier-demo) | Synthetic approval queue, port 4174 |
 

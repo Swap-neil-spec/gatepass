@@ -99,6 +99,8 @@ A send needs `issueApproval` from a key in the approver directory, then `issueRe
 
 The `notes` field has to say the file is not legal advice. The parser rejects a policy that drops that line.
 
+`policy/restricted.json` and `policy/playbook-restricted.json` are the SYNTHETIC broker-dealer playbook for trading, payment, and account modification. A tool with `systemClass` must be high risk and scope `once`, and the policy decision must be `require_approval`. The gate denies that call unless a human approval matches the exact arguments. A revocation stops a later call. Delete, money, and permission stay hard denies. The evidence profile that cites FINRA's 2027 report is [packages/evidence/README.md](../evidence/README.md). That page is a map, not a certification.
+
 ## Trust model, in plain words
 
 The firm key signs the permit. Editing the tool list breaks the signature. The approver key signs one action hash. The auditor key signs the receipt. A counterparty checks the receipt without an account.

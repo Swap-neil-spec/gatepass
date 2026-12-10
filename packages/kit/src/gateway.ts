@@ -61,6 +61,7 @@ export interface InvokeInput {
   now: string;
   unattended?: boolean;
   decision?: "approve" | "deny";
+  priorApproval?: Approval;
   presence?: "software" | "passkey_stub" | "webauthn_local";
   risk?: ToolRisk;
   policyId?: string;
@@ -123,6 +124,9 @@ export function createGateway(input: {
   firmId?: string;
   firmLabel?: string;
   allowPresenceStub?: boolean;
+  issuedAt?: string;
+  expiresAt?: string;
+  taskClass?: string;
 }): Gateway {
   const policy = parsePolicy(input.policy);
   const playbook = loadPlaybook(input.playbook);
@@ -132,6 +136,15 @@ export function createGateway(input: {
   const firmId = input.firmId ?? "firm_demo_bd";
   const firmLabel = input.firmLabel ?? "Demo BD (synthetic)";
   const allowPresenceStub = input.allowPresenceStub === true;
+  const issuedAt = input.issuedAt ?? ISSUED_AT;
+  const expiresAt = input.expiresAt ?? EXPIRES_AT;
+  const taskClass = input.taskClass;
+  for (const tool of playbook.tools) {
+    if (!tool.systemClass) continue;
+    const rule = policy.tools[tool.name];
+    const effectDecision = rule ? (rule.decision ?? policy.effects[rule.effect]) : undefined;
+    if (!rule || effectDecision !== "require_approval") throw new Error("restricted_class_policy");
+  }
   const assigned = new Map<string, string>();
   const permits = new Map<string, Permit>();
   const revocations: Revocation[] = [];
@@ -149,10 +162,10 @@ export function createGateway(input: {
         id: `pm_${agentId.replace(/-/g, "_")}`,
         firmId,
         agentId,
-        taskClass: role === "scout" ? "read" : "acat_status",
+        taskClass: taskClass ?? (role === "scout" ? "read" : "acat_status"),
         tools: playbook.tools.map((tool) => tool.name),
-        issuedAt: ISSUED_AT,
-        expiresAt: EXPIRES_AT,
+        issuedAt,
+        expiresAt,
         privateKey: demoPrivateKey("firm"),
       },
       policy,
@@ -297,7 +310,7 @@ export function createGateway(input: {
       const role = agentId.startsWith("scout") ? "scout" : "drafter";
       permitFor(agentId, role);
       push({
-        at: ISSUED_AT,
+        at: issuedAt,
         agentId,
         playbookId,
         tool: "assign_playbook",
@@ -385,6 +398,7 @@ export function createGateway(input: {
       const permit = permitFor(call.agentId, call.agentRole);
       const action = actionFor(call, permit.id, firmId, firmLabel);
       const hashed = actionHash(action);
+      const systemClass = spec.systemClass;
       const base = {
         now: call.now,
         policy,
@@ -392,18 +406,26 @@ export function createGateway(input: {
         action,
         revocations,
         approverKeys: demoApproverKeys(),
+        systemClass,
       };
       const first = evaluate(base);
       if (first.reason === "agent_revoked" || first.reason === "permit_revoked") {
         return denied(call, playbookId, first.reason, permit, null);
       }
       if (first.outcome === "escalate") return denied(call, playbookId, first.reason, permit, null, "escalated");
-      if (first.outcome === "deny" && first.reason !== "approval_missing") {
+      if (
+        first.outcome === "deny" &&
+        first.reason !== "approval_missing" &&
+        first.reason !== "restricted_class_approval_missing"
+      ) {
         return denied(call, playbookId, first.reason, permit, null);
       }
       if (first.outcome === "allow" && first.reason === "standing_policy") {
         presenceForNext = "unspecified";
         return finishAllow(push, call, playbookId, policy, permit, null, revocations, "recorded", firmLabel, () => seq++, attach);
+      }
+      if (systemClass && !call.decision && !call.priorApproval) {
+        return denied(call, playbookId, "restricted_class_approval_missing", permit, null);
       }
       if (call.unattended) return denied(call, playbookId, "unattended_denied", permit, null);
       if (spec.risk === "high" && call.decision === "approve") {
@@ -414,20 +436,22 @@ export function createGateway(input: {
         }
       }
       presenceForNext = call.presence === "webauthn_local" || (allowPresenceStub && call.presence === "passkey_stub") ? call.presence : "software";
-      if (!call.decision) {
+      if (!call.decision && !call.priorApproval) {
         return { status: "challenge", reason: "needs_human", playbookId, receipt: null, executed: false, actionHash: hashed };
       }
-      const approval = issueApproval({
-        id: `ap_${call.agentId.replace(/-/g, "_")}_${seq++}`,
-        action,
-        permit,
-        approverId: DEMO_APPROVER_ID,
-        approverLabel: DEMO_APPROVER_LABEL,
-        decision: call.decision,
-        decidedAt: shift(call.now, -10_000),
-        approvalWindowSeconds: policy.approvalWindowSeconds,
-        privateKey: demoPrivateKey("approver"),
-      });
+      const approval =
+        call.priorApproval ??
+        issueApproval({
+          id: `ap_${call.agentId.replace(/-/g, "_")}_${seq++}`,
+          action,
+          permit,
+          approverId: DEMO_APPROVER_ID,
+          approverLabel: DEMO_APPROVER_LABEL,
+          decision: call.decision ?? "approve",
+          decidedAt: shift(call.now, -10_000),
+          approvalWindowSeconds: policy.approvalWindowSeconds,
+          privateKey: demoPrivateKey("approver"),
+        });
       const second = evaluate({ ...base, approval });
       if (second.outcome !== "allow") return denied(call, playbookId, second.reason, permit, approval);
       const effect = policy.tools[call.tool]?.effect;
