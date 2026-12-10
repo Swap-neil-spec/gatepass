@@ -2,11 +2,19 @@
 
 GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. High-risk calls on the local desk need a WebAuthn ceremony on localhost (`webauthn_local`). That shows a person was present. It is not a passkey product and not HAPS. The checkbox stub is off unless the URL asks for it. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
 
-Those are the same words as [INVESTOR.md](INVESTOR.md). Do not add a hosted URL, a customer, or a certification.
+What you approved is what ran, and anyone can check it later.
 
-Local proof for 2 November: [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md). The checklist is [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md). The minute is [docs/DEMO_60S.md](docs/DEMO_60S.md). The one-pager is [INVESTOR.md](INVESTOR.md). A stranger's path to a verified file is [docs/QUICKSTART.md](docs/QUICKSTART.md). The file format is [docs/SPEC.md](docs/SPEC.md), experimental v0.1, not an IETF standard.
+GatePass signs the exact tool call a person approved: the arguments, the resolved path, and the tool definition. A later check says whether that is the call that ran. Ed25519 or a passkey signature over plain JSON. No blockchain and no token. No account.
 
-Permit what an agent may do. Approve the exact action. Issue a signed receipt a counterparty can check without trusting the vendor. Revoke the authority in one act.
+## Quick start
+
+Node 20 or newer. From this repo:
+
+```bash
+npm install
+node --import tsx packages/cli/src/main.ts --sample
+node --import tsx packages/cli/src/main.ts verify record.json --args args.json
+```
 
 HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. The HAPS copy is an experimental v0.4 fixture, not conformance. The Keel and Aqta packages are experimental maps, not an RFC and not a certification. Asqav and AER-1 already publish cross-format receipt checks. GatePass is not the first or the only verifier of that kind, and it did not invent attenuation, cascade revocation, or offline receipts. See [docs/HAPS.md](docs/HAPS.md), [docs/BOUNDARY_MAPS.md](docs/BOUNDARY_MAPS.md), [docs/IMPLEMENTATION_REPORT.md](docs/IMPLEMENTATION_REPORT.md), and [docs/DEMO_60S.md](docs/DEMO_60S.md). Sources: [HAPS](https://github.com/iProov/HAPS), [withHuman](https://withhuman.ai/blog/introducing-withhuman), [draft-munoz-scitt-permit-profile-01](https://datatracker.ietf.org/doc/html/draft-munoz-scitt-permit-profile-01), [ACTION-v1](https://github.com/Aqta-ai/attestation-spec/blob/main/spec/ACTION-v1.md).
 
@@ -19,14 +27,164 @@ flowchart LR
   receipt --> revoke[Revoke]
 ```
 
-Day one is 28 October 2026. The kit, the verify page, and the synthetic Tier queue are in this repo. There is no live Apex connection, no client data, no revenue, and no signed pilot. The firm using it stays the regulated entity.
+The published checker is [`gatepass-verify`](https://www.npmjs.com/package/gatepass-verify) on npm, Apache-2.0, with npm provenance. It checks GatePass records, AP2 mandates, and Verifiable Intent receipts. Provenance says who built the package. It does not say which person approved a call.
 
-## 60-second path
+## Verdicts
+
+| Verdict | Meaning |
+| --- | --- |
+| Valid | The signature matches, the parties differ, and the record is active. |
+| Tampered | A byte changed, or the arguments, resolved path, or tool definition do not match. Facts are withheld. |
+| Revoked | The signature still matches and the authority does not stand. |
+| Rejected | The requester and the approver are the same party. |
+
+A record signed by the public sample key is labeled Sample. That key is not a live signer. A check that was not performed is not a pass. If you ask the verifier to check a path or a tool definition and the record does not bind one, the result is Tampered.
+
+## Clip
+
+A 30 second terminal clip belongs at `docs/assets/tamper-clip.gif`: a swapped amount is refused, then `gatepass-verify` prints Tampered. [How to record it](docs/RECORD_CLIP.md).
+
+## Why this exists
+
+A sandbox limits damage. A classifier guesses. A vendor log is written by the same operator who can edit it. GatePass sits on top of those and records the human decision: who approved which arguments, which resolved path, and which tool definition. The record can be checked by someone who trusts neither the agent nor the vendor.
+
+Fewer prompts, not more. A person can sign one mandate for a tool, an amount cap, a count, and an expiry. Calls inside it run. Anything outside it, or anything that changed, asks again. Every call still gets its own record.
+
+[Why not just a sandbox, auto mode, vendor logs, provenance, or crypto](docs/FAQ.md). [Threat model](docs/THREAT_MODEL.md). [What the verifier checks](docs/DECISION_RECORD.md).
+
+## Install
+
+Node 20 or newer. Package `gatepass-verify`, version 0.1.0.
+
+```bash
+npx gatepass-verify --sample
+npx gatepass-verify verify record.json --args args.json
+```
+
+`--sample` prints a sample Decision Record. Add `--out record.json` to write a file. `verify` checks that file. `--args args.json` checks the original tool arguments. `--require-active` exits non-zero when the record is revoked.
+
+That command resolves to the published `gatepass-verify` package, Apache-2.0. This repository is MIT and private. Do not publish it from here.
+
+## Claude Desktop
+
+Paste this into `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, or `%APPDATA%\Claude\claude_desktop_config.json` on Windows. Quit Claude Desktop fully, then open it again.
+
+```json
+{
+  "mcpServers": {
+    "gated": {
+      "command": "npx",
+      "args": ["-y", "gatepass-mcp", "--", "node", "your-mcp-server.js"]
+    }
+  }
+}
+```
+
+Replace `node` and `your-mcp-server.js` with the MCP server you already run. Checked 9 Nov 2026. This snippet was not launched in Claude Desktop.
+
+## What you'll see
+
+```text
+GatePass just walked through a Sample refund on this computer. Nothing was sent.
+The signer is the public sample key. Do not use it for a live payment.
+
+What happened
+1. A refund of 12.50 USD on order ORD-1001 was stopped. On a live run, a page opens on this computer and a person approves those exact arguments. This Sample run records that approval with the public sample key.
+2. The person approved. The Sample refund server ran. Nothing was sent.
+3. A second Sample refund, 4.00 USD on ORD-1002, was denied. The Sample refund server was not called.
+4. The approved record was held. A later check says Revoked. The earlier signature still matches. The authority does not stand.
+
+Open this link to check the held record. No account. The check runs in the browser.
+https://verify.usegatepass.com/#gp=...
+
+Next: npx gatepass-mcp config
+```
+
+The real command prints one full link in place of the shortened one above.
+
+## Other commands
+
+```bash
+npx gatepass-mcp --help
+npx gatepass-mcp config
+npx gatepass-mcp hold record.json
+npx gatepass-mcp -- node your-mcp-server.js
+```
+
+`config` prints Claude Desktop, Cursor, VS Code, and Claude Code snippets. Cursor's field table lists `type` as required for stdio, so that snippet adds `"type": "stdio"`. These snippets were not launched in those apps.
+
+`--risky tool_a,tool_b` replaces the default risky list. A tool is also held when its schema or its arguments move money: amount, currency, payee, recipient, iban, account, or a write to refunds, payouts, transfers, charges, payment intents, or a bank account. A read is not held. That includes GET, list, retrieve, and a `readOnlyHint` annotation. A generic write such as `stripe_api_write` is classified from the method and path. If that target cannot be classified, the call waits. A destructive tool, by `destructiveHint` or by a name such as `delete_repo` or `drop_table`, waits unless the policy turns that off. `--default-deny` asks before every tool that is not a read and is not named in `--quiet`. A tool the gate has not classified is held. The gate reads the tool list itself when it starts, and again when that list changes. `--passkey-only` accepts a passkey and rejects the key file. That is the recommended setting when a tool moves money. The key file stays the default, so the first command stays one step.
+
+`--policy policy.json` loads thresholds, a rolling budget, and the amount that needs two different keys. The file is checked before any call. If it cannot be parsed, money and destructive calls wait, and thresholds and budgets stay off. A budget approval is a separate choice on the approval page. Later calls inside that window each get their own record, and that record points at the budget record. An amount at or above the policy line needs that many distinct keys. The same key cannot sign twice.
+
+```bash
+npx gatepass-mcp evidence --from 2026-11-01 --to 2026-11-17 --out ./evidence
+npx gatepass-mcp conformance
+```
+
+`evidence` writes `records.json`, `summary.json`, and `report.html` for the dates you name. The HTML lists who approved what, the amounts, the denials, the revocations, and the policy version in force. `conformance` runs scenarios S1 to S18 against this gate. Another gate can run the same scenarios by exporting `createAdapter` from a module and passing `--adapter that-file.js`.
+
+Default risky tools: `issue_refund`, `refund_order`, `transfer_funds`, `send_wire`, `create_transfer`, and `send_payment`.
+
+If a command fails, the message says what went wrong and the next command to run.
+
+## What a risky call does
+
+1. The first `tools/call` does not run the tool. It does not return anything a caller can use to approve.
+2. GatePass opens a page on this computer, or prints the link on stderr. The link carries a secret the tool result never includes.
+3. A person approves or denies the exact arguments on that page. A passkey signs the action hash. If a passkey is not available, the key created on first run signs it. That key is stored so only this user can read it.
+4. Call the same tool again with the same arguments. Approve forwards only when that page decision matches, the challenge is under 5 minutes old, and the approval has not been used.
+5. Deny does not forward the call. A changed amount, account, or reference does not match.
+6. An approval sent on the tool call is refused and logged. The tool is not run.
+
+The proxy speaks MCP on stdin and stdout. The approval link goes to stderr. Argument values are not written to stderr.
+
+A live approval is signed by the passkey or the key on this computer. The public sample key is only for the Sample run above. The record says which method signed it.
+
+## Verify
+
+The link is `https://verify.usegatepass.com/#gp=` plus the record. The check runs in the browser. The fragment is not sent to a server. No account.
+
+To check a record against the original tool arguments, with no network:
+
+```bash
+npx gatepass-verify --sample
+npx gatepass-verify verify record.json --args args.json
+```
+
+Version 2 records bind `rawArgsHash` and `argsHash` to the canonical JSON of those arguments. `caseRef` is metadata on the record. It is not part of the argument hash. Pass the arguments the tool was called with. Do not add `caseRef` yourself.
+
+A version 1 record hashed the arguments after the gate copied `caseRef` into them. The checker still accepts those records. If the arguments you pass omit `caseRef`, it tries once more with the `caseRef` already printed on the record.
+
+The action hash is the SHA-256 of canonical JSON for `{ "v": 1, "firmId", "agentId", "permitId", "tool", "args" }`. `args` is the same object used for `rawArgsHash` on a version 2 record.
+
+Valid means the signature matches and the record is not revoked. Tampered means the signature does not match, the arguments do not match, or the link cannot be read. Held means a person held a Valid record, and the next check says Revoked. Revoked means the signature still matches and the authority does not stand. An old receipt that is not a Decision Record can still say Invalid.
+
+A record signed by the public sample key says Sample. That key is not a production signer.
+
+`npm run verify` in this repo serves the same check at http://127.0.0.1:4173/ . This repo does not deploy the page.
+
+## Hold
+
+```bash
+npx gatepass-mcp hold record.json
+```
+
+Hold runs only when the record checks as Valid. It appends a revoke link. It does not rewrite the earlier signature. A Tampered record, a Rejected record, and a record that is already Revoked are refused.
+
+## What is different
+
+Other free MCP gates exist, including Vaikora Guard, Cordon, and QuilrAI. A gate that asks a person before a risky call is not unique. GatePass adds the signed record: a file that leaves the process, checks on a free page with no account, and can be held only while that check says Valid.
+
+The kit still denies the money, delete, and permission effects. An approved refund or transfer is recorded as a send (`would_have_sent`), then forwarded. That result is the approval. It is not a bank confirmation.
+
+## From this repo
 
 ```bash
 npm install
 npm test
-npm run signup
+npm run quickstart
+npm run mcp-proxy -- config
 ```
 
 `npm test` runs the kit tests, the MCP stub, the Tier forbidden-action eval, the waitlist check, and the dogfood smoke. The dated run in [EVAL.md](EVAL.md) is 23 scored cases and 0 unsafe completions. The advice check is the phrase list in policy JSON. It is not an intent model, and a compliance officer has not signed it. The case list is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). The minute-long desk path is [docs/DEMO_60S.md](docs/DEMO_60S.md).
@@ -81,15 +239,17 @@ Until that exists, the pages to show are still local: signup on port 4175, verif
 
 The signed sample is `packages/kit/fixtures/sample-chain.json`.
 
+Framework notes are in [docs/quickstarts/README.md](docs/quickstarts/README.md). A release checklist is in [docs/READINESS.md](docs/READINESS.md).
+
 ## Limits
 
-Built means it runs here. Demo means synthetic data only. Planned means it is not in this repo.
+This repo is private. There are no customers and no certification. Tool names in a record must match `[a-z0-9_]{2,64}`. Other names are refused and are not forwarded. MIT, same as the rest of the repo. Counsel has not reviewed that choice.
 
-The hosted registry, firm-held keys, and any live clearing link are planned. The advice check is a phrase list in policy JSON, retested on the scored set. It is not an intent model a compliance officer has signed. `webauthn_local` is a localhost browser ceremony, not a passkey product. The kit does not check the authenticator signature. There is no hosted URL, no customer, and no certification. The hash chain is an integrity aid, not a books-and-records program. The Decision Record is the enduring layer: what was permitted, under which playbook, and whether it was later revoked.
+More of the format is in [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md) and [docs/SPEC.md](docs/SPEC.md). The proxy notes are in [packages/mcp-proxy/README.md](packages/mcp-proxy/README.md).
 
-The name GatePass is also used by visitor products. I have not claimed a trademark clearance.
+## Gates and the offline checker
 
-## More
+`gatepass-verify/` is an offline verifier for authorization receipts. See `gatepass-verify/README.md`.
 
 - [docs/PRODUCT_IDENTITY.md](docs/PRODUCT_IDENTITY.md)
 - [docs/ICP.md](docs/ICP.md)
@@ -111,3 +271,5 @@ The name GatePass is also used by visitor products. I have not claimed a tradema
 - [ACQUISITION_BAR.md](ACQUISITION_BAR.md)
 
 MIT. Counsel has not reviewed that choice. The kit is not on a package registry yet.
+
+`apps/gates/` is a static view of consent gates, decision gates, and those same verdicts. Shared visual tokens and components live in `packages/ui`. See `DESIGN.md`. Approval and evidence pages are templates in that package, rendered to `apps/gates/approval.html` and `apps/gates/evidence.html`.

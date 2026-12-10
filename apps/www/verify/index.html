@@ -4,16 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="gatepass-site" content="apex" />
-    <script>
-      (function () {
-        var root = document.documentElement;
-        var page = root.getAttribute("data-theme-default") || "dark";
-        var stored = null;
-        try { stored = localStorage.getItem("gp-theme"); } catch (e) {}
-        var theme = stored === "light" || stored === "dark" ? stored : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : page);
-        root.setAttribute("data-theme", theme);
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <meta
       name="description"
       content="Check a GatePass Decision Record without an account. The page reports Valid, Tampered, Revoked, or Rejected when the requester and the approver are the same party. Not a certification."

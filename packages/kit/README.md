@@ -41,7 +41,7 @@ npm run verify
 Tier is http://127.0.0.1:4174 . Verify is http://127.0.0.1:4173 .
 
 1. On the first challenge, press **Prove presence**, then Approve. The card says high risk because `send_status` is high in the playbook. The banner names the record id, policy `2026-10-28`, revoke `active`, and presence `webauthn_local`. The alert says would-have-sent. Nothing left the firm.
-2. Copy the JSON in that banner (`#decision-record-json`). On verify, choose Paste, paste it, and press Check receipt. The word is **Valid**. The line is `Verified. Arguments bound. Not revoked.`
+2. Copy the JSON in that banner (`#decision-record-json`). On verify, choose Paste, paste it, and press Check this link. The word is **Valid**. The line is `Verified. Arguments bound. Not revoked.`
 3. Change one field in that JSON, for example `result`, and check it again. The word is **Tampered**. The facts are withheld.
 4. Back on Tier, revoke drafter-02 and confirm. Paste the new record (`#latest-decision-record-json`). The word is **Revoked**.
 

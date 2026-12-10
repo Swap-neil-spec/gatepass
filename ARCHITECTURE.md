@@ -61,7 +61,7 @@ The intended cast is five agents, each with a permit it cannot widen.
 | Gatekeeper | Blocks advice language, blocks unconfirmed closes, routes approvals | Can only stop or ask. Never executes |
 | Auditor | Writes and chains receipts | Append-only. Cannot edit a receipt |
 
-This repo implements the gate and the receipt. It does not run five model loops. Personas used in rehearsal are synthetic and are not customers.
+This repo implements the gate and the receipt. It does not run five model loops. Rehearsal buyers are synthetic and are not customers.
 
 ## What is deliberately absent
 

@@ -29,6 +29,14 @@ The requester is `agentId`. The approver is `approverId`. There is no second req
 
 `modelVersion`, `promptHash`, and `outputHash` are designed to support recordkeeping. Null means the value was not on the record. This spec does not say any retention rule is met.
 
+## Version 2 and version 3
+
+`v` may be `1`, `2`, or `3`. A verifier that only implements the version 1 key list rejects the later files, which is correct for that verifier. Version 2 adds `rawArgsHash`, `budgetRef`, `amount`, `currency`, `approvalsRequired`, `signatures`, and `budgetGrant`. Version 3 keeps those and adds `toolDefinitionHash`, `resolvedTargets`, `targetHash`, `mandateRef`, `seq`, and `logId`.
+
+Version 3 is what `gatepass-verify` needs in order to check a resolved path, a tool definition, a mandate, and a witness. The field-by-field contract, including `gatepass.mandate`, `gatepass.checkpoint`, and `gatepass.witness`, is [DECISION_RECORD.md](DECISION_RECORD.md). Path and tool hashing is [SPEC_BINDING.md](SPEC_BINDING.md).
+
+A check the caller asked for, on a record that does not bind that fact, is Tampered. It is not a pass.
+
 ## What a verifier says
 
 These words are the check, not fields inside the file.
@@ -36,7 +44,7 @@ These words are the check, not fields inside the file.
 | Word | When |
 | --- | --- |
 | Valid | The signature matches, the parties differ, and revoke status is active. |
-| Tampered | A byte changed, or the arguments do not hash to `argsHash`. Facts are withheld. |
+| Tampered | A byte changed, or the arguments, resolved path, tool definition, mandate, chain, or witness do not match. Facts are withheld. |
 | Revoked | The signature matches and `revokeStatus` or `result` is `revoked`. |
 | Rejected | `approverId` equals `agentId`. The signature can still match. The approval is not valid. |
 
@@ -52,12 +60,11 @@ This file is the GatePass Decision Record. It is not a pre-execution permit prof
 
 ## Issue one
 
-From a checkout of this repo, with Node 20:
+Node 20 or newer. Package `gatepass-verify`, version 0.1.0.
 
 ```bash
-npm install
-npm run gatepass -- sample --out /tmp/gatepass-decision.json
-npm run gatepass -- verify /tmp/gatepass-decision.json
+npx gatepass-verify --sample
+npx gatepass-verify verify record.json --args args.json
 ```
 
 The second command prints `Verified` and exits 0. Open `npm run verify` and paste the same file. The word is Valid. Change one field and the word is Tampered. There is no hosted signup in this step.

@@ -3,16 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script>
-      (function () {
-        var root = document.documentElement;
-        var page = root.getAttribute("data-theme-default") || "dark";
-        var stored = null;
-        try { stored = localStorage.getItem("gp-theme"); } catch (e) {}
-        var theme = stored === "light" || stored === "dark" ? stored : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : page);
-        root.setAttribute("data-theme", theme);
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <meta name="description" content="Tampered. The signature does not match. Facts are withheld. No account. Not a certification." />
     <meta property="og:title" content="Tampered · GatePass Decision Record" />
     <meta property="og:description" content="Tampered. The signature does not match. Facts are withheld. No account. Not a certification." />
