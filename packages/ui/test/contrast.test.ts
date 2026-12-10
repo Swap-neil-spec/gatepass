@@ -34,7 +34,7 @@ describe("tokens", () => {
 
   it("publishes motion durations and a reduced-motion fallback", () => {
     assert.match(css, new RegExp(motion.fast));
-    assert.match(css, new RegExp(motion.base.replace("ms", "ms")));
+    assert.match(css, new RegExp(motion.base));
     assert.match(css, /prefers-reduced-motion:\s*reduce/);
     assert.match(css, /--gp-motion-fast:\s*0ms/);
     assert.match(css, /font-variant-numeric:\s*tabular-nums/);
