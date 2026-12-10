@@ -15,6 +15,8 @@
   },
   "dependencies": {
     "@gatepass/aer1": "*",
+    "@gatepass/decision-receipt": "*",
+    "@gatepass/evidence": "*",
     "@gatepass/kit": "*"
   },
   "devDependencies": {

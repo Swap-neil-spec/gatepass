@@ -1,6 +1,8 @@
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
 import { isAer1Receipt, readAer1 } from "@gatepass/aer1";
+import { embeddedRecordTime, receiptKind, verifyExportedDecision, verifyExportedOutcome, type Binding } from "@gatepass/decision-receipt";
+import { sampleDesk, verifyEvidence, writeEvidence } from "@gatepass/evidence";
 import { createGateway, readHapsFixture, verifyDecisionChain, verifyDecisionRecord, verifyPayload, verifyWitnessedChain, writeHapsFixture, type DecisionRecordDoc } from "@gatepass/kit";
 
 const require = createRequire(import.meta.url);
@@ -12,7 +14,10 @@ export function run(argv: string[]): number | Promise<number> {
   const [command, ...rest] = argv;
   if (command === "sample" || command === "--sample") return sample(rest);
   if (command === "verify") return verify(rest);
-  process.stderr.write("Usage: gatepass-verify --sample [--out <file>]\n       gatepass-verify verify <record.json> [--args <args.json>] [--targets <targets.json>] [--tool <tool.json>] [--mandate <mandate.json>] [--require-active]\n       gatepass-verify verify <chain.json> --checkpoint <checkpoint.json> --witness <witness.json>\n");
+  if (command === "evidence") return evidence(rest);
+  process.stderr.write(
+    "Usage: gatepass sample --out <file>\n       gatepass verify <record.json> [--args <args.json>] [--targets <targets.json>] [--tool <tool.json>] [--mandate <mandate.json>] [--require-active] [--t <time>] [--decision <file>] [--haps-out <file>]\n       gatepass verify <chain.json> --checkpoint <checkpoint.json> --witness <witness.json>\n       gatepass evidence --agent <id> --from <date> --to <date> --out <dir>\n",
+  );
   return 2;
 }
 
@@ -47,12 +52,42 @@ function sample(argv: string[]): Promise<number> {
     .then((code) => code);
 }
 
+function evidence(argv: string[]): Promise<number> {
+  const agentId = flag(argv, "--agent");
+  const from = flag(argv, "--from");
+  const to = flag(argv, "--to");
+  const out = flag(argv, "--out");
+  if (!agentId || !from || !to || !out) {
+    process.stderr.write("Usage: gatepass evidence --agent <id> --from <date> --to <date> --out <dir>\n");
+    return Promise.resolve(2);
+  }
+  return sampleDesk()
+    .then((desk) => {
+      const written = writeEvidence({ desk, agentId, from, to, outDir: out });
+      const check = verifyEvidence(out);
+      if (!check.ok) {
+        process.stderr.write(`Evidence bundle did not verify. ${check.errors.join(", ")}\n`);
+        return 1;
+      }
+      process.stdout.write(
+        `Wrote ${out}. Sample data. No customers. Agent ${agentId}. Manifest ${written.manifestHash}.\n`,
+      );
+      return 0;
+    })
+    .catch((error: unknown) => {
+      process.stderr.write(`${error instanceof Error ? error.message : "evidence_invalid"}\n`);
+      return 1;
+    });
+}
+
 function verify(argv: string[]): number {
   const file = positional(argv);
   if (!file) {
-    process.stderr.write("Usage: gatepass-verify verify <record.json> [--args <args.json>] [--targets <targets.json>] [--tool <tool.json>] [--mandate <mandate.json>] [--require-active]\n       gatepass-verify verify <chain.json> --checkpoint <checkpoint.json> --witness <witness.json>\n");
+    process.stderr.write("Usage: gatepass verify <record.json> [--args <args.json>] [--targets <targets.json>] [--tool <tool.json>] [--mandate <mandate.json>] [--require-active] [--t <time>] [--decision <file>] [--haps-out <file>]\n       gatepass verify <chain.json> --checkpoint <checkpoint.json> --witness <witness.json>\n");
     return 2;
   }
+  const raw = readFileSync(file);
+  if (raw[0] === 0xd2) return verifyDraft(raw, "cose", argv);
   const argsPath = flag(argv, "--args");
   const targetsPath = flag(argv, "--targets");
   const toolPath = flag(argv, "--tool");
@@ -62,11 +97,12 @@ function verify(argv: string[]): number {
   const requireActive = argv.includes("--require-active");
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    parsed = JSON.parse(raw.toString("utf8")) as unknown;
   } catch {
     process.stdout.write("Tampered. The file is not JSON. Facts withheld.\n");
     return 1;
   }
+  if (isDsse(parsed)) return verifyDraft(raw, "dsse", argv);
   const args = readObject(argsPath);
   const resolvedTargets = readArray(targetsPath);
   const tool = readObject(toolPath);
@@ -172,6 +208,78 @@ function verify(argv: string[]): number {
   return 0;
 }
 
+function verifyDraft(raw: Uint8Array, binding: Binding, argv: string[]): number {
+  const kind = receiptKind(raw, binding);
+  const argsPath = flag(argv, "--args");
+  const args = argsPath ? (JSON.parse(readFileSync(argsPath, "utf8")) as Record<string, unknown>) : undefined;
+  const requireActive = argv.includes("--require-active");
+  if (kind === "outcome") {
+    const decisionPath = flag(argv, "--decision");
+    if (!decisionPath) {
+      process.stderr.write("An outcome receipt needs --decision <decision-receipt>.\n");
+      return 2;
+    }
+    const decisionRaw = readFileSync(decisionPath);
+    const decisionBinding: Binding = decisionRaw[0] === 0xd2 ? "cose" : "dsse";
+    const decisionTime = flag(argv, "--t") ?? embeddedRecordTime(decisionRaw, decisionBinding);
+    if (!decisionTime) {
+      process.stderr.write("Pass --t <time>. The decision receipt has no GatePass record to take a time from.\n");
+      return 2;
+    }
+    const decision = verifyExportedDecision(decisionRaw, decisionBinding, decisionTime);
+    if (!decision.ok || !decision.record) {
+      process.stdout.write(`Invalid. ${decision.step}. ${decision.message}. Facts withheld.\n`);
+      return 1;
+    }
+    const exported = verifyExportedOutcome(
+      raw,
+      binding,
+      {
+        binding: decisionBinding,
+        bytes: decisionRaw,
+        contentRoot: "",
+        parametersDigest: "",
+        decidedAt: decision.record.at,
+        expiresAt: decisionTime,
+        decisionMakerId: "gatepass:auditor",
+        agentId: decision.record.agentId,
+      },
+      decisionTime,
+    );
+    if (!exported.ok || !exported.entry) {
+      process.stdout.write(`Invalid. ${exported.step}. ${exported.message}. Facts withheld.\n`);
+      return 1;
+    }
+    process.stdout.write(
+      `Verified. draft-14 (experimental). Outcome ${exported.entry.id}. Effect ${exported.entry.effect}. Disposition ${exported.entry.disposition}. The outcome status is partial or refused, so Case 3 does not pass. Audit time is the decision time. Sample key.\n`,
+    );
+    return 0;
+  }
+  const t = flag(argv, "--t") ?? embeddedRecordTime(raw, binding);
+  if (!t) {
+    process.stdout.write("Invalid. Not a GatePass decision receipt. Facts withheld.\n");
+    return 1;
+  }
+  const read = verifyExportedDecision(raw, binding, t, args, requireActive);
+  if (read.message.includes("args_mismatch") || read.message.includes("same_party")) {
+    process.stdout.write(`Rejected. ${read.message}.\n`);
+    return 1;
+  }
+  if (!read.ok || !read.record) {
+    process.stdout.write(`Invalid. ${read.step}. ${read.message}. Facts withheld.\n`);
+    return 1;
+  }
+  const supplied = flag(argv, "--t") ? "" : " Audit time is the decision time.";
+  process.stdout.write(
+    `Verified. draft-14 (experimental). ${read.record.id}. Tool ${read.record.tool}. Result ${read.record.result}. Revoke status ${read.record.revokeStatus}.${supplied} Sample key.\n`,
+  );
+  return 0;
+}
+
+function isDsse(value: unknown): boolean {
+  return Boolean(value) && typeof value === "object" && (value as { payloadType?: string }).payloadType === "application/vnd.in-toto+json";
+}
+
 function reportDoc(ok: boolean, errors: string[], record: DecisionRecordDoc | null): number {
   if (errors.includes("same_party")) {
     process.stdout.write(
@@ -201,7 +309,7 @@ function isDoc(value: unknown): value is DecisionRecordDoc {
 }
 
 function positional(argv: string[]): string | undefined {
-  const valued = new Set(["--args", "--haps-out", "--targets", "--tool", "--mandate", "--checkpoint", "--witness", "--out"]);
+  const valued = new Set(["--args", "--haps-out", "--targets", "--tool", "--mandate", "--checkpoint", "--witness", "--out", "--t", "--decision", "--expected-id", "--agent", "--from", "--to"]);
   const skip = new Set<number>();
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];

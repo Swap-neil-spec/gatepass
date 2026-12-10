@@ -97,3 +97,41 @@ test("sample writes a record the verify command accepts", async () => {
   assert.match(text, /same_party/);
   assert.match(text, /same party/);
 });
+
+test("evidence writes sample data and verify reads the draft-14 receipt", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gatepass-evidence-cli-"));
+  const lines: string[] = [];
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    lines.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    assert.equal(await run(["evidence", "--agent", "drafter-02", "--from", "2026-10-28", "--to", "2026-10-28", "--out", dir]), 0);
+  } finally {
+    process.stdout.write = write;
+  }
+  assert.match(lines.join(""), /Sample data/);
+  assert.match(lines.join(""), /No customers/);
+  const activity = JSON.parse(readFileSync(join(dir, "activity.json"), "utf8")) as {
+    decisions: Array<{ record: { id: string }; args: Record<string, unknown> }>;
+    outcomes: Array<{ id: string; decisionRecordId: string }>;
+  };
+  const first = activity.decisions[0];
+  const outcome = activity.outcomes[0];
+  if (!first || !outcome) throw new Error("missing sample rows");
+  const args = join(dir, "args.json");
+  writeFileSync(args, JSON.stringify(first.args));
+  assert.equal(await run(["verify", join(dir, "receipts", `${first.record.id}.dsse.json`), "--args", args]), 0);
+  assert.equal(await run(["verify", join(dir, "receipts", `${first.record.id}.cose`), "--args", args]), 0);
+  assert.equal(
+    await run([
+      "verify",
+      join(dir, "receipts", `${outcome.id}.dsse.json`),
+      "--decision",
+      join(dir, "receipts", `${outcome.decisionRecordId}.dsse.json`),
+    ]),
+    0,
+  );
+  assert.equal(await run(["evidence", "--agent", "nobody", "--from", "2026-10-28", "--to", "2026-10-28", "--out", dir]), 1);
+});

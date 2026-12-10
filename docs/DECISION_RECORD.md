@@ -107,6 +107,8 @@ Two more packages read a record that already verifies. `@gatepass/keel-permit-ma
 
 `@gatepass/stripe-treasury` issues the same Decision Record for a fixture Stripe-shaped call. `@gatepass/aer1` exports one as an AER-1 receipt. `gatepass verify` reads that receipt. The corpus table is [AER1.md](AER1.md). Neither package calls Stripe, and neither is the AER-1 reference runner.
 
+`@gatepass/decision-receipt` exports the same record, and a SEP-2848 outcome entry, as a draft-14 decision receipt and outcome receipt. The note is [packages/decision-receipt/README.md](../packages/decision-receipt/README.md). `@gatepass/evidence` writes the sample bundle that uses the field map below, including the Rule 3260 row, plus a generic regulator map. The command is `gatepass evidence`. The bundle is sample data. It is not a books-and-records program.
+
 Soft forget hides a log row from active recall. The signed Decision Record stays in the export.
 
 ## Retention and supervision, as a map

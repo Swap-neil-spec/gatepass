@@ -1,0 +1,26 @@
+{
+  "name": "@gatepass/evidence",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Write an offline evidence bundle for one agent. Sample data only. Not a books-and-records program.",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@gatepass/decision-receipt": "*",
+    "@gatepass/kit": "*",
+    "@gatepass/mcp-gatepass": "*"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}
