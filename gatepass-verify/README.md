@@ -106,6 +106,19 @@ ACTION-v1 files under `fixtures/action/published/` are vectors from Aqta-ai/atte
 - There is no clock inside a receipt. Pass `--now` when you want a reproducible expiry check. The default clock is the machine clock.
 - Node.js 20 or newer.
 
+## Conformance corpora
+
+`gatepass-verify conformance` is opt-in. `npm test` does not download anything. The fetch script is `scripts/fetch-corpus.mjs`, and `npm run conformance` runs that script and then the command. Downloaded bytes stay in `.conformance-cache/`, which is gitignored. They are not vendored.
+
+The command checks two corpora whose licenses were read before the fetch:
+
+- Asqav `verifier/conformance-vectors`, Apache-2.0 for Asqav-authored material (`conformance/NOTICE`). The fetch stops if that notice does not name the grant.
+- AER-1 corpus index at `https://zambo.dev/aer1/corpus.json`, MIT (`LICENSE` beside `base_url`). The fetch stops if that file does not show the MIT grant.
+
+Implemented formats are `keel-permit`, `haps`, `action-v1`, and `afr`. A vector in any other format is `unsupported`. That is not a pass. If auto-detect claims one of the four formats for a corpus format this tool does not implement, the row is a `mismatch`, not a pass. Exit 0 means there was no mismatch. Exit 2 means at least one mismatch. Unsupported and license-unclear rows do not by themselves fail the command.
+
+This tool is not the only cross-format checker. Asqav ships its own verifier. AER-1 ships its own corpus and runners. Nothing here invented attenuation, cascade revocation, or offline receipts.
+
 ## Development
 
 ```bash

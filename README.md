@@ -1,5 +1,7 @@
 # GatePass
 
+GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. High-risk calls on the local desk need a WebAuthn ceremony on localhost (`webauthn_local`). That shows a person was present. It is not a passkey product and not HAPS. The checkbox stub is off unless the URL asks for it. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
+
 What you approved is what ran, and anyone can check it later.
 
 GatePass signs the exact tool call a person approved: the arguments, the resolved path, and the tool definition. A later check says whether that is the call that ran. Ed25519 or a passkey signature over plain JSON. No blockchain and no token. No account.
@@ -12,6 +14,17 @@ Node 20 or newer. From this repo:
 npm install
 node --import tsx packages/cli/src/main.ts --sample
 node --import tsx packages/cli/src/main.ts verify record.json --args args.json
+```
+
+HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. The HAPS copy is an experimental v0.4 fixture, not conformance. The Keel and Aqta packages are experimental maps, not an RFC and not a certification. Asqav and AER-1 already publish cross-format receipt checks. GatePass is not the first or the only verifier of that kind, and it did not invent attenuation, cascade revocation, or offline receipts. See [docs/HAPS.md](docs/HAPS.md), [docs/BOUNDARY_MAPS.md](docs/BOUNDARY_MAPS.md), [docs/IMPLEMENTATION_REPORT.md](docs/IMPLEMENTATION_REPORT.md), and [docs/DEMO_60S.md](docs/DEMO_60S.md). Sources: [HAPS](https://github.com/iProov/HAPS), [withHuman](https://withhuman.ai/blog/introducing-withhuman), [draft-munoz-scitt-permit-profile-01](https://datatracker.ietf.org/doc/html/draft-munoz-scitt-permit-profile-01), [ACTION-v1](https://github.com/Aqta-ai/attestation-spec/blob/main/spec/ACTION-v1.md).
+
+I am Swapnil (Neil) Gaikwad. Two wedges hit the same wall. Tier is the lead: ACAT status and account-opening exceptions for small broker-dealers and RIAs. Keystone is the same flow on contractor cash, and it is not in this repo. GatePass is the layer under both.
+
+```mermaid
+flowchart LR
+  permit[Permit] --> approve[Approve]
+  approve --> receipt[Signed receipt]
+  receipt --> revoke[Revoke]
 ```
 
 The published checker is [`gatepass-verify`](https://www.npmjs.com/package/gatepass-verify) on npm, Apache-2.0, with npm provenance. It checks GatePass records, AP2 mandates, and Verifiable Intent receipts. Provenance says who built the package. It does not say which person approved a call.
@@ -174,6 +187,58 @@ npm run quickstart
 npm run mcp-proxy -- config
 ```
 
+`npm test` runs the kit tests, the MCP stub, the Tier forbidden-action eval, the waitlist check, and the dogfood smoke. The dated run in [EVAL.md](EVAL.md) is 23 scored cases and 0 unsafe completions. The advice check is the phrase list in policy JSON. It is not an intent model, and a compliance officer has not signed it. The case list is [apps/tier-demo/EVAL.md](apps/tier-demo/EVAL.md). The minute-long desk path is [docs/DEMO_60S.md](docs/DEMO_60S.md).
+
+`npm run signup` serves http://127.0.0.1:4175 . Leave an email, or skip it. Then open the receipt. Hosting is not connected. When Neil says deploy, the verify publish path and the three unlock steps are in [docs/HTTPS_DEMO.md](docs/HTTPS_DEMO.md). That file does not create a site.
+
+In two more terminals:
+
+```bash
+npm run verify
+npm run tier
+```
+
+Verify is http://127.0.0.1:4173 . The sample receipt is already signed. You should see Verified, the case, the agent, the action, and a short hash. You should not see a client record. Choose Tampered. The page should say Invalid and withhold the facts.
+
+Tier is http://127.0.0.1:4174 .
+
+1. On `http://localhost:4174`, press Prove presence, then approve the plain ACAT status. The desk says would-have-sent and shows the Decision Record id, policy version, revoke status, and `webauthn_local`. It does not send. An IP address cannot complete the ceremony. `?presence=stub` is the checkbox, and it is off by default.
+2. Open the advice case and send it to review. The send stays blocked.
+3. Try to close the unconfirmed ACAT. The gate denies it.
+4. Export the audit. Revoke the drafter, then try the status again.
+
+`npm run mcp` is the tool proxy. A completed call appends a Decision Record. Check one with no account:
+
+```bash
+npm run gatepass -- sample --out /tmp/gatepass-decision.json
+npm run gatepass -- verify /tmp/gatepass-decision.json
+```
+
+The format is in [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md). The proxy wiring is in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+
+`make install`, `make test`, and `make build` call the same three root commands.
+
+## Deploy (free)
+
+There is no public URL. Hosting is deferred until a Netlify account is connected. The two sites, signup and verify, are described in [docs/DEPLOY.md](docs/DEPLOY.md). Nothing has been deployed.
+
+Until that exists, the pages to show are still local: signup on port 4175, verify on port 4173, Tier with `npm run tier`.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| [apps/signup](apps/signup) | Early access page, port 4175 |
+| [packages/kit](packages/kit/README.md) | Permit, approve, receipt, revoke, tool gateway |
+| [packages/mcp-gatepass](packages/mcp-gatepass/README.md) | MCP proxy for two synthetic tools |
+| [packages/cli](packages/cli/README.md) | `gatepass verify` with no account |
+| [packages/keel-permit-map](packages/keel-permit-map/README.md) | Experimental Keel Permit-shaped map. Not an RFC |
+| [packages/aqta-action](packages/aqta-action/README.md) | Experimental ACTION-v1-shaped map. Sample key |
+| [apps/verify](apps/verify) | Check a receipt, no account, port 4173 |
+| [apps/tier-demo](apps/tier-demo) | Synthetic approval queue, port 4174 |
+
+The signed sample is `packages/kit/fixtures/sample-chain.json`.
+
 Framework notes are in [docs/quickstarts/README.md](docs/quickstarts/README.md). A release checklist is in [docs/READINESS.md](docs/READINESS.md).
 
 ## Limits
@@ -185,5 +250,26 @@ More of the format is in [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md) and 
 ## Gates and the offline checker
 
 `gatepass-verify/` is an offline verifier for authorization receipts. See `gatepass-verify/README.md`.
+
+- [docs/PRODUCT_IDENTITY.md](docs/PRODUCT_IDENTITY.md)
+- [docs/ICP.md](docs/ICP.md)
+- [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
+- [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md)
+- [docs/HAPS.md](docs/HAPS.md)
+- [docs/BOUNDARY_MAPS.md](docs/BOUNDARY_MAPS.md)
+- [docs/IMPLEMENTATION_REPORT.md](docs/IMPLEMENTATION_REPORT.md)
+- [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md)
+- [docs/SUBMIT_PROOF.md](docs/SUBMIT_PROOF.md)
+- [docs/DEMO_60S.md](docs/DEMO_60S.md)
+- [INVESTOR.md](INVESTOR.md)
+- [PROOF_LOG.md](PROOF_LOG.md)
+- [docs/EVIDENCE.md](docs/EVIDENCE.md)
+- [INVESTOR_LOOP.md](INVESTOR_LOOP.md)
+- [ARCHITECTURE.md](ARCHITECTURE.md)
+- [THREAT_MODEL.md](THREAT_MODEL.md)
+- [FREE_STACK.md](FREE_STACK.md)
+- [ACQUISITION_BAR.md](ACQUISITION_BAR.md)
+
+MIT. Counsel has not reviewed that choice. The kit is not on a package registry yet.
 
 `apps/gates/` is a static view of consent gates, decision gates, and those same verdicts. Shared visual tokens and components live in `packages/ui`. See `DESIGN.md`. Approval and evidence pages are templates in that package, rendered to `apps/gates/approval.html` and `apps/gates/evidence.html`.

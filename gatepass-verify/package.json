@@ -35,7 +35,8 @@
     "build": "tsc -p tsconfig.json && mkdir -p dist/src/vendor && cp src/vendor/nacl.js dist/src/vendor/nacl.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint . && node scripts/check-source.mjs",
-    "test": "npm run build && node --test dist/test/verify.test.js dist/test/cli.test.js",
+    "test": "npm run build && node --test dist/test/verify.test.js dist/test/cli.test.js dist/test/conformance.test.js",
+    "conformance": "node scripts/fetch-corpus.mjs && node bin/gatepass-verify.js conformance --dir .conformance-cache",
     "prepack": "npm run build",
     "fixtures": "node scripts/build-fixtures.mjs",
     "smoke": "node scripts/smoke.mjs"

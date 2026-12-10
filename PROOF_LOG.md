@@ -175,7 +175,9 @@ The local proof for 2 November is [docs/SUBMIT_READY.md](docs/SUBMIT_READY.md). 
 
 ## 2026-10-29, positioning only
 
-The paste line is now: HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. The HAPS README says the protocol does not confer standing authority or scope. Sources are [HAPS](https://github.com/iProov/HAPS) and [withHuman](https://withhuman.ai/blog/introducing-withhuman). No product code changed. The fixture remains experimental. No site was created. No test was re-run for this note, because only the docs moved.
+Superseded 5 November 2026. The sentence below was the paste line on this date. It is not the current paste. See the 2026-11-05 entry.
+
+The paste line was: HAPS (iProov) and AAP (withHuman) standardize asking and presence; HAPS itself says the mandate layer above it is out of scope. GatePass is that layer: playbook-scoped authority plus a portable, chained, revocable Decision Record anyone can verify. The HAPS README says the protocol does not confer standing authority or scope. Sources are [HAPS](https://github.com/iProov/HAPS) and [withHuman](https://withhuman.ai/blog/introducing-withhuman). No product code changed. The fixture remains experimental. No site was created. No test was re-run for this note, because only the docs moved.
 
 ## 2026-10-29, verify loop
 
@@ -232,3 +234,25 @@ The smoke inside `npm test` started at 2026-10-29T21:30:15.262Z and printed `smo
 `verifyRecord` returns Valid, Tampered, Revoked, or Rejected. A same-party record is Rejected. Tests check the same files the kit signs. `npm run verifier -- <file>` prints the word.
 
 The smoke inside `npm test` started at 2026-10-29T21:33:40.075Z and printed `smoke ok` at 2026-10-29T21:33:46.264Z. No site was created.
+
+## 2026-11-05, boundary maps
+
+The paste no longer says GatePass is the mandate layer HAPS leaves open. HAPS stays presence. AAP stays the ask. Keel Permit (cited that day as draft-munoz-scitt-permit-profile-00; superseded by -01, see the 9 November 2026 note), Aqta ACTION-v1, Microsoft AGT ADR 0030, and Project AIR already ship a boundary permit or record. Exact-argument binding is in that set. GatePass stays the playbook-scoped mandate and the portable Decision Record that composes into those chains.
+
+`packages/keel-permit-map` writes Permit-shaped JSON from a verified Decision Record and can read the draft's Appendix A.1 example. `binding_request_hash` is the exact-arg digest with the `sha256:` prefix removed. An optional closure copies that digest into `dispatch_request_digest_v1`. There is no COSE_Sign1 and no SCITT registration. The package does not claim authorship of the draft.
+
+`packages/aqta-action` writes an ACTION-v1-shaped record. Approved maps to `ALLOWED`. Denied, escalated, and revoked map to `BLOCKED`. The signature is the sample auditor key. Three public vectors from `Aqta-ai/attestation-spec` verify when the caller pins the key in that repo's vector README. A tampered outcome fails. This is not the full suite and not conformance. Aqta is not a partner.
+
+`modelVersion`, `promptHash`, and `outputHash` stay designed to support recordkeeping. No site was created. Nothing was published. Nothing was sent.
+
+## 2026-11-09, permit profile -01
+
+`@gatepass/keel-permit-map` now targets draft-munoz-scitt-permit-profile-01, published 18 July 2026. The -00 expiry line is gone. The package is an experimental map to that draft. It is not authorship, not an RFC, and not a certification.
+
+-01 adds authorization-lineage vocabulary and does not name the JSON keys for a parent Permit identifier, an Authority Representation, or a Comparator Profile. Those keys in this repo are local, under `decision_details.gatepass_authority_lineage`. The local comparator `gatepass.playbook-exact-arg.v1` treats a playbook mandate as the parent and one exact-arg permit as the child. A wider tool, amount, or destination is not attenuated. A revoked parent mandate is not attenuated. The authority hash is not a COSE signature and not a SCITT Receipt. `signed_or_chain_committed` stays false.
+
+The boundary note names Kihan (5 November 2026) and GreenboardGo2.0 (26 October 2026) beside Keel, Aqta ACTION-v1, and AGT ADR 0030. GatePass's angle in that note is a playbook-scoped mandate and a portable revocable Decision Record. The 16 November 2026 note below withdraws any reading of this line as a claim that attenuation originated here. No site was created. Nothing was published. Nothing was sent.
+
+## 2026-11-16, attenuation across drafts
+
+Attenuation and cascade revocation are already specified in draft-hulea-wimse-agent-mandate-01 (1 November 2026) and draft-nelson-agent-delegation-receipts-11 (9 October 2026). This repo does not originate them. `@gatepass/keel-permit-map` adds an experimental independent comparator for those semantics, beside `gatepass.playbook-exact-arg.v1`. The hulea-01 profile accepts an equal-scope child. The nelson-11 profile rejects it. A revoked middle ancestor fails both walks. The mapping from playbook fields sits in `decision_details.gatepass_local_draft_view`. No site was created. Nothing was published. Nothing was sent.

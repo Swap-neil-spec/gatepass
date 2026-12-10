@@ -52,6 +52,12 @@ A chain is valid when each `prevHash` is the previous `payloadHash`.
 
 The embeddable checker is [packages/verifier](../packages/verifier/README.md), package name `@gatepass/verifier`. The page is already named `@gatepass/verify`. Neither package is published to npm.
 
+## Composition
+
+This file is the GatePass Decision Record. It is not a pre-execution permit profile. Keel Permit (`draft-munoz-scitt-permit-profile-01`, published 18 July 2026), Aqta ACTION-v1, Microsoft AGT ADR 0030, and Project AIR already define boundary permits or records. Exact-argument binding is in that set. This spec does not claim that slot is empty.
+
+`packages/keel-permit-map` and `packages/aqta-action` are experimental field maps from a verified Decision Record. They are not authorship of the draft, not an RFC, and not a certification. A verifier of this file still uses the checks above. The maps do not replace it. The note is [BOUNDARY_MAPS.md](BOUNDARY_MAPS.md).
+
 ## Issue one
 
 Node 20 or newer. Package `gatepass-verify`, version 0.1.0.

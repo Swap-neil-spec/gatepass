@@ -1,0 +1,47 @@
+{
+  "id": "dr_denial_dropped",
+  "decision": "allow",
+  "reason": "gatepass-verified",
+  "subject_type": "gatepass.agent",
+  "subject_id": "drafter-02",
+  "action_name": "draft_status",
+  "policy_id": "tier-sample-v1",
+  "policy_version": "2026-10-28",
+  "created_at": "2026-10-29T00:00:00.000Z",
+  "binding_request_hash": "a32d9518cbe8f32aa666132f3098e24729c11cb11193b91ffbe96d45c76698d9",
+  "decision_details": {
+    "profile": "draft-munoz-scitt-permit-profile-01",
+    "experimental": true,
+    "cose": false,
+    "scitt": false,
+    "gatepass_kind": "gatepass.decision",
+    "gatepass_id": "dr_denial_dropped",
+    "playbook_id": "pb_sample_desk_ops",
+    "playbook_version": "2026-10-29",
+    "revoke_status": "active",
+    "gatepass_authority_lineage": {
+      "comparator_profile": "gatepass.playbook-exact-arg.v1",
+      "parent_permit_id": "pm_pb_sample_desk_ops",
+      "parent_authority_hash": "a16606c63705f1afaaf6f47807fb2da69e1e9a473b8eb3fa73d577e24fc5398c",
+      "authority_representation": {
+        "playbook_id": "pb_sample_desk_ops",
+        "playbook_version": "2026-10-29",
+        "tools": [
+          "draft_status"
+        ],
+        "max_amount": 25000,
+        "destinations": [
+          "clearing",
+          "client_of_record"
+        ],
+        "use": "once",
+        "binding_request_hash": "a32d9518cbe8f32aa666132f3098e24729c11cb11193b91ffbe96d45c76698d9"
+      },
+      "authority_hash": "73e5dfb0483eda9da2e41e396071b5ac9cb7dee87be48db2e61f9da93008038f"
+    },
+    "gatepass_local_draft_view": {
+      "max_depth": 0
+    },
+    "result": "recorded"
+  }
+}

@@ -1,4 +1,5 @@
 import { readFileSync, statSync } from "node:fs";
+import { IMPLEMENTED_FORMATS, renderTable, runDirectory } from "./conformance.js";
 import { formatText, exitCode } from "./result.js";
 import { DEFAULT_MAX_BYTES } from "./text.js";
 import type { FormatSelection, VerifyOptions } from "./types.js";
@@ -25,6 +26,7 @@ const defaultIo: CliIo = {
 };
 
 export async function main(argv: readonly string[], io: CliIo = defaultIo): Promise<number> {
+  if (argv[0] === "conformance") return conformanceCommand(argv.slice(1), io);
   const parsed = parseArgs(argv);
   if ("error" in parsed) {
     io.stderr(`${parsed.error}\n`);
@@ -147,9 +149,46 @@ function parseArgs(argv: readonly string[]): ParsedArgs | { error: string } {
   return parsed;
 }
 
+function conformanceCommand(argv: readonly string[], io: CliIo): number {
+  const json = argv.includes("--json");
+  const dirFlag = argv.indexOf("--dir");
+  const dir = dirFlag >= 0 ? argv[dirFlag + 1] : undefined;
+  if (!dir || dir.startsWith("--")) {
+    io.stderr("gatepass-verify conformance --dir <corpus-index> [--json]\n");
+    io.stderr("The directory is produced by scripts/fetch-corpus.mjs. This command does not use the network.\n");
+    return 1;
+  }
+  let reports;
+  try {
+    reports = runDirectory(dir, new Date("2026-11-19T15:00:00Z"));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "corpus index could not be read";
+    io.stderr(`${message}\n`);
+    return 1;
+  }
+  const mismatches = reports.filter((item) => item.disposition === "mismatch").length;
+  const note = [
+    `Implemented formats: ${IMPLEMENTED_FORMATS.join(", ")}.`,
+    "Unsupported means this tool does not check that format. It is not a pass.",
+    "A mismatch means auto-detect claimed a format this tool does not implement, or a handled format disagreed with the corpus.",
+  ].join(" ");
+  if (json) {
+    io.stdout(`${JSON.stringify({ note, table: renderTable(reports), reports }, null, 2)}\n`);
+  } else {
+    io.stdout(`${renderTable(reports)}\n\n${note}\n`);
+    if (mismatches > 0) {
+      for (const item of reports) {
+        if (item.disposition === "mismatch") io.stdout(`${item.corpus} ${item.id}: ${item.detail}\n`);
+      }
+    }
+  }
+  return mismatches > 0 ? 2 : 0;
+}
+
 function usage(): string {
   return [
     "gatepass-verify <file> [--json] [--format auto|keel-permit|haps|action-v1|afr]",
+    "gatepass-verify conformance --dir <corpus-index> [--json]",
     "                   [--now <iso>] [--key <id>=<path>] [--aud <audience>]",
     "",
     "Read one receipt file and print a verdict for each record.",

@@ -2,7 +2,7 @@
 
 29 October 2026. This package turns one approved [Agent Approval Protocol](https://agentapprovalprotocol.io/specification/reference/openapi) request into a GatePass Decision Record. withHuman is one provider of that protocol. [withHuman](https://withhuman.ai/blog/introducing-withhuman) is the public introduction. This repo does not call withHuman, and withHuman is not a customer, a partner, or a certification.
 
-GatePass stays the mandate and receipt layer. AAP is the ask and the decision. This adapter does not route, escalate, or approve by itself.
+GatePass stays the playbook-scoped mandate and the Decision Record. AAP is the ask and the decision. This adapter does not route, escalate, or approve by itself. Boundary permits and records already exist elsewhere. See [docs/BOUNDARY_MAPS.md](../../docs/BOUNDARY_MAPS.md).
 
 The wire contract read for this file is AAP 1.0.0, Apache-2.0, on 29 October 2026. `Decision` there is `status`, `note`, `decided_at`, and `expires_at` when approved. It has no requester and no approver. `context` is runtime information and, in the spec, does not establish identity. The parties come from the mandate file below. That file is GatePass, not AAP.
 
