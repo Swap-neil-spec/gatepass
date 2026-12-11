@@ -95,14 +95,17 @@ test("a flipped signature byte is Tampered", () => {
   assert.equal(verifyDecision(broken).status, "Tampered");
 });
 
-test("the challenge is the action hash plus a nonce", () => {
+test("the action challenge digest requires a nonce and is not a bare action hash", () => {
   const nonce = randomBytes(16);
   const challenge = exactActionChallenge(action, nonce);
-  assert.equal(challenge.length, 48);
-  const hash = actionHash(action).slice("sha256:".length);
-  let prefix = "";
-  for (const byte of challenge.subarray(0, 32)) prefix += byte.toString(16).padStart(2, "0");
-  assert.equal(prefix, hash);
-  assert.deepEqual(challenge.subarray(32), nonce);
+  assert.equal(challenge.length, 32);
+  const bare = actionHash(action).slice("sha256:".length);
+  let hex = "";
+  for (const byte of challenge) hex += byte.toString(16).padStart(2, "0");
+  assert.notEqual(hex, bare);
+  assert.deepEqual(exactActionChallenge(action, nonce), challenge);
+  const other = randomBytes(16);
+  assert.notDeepEqual(exactActionChallenge(action, other), challenge);
   assert.throws(() => exactActionChallenge(action, randomBytes(8)), /nonce/);
+  assert.throws(() => exactActionChallenge(action, new Uint8Array()), /nonce/);
 });

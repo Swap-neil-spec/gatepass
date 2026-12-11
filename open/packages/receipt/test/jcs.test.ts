@@ -46,7 +46,8 @@ test("JCS matches the kit canonical form for an action preimage", () => {
   assert.equal(jcs(preimage), canonical(preimage));
 });
 
-test("non-finite numbers and lone surrogates are rejected", () => {
+test("non-finite numbers, lone surrogates, and prototype keys are rejected", () => {
   assert.throws(() => jcs({ n: Number.NaN }), /non_finite/);
   assert.throws(() => jcs("\uD800"), /lone_surrogate/);
+  assert.throws(() => jcs({ ["__proto__"]: { admin: true } }), /bad_key/);
 });

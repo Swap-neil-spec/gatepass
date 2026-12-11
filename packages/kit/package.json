@@ -22,6 +22,7 @@
     "fixture": "node --import tsx scripts/write-fixture.ts"
   },
   "dependencies": {
+    "@gatepass/receipt": "*",
     "@noble/ed25519": "2.2.3",
     "@noble/hashes": "1.7.1"
   },

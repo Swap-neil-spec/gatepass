@@ -10,8 +10,6 @@ export interface ServerConfig {
   issuer: string;
   oauthPublicKeyPem: string | null;
   approverUrl: string;
-  passkeyOrigins: string[];
-  rpId: string;
   stateSecret: string;
   signingKey: Uint8Array;
   approvalWindowMs: number;
@@ -47,8 +45,6 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ServerConfi
     issuer: env.GATEPASS_OAUTH_ISSUER ?? "https://auth.usegatepass.com",
     oauthPublicKeyPem: env.GATEPASS_OAUTH_PUBLIC_KEY ?? null,
     approverUrl: env.GATEPASS_APPROVER_URL ?? "http://localhost:4177",
-    passkeyOrigins: (env.GATEPASS_PASSKEY_ORIGINS ?? "http://localhost:4177,http://localhost:4174").split(",").map((item) => item.trim()).filter(Boolean),
-    rpId: env.GATEPASS_RP_ID ?? "localhost",
     stateSecret,
     signingKey: env.GATEPASS_SIGNING_KEY ? hexToBytes(env.GATEPASS_SIGNING_KEY) : randomBytes(32),
     approvalWindowMs: numberEnv(env.GATEPASS_APPROVAL_WINDOW_MS, 300_000),

@@ -1,5 +1,5 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
-import { challengeBinds, type ExactAction } from "@gatepass/receipt";
+import { exactActionChallenge, type ExactAction } from "@gatepass/receipt";
 
 export interface PostedAssertion {
   credentialId: string;
@@ -10,12 +10,22 @@ export interface PostedAssertion {
 }
 
 const B64URL = /^[A-Za-z0-9_-]+$/;
+const CLIENT_DATA_KEYS = new Set(["type", "challenge", "origin", "crossOrigin"]);
+
+/** The relying party id is the approver origin's hostname. One origin, no list. */
+export function passkeyBinding(approverUrl: string): { origin: string; rpId: string } {
+  const url = new URL(approverUrl);
+  if (url.username !== "" || url.password !== "" || url.hash !== "") throw new Error("origin");
+  const localhost = url.protocol === "http:" && url.hostname === "localhost";
+  if (url.protocol !== "https:" && !localhost) throw new Error("origin");
+  return { origin: url.origin, rpId: url.hostname };
+}
 
 export function verifyPasskeyAssertion(input: {
   assertion: PostedAssertion;
   action: ExactAction;
   nonce: Uint8Array;
-  origins: readonly string[];
+  origin: string;
   rpId: string;
 }): boolean {
   const clientBytes = fromB64url(input.assertion.clientDataJSON);
@@ -23,16 +33,25 @@ export function verifyPasskeyAssertion(input: {
   const sigBytes = fromB64url(input.assertion.signature);
   const spki = fromB64url(input.assertion.publicKey);
   if (!clientBytes || !authBytes || !sigBytes || !spki || authBytes.length < 37) return false;
-  let client: { type?: unknown; challenge?: unknown; origin?: unknown };
+  let client: Record<string, unknown>;
   try {
-    client = JSON.parse(new TextDecoder().decode(clientBytes)) as { type?: unknown; challenge?: unknown; origin?: unknown };
+    client = JSON.parse(new TextDecoder().decode(clientBytes)) as Record<string, unknown>;
   } catch {
     return false;
   }
+  if (Object.keys(client).some((key) => !CLIENT_DATA_KEYS.has(key))) return false;
   if (client.type !== "webauthn.get" || typeof client.challenge !== "string" || typeof client.origin !== "string") return false;
-  if (!input.origins.includes(client.origin)) return false;
+  if (client.crossOrigin !== false) return false;
+  if (client.origin !== input.origin) return false;
+  if (input.rpId !== originHost(input.origin)) return false;
   const challenge = fromB64url(client.challenge);
-  if (!challenge || !challengeBinds(challenge, input.action, input.nonce)) return false;
+  let expected: Uint8Array;
+  try {
+    expected = exactActionChallenge(input.action, input.nonce);
+  } catch {
+    return false;
+  }
+  if (!challenge || challenge.length !== expected.length || !challenge.equals(expected)) return false;
   const rpHash = createHash("sha256").update(input.rpId).digest();
   if (!rpHash.equals(authBytes.subarray(0, 32))) return false;
   const flags = authBytes[32] ?? 0;
@@ -75,6 +94,14 @@ export function toB64url(bytes: Uint8Array): string {
 function derFromRaw(raw: Buffer): Buffer {
   const body = Buffer.concat([derInt(raw.subarray(0, 32)), derInt(raw.subarray(32))]);
   return Buffer.concat([Buffer.from([0x30, body.length]), body]);
+}
+
+function originHost(origin: string): string {
+  try {
+    return new URL(origin).hostname;
+  } catch {
+    return "";
+  }
 }
 
 function derInt(part: Buffer): Buffer {

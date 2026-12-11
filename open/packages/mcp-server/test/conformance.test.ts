@@ -8,6 +8,7 @@ import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotoc
 import { createSoftwarePasskey } from "@gatepass/kit";
 import { verifyDecision } from "@gatepass/receipt";
 import { createApp } from "../src/app.js";
+import { ApprovalStore } from "../src/store.js";
 import type { ServerConfig } from "../src/config.js";
 import { fromB64url } from "../src/passkey.js";
 
@@ -31,9 +32,7 @@ function config(overrides: Partial<ServerConfig> = {}): ServerConfig {
     oauth: "off",
     issuer: "http://127.0.0.1:8787",
     oauthPublicKeyPem: null,
-    approverUrl: "http://localhost:4177",
-    passkeyOrigins: ["http://localhost:4177", "http://localhost:4174"],
-    rpId: "localhost",
+    approverUrl: "http://localhost:4174",
     stateSecret: "0123456789abcdef0123456789abcdef",
     signingKey: new Uint8Array(32).fill(7),
     approvalWindowMs: 5_000,
@@ -88,7 +87,6 @@ async function approveAt(app: ReturnType<typeof createApp>, url: string, decisio
   const passkey = createSoftwarePasskey(approverId);
   const assertion = passkey.assertExactAction(
     { firmId: body.firmId, agentId: body.agentId, permitId: body.permitId, tool: body.tool, args: body.args },
-    id,
     nonce,
   );
   const posted = await app.fetch(
@@ -113,6 +111,13 @@ async function approveAt(app: ReturnType<typeof createApp>, url: string, decisio
   assert.equal(posted.status, 200, await posted.clone().text());
   return { token, callback, id };
 }
+
+test("an HMAC round id can be spent only once", () => {
+  const store = new ApprovalStore(config());
+  assert.equal(store.consumeRound("st_abcdef12"), true);
+  assert.equal(store.consumeRound("st_abcdef12"), false);
+  assert.equal(store.consumeRound("short"), false);
+});
 
 test("tools publish titles and read or destructive hints", async () => {
   const app = createApp(config());

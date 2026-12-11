@@ -8,6 +8,7 @@ import {
 } from "@modelcontextprotocol/server";
 import * as z from "zod";
 import type { ServerConfig } from "./config.js";
+import { randomId } from "@gatepass/receipt";
 import { ApprovalStore, type ApprovalRequest } from "./store.js";
 
 const argsSchema = z.record(z.string(), z.unknown());
@@ -36,6 +37,7 @@ const verifySchema = z.object({
 interface RoundState {
   id: string;
   actionHash: string;
+  jti: string;
 }
 
 type ToolResult = CallToolResult | InputRequiredResult;
@@ -141,10 +143,16 @@ async function requestApproval(
           url,
         }),
       },
-      requestState: await codec.mint({ id: request.id, actionHash: request.actionHash }, ctx as Parameters<typeof codec.mint>[1]),
+      requestState: await codec.mint(
+        { id: request.id, actionHash: request.actionHash, jti: randomId("st") },
+        ctx as Parameters<typeof codec.mint>[1],
+      ),
     });
   }
 
+  if (!store.consumeRound(state.jti)) {
+    return toolError("replay", "This approval round was already used.");
+  }
   const request = store.get(state.id);
   if (!request || request.tenant !== tenant || request.actionHash !== state.actionHash) {
     return toolError("drift", "The approval round does not match this action.");

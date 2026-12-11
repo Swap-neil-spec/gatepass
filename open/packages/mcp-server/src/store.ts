@@ -12,7 +12,7 @@ import {
   type Verdict,
 } from "@gatepass/receipt";
 import type { ServerConfig } from "./config.js";
-import { toB64url, verifyPasskeyAssertion, type PostedAssertion } from "./passkey.js";
+import { passkeyBinding, toB64url, verifyPasskeyAssertion, type PostedAssertion } from "./passkey.js";
 
 export type RequestStatus = "pending" | "approved" | "denied" | "declined" | "cancelled" | "expired" | "rejected";
 
@@ -47,6 +47,7 @@ export class ApprovalStore {
   private readonly waiters = new Map<string, Set<(request: ApprovalRequest) => void>>();
   private readonly recent = new Map<string, number[]>();
   private readonly revoked = new Set<string>();
+  private readonly usedRounds = new Set<string>();
   private readonly devices = new Map<string, { publicKey: string; approverId: string }>();
 
   constructor(private readonly config: ServerConfig) {}
@@ -182,12 +183,13 @@ export class ApprovalStore {
     if (known && (known.publicKey !== input.assertion.publicKey || known.approverId !== input.approverId)) {
       return { ok: false, error: "passkey" };
     }
+    const binding = passkeyBinding(this.config.approverUrl);
     const signed = verifyPasskeyAssertion({
       assertion: input.assertion,
       action: request.action,
       nonce: request.nonce,
-      origins: this.config.passkeyOrigins,
-      rpId: this.config.rpId,
+      origin: binding.origin,
+      rpId: binding.rpId,
     });
     if (!signed) return { ok: false, error: "passkey" };
     request.nonceUsed = true;
@@ -217,6 +219,12 @@ export class ApprovalStore {
     request.status = verdict.status === "Rejected" ? "rejected" : input.decision === "approve" ? "approved" : "denied";
     this.wake(request);
     return { ok: true, request };
+  }
+
+  consumeRound(jti: string): boolean {
+    if (!/^[A-Za-z0-9_-]{8,80}$/.test(jti) || this.usedRounds.has(jti)) return false;
+    this.usedRounds.add(jti);
+    return true;
   }
 
   revoke(payloadHash: string): void {

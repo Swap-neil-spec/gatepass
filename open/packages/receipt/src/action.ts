@@ -1,4 +1,5 @@
-import { digest, sha256Hex } from "./crypto.js";
+import { sha256 } from "@noble/hashes/sha256";
+import { digest, sha256Hex, utf8 } from "./crypto.js";
 import { jcs } from "./jcs.js";
 
 export interface ExactAction {
@@ -33,16 +34,28 @@ export function actionDigestBytes(action: ExactAction): Uint8Array {
 }
 
 /**
- * WebAuthn challenge: the 32-byte action hash, then the nonce.
- * The nonce is 16 to 64 bytes so a signed challenge cannot be replayed.
+ * WebAuthn challenge. The nonce is inside the hashed preimage, and it is required.
+ * A challenge that is only the action hash does not bind this approval.
  */
 export function exactActionChallenge(action: ExactAction, nonce: Uint8Array): Uint8Array {
-  if (nonce.length < 16 || nonce.length > 64) throw new Error("nonce");
-  const digestBytes = actionDigestBytes(action);
-  const out = new Uint8Array(digestBytes.length + nonce.length);
-  out.set(digestBytes, 0);
-  out.set(nonce, digestBytes.length);
-  return out;
+  if (!(nonce instanceof Uint8Array) || nonce.length < 16 || nonce.length > 64) throw new Error("nonce");
+  rejectBanned(action.args);
+  const text = jcs({
+    v: 1,
+    firmId: action.firmId,
+    agentId: action.agentId,
+    permitId: action.permitId,
+    tool: action.tool,
+    args: action.args,
+    nonce: base64Url(nonce),
+  });
+  return sha256(utf8(text));
+}
+
+export function canonicalArgs(value: unknown): Record<string, unknown> {
+  const parsed = JSON.parse(jcs(value)) as unknown;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("arguments");
+  return parsed as Record<string, unknown>;
 }
 
 export function challengeBinds(challenge: Uint8Array, action: ExactAction, nonce: Uint8Array): boolean {
@@ -55,6 +68,12 @@ export function challengeBinds(challenge: Uint8Array, action: ExactAction, nonce
 
 export function hashToken(token: string): string {
   return sha256Hex(token);
+}
+
+function base64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
 function rejectBanned(value: unknown, depth = 0): void {
