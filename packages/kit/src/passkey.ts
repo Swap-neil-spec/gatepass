@@ -33,7 +33,14 @@ export interface PasskeyAssertion {
   signature: string;
   parametersDigest: string;
   rpId: typeof PASSKEY_RP_ID;
-  origin: typeof PASSKEY_ORIGIN;
+  origin: string;
+}
+
+export interface PasskeyVerifyOptions {
+  origin?: string;
+  requireDecisionId?: boolean;
+  /** Set only after WebCrypto has checked the ES256 signature. Ignored when Node crypto is present. */
+  signatureVerified?: boolean;
 }
 
 export interface PasskeyDecision {
@@ -45,7 +52,7 @@ export interface PasskeyDecision {
 
 export interface SoftwarePasskey {
   registration: ApproverPasskey;
-  assertExactAction(action: ExactAction, decisionId: string): PasskeyAssertion;
+  assertExactAction(action: ExactAction, decisionId: string, nonce?: Uint8Array): PasskeyAssertion;
 }
 
 export interface PasskeyCheck {
@@ -73,6 +80,16 @@ type NodeProcess = {
 };
 
 let rpIdHash: Uint8Array | null = null;
+
+export function exactActionChallenge(action: ExactAction, nonce?: Uint8Array): Uint8Array {
+  const digest = actionParametersDigest(action).bytes;
+  if (!nonce || nonce.length === 0) return digest;
+  if (nonce.length < 16 || nonce.length > 64) throw new Error("nonce");
+  const out = new Uint8Array(digest.length + nonce.length);
+  out.set(digest, 0);
+  out.set(nonce, digest.length);
+  return out;
+}
 
 export function actionParametersDigest(action: ExactAction): { hex: string; bytes: Uint8Array } {
   const text = canonical({
@@ -102,10 +119,10 @@ export function createSoftwarePasskey(approverId: string): SoftwarePasskey {
   let signCount = 0;
   return {
     registration,
-    assertExactAction(action, decisionId) {
+    assertExactAction(action, decisionId, nonce) {
       signCount += 1;
       const digest = actionParametersDigest(action);
-      const challenge = base64url(digest.bytes);
+      const challenge = base64url(exactActionChallenge(action, nonce));
       const client = clientData(challenge, decisionId);
       const authData = authenticatorData(signCount);
       const signature = node.sign("sha256", signedBytes(authData, client), privateKey);
@@ -128,7 +145,33 @@ export function bindPasskeyDecision(record: DecisionRecordDoc, assertion: Passke
   return { v: 1, kind: "gatepass.passkey-decision", record, assertion };
 }
 
-export function verifyPasskeyDecision(value: unknown, action: ExactAction, keys: readonly ApproverPasskey[]): PasskeyCheck {
+export function passkeyAssertionFromBrowser(input: {
+  credentialId: Uint8Array;
+  authenticatorData: Uint8Array;
+  clientDataJSON: Uint8Array;
+  signature: Uint8Array;
+  parametersDigest: string;
+  origin: string;
+}): PasskeyAssertion {
+  return {
+    v: 1,
+    kind: "webauthn.get",
+    credentialId: base64url(input.credentialId),
+    authenticatorData: base64url(input.authenticatorData),
+    clientDataJSON: base64url(input.clientDataJSON),
+    signature: base64url(input.signature),
+    parametersDigest: input.parametersDigest,
+    rpId: PASSKEY_RP_ID,
+    origin: input.origin,
+  };
+}
+
+export function verifyPasskeyDecision(
+  value: unknown,
+  action: ExactAction,
+  keys: readonly ApproverPasskey[],
+  options: PasskeyVerifyOptions = {},
+): PasskeyCheck {
   const envelope = readEnvelope(value);
   if (!envelope) return { ok: false, errors: ["schema_invalid"] };
   const errors: string[] = [];
@@ -159,20 +202,26 @@ export function verifyPasskeyDecision(value: unknown, action: ExactAction, keys:
   const clientBytes = fromB64url(assertion.clientDataJSON);
   const authBytes = fromB64url(assertion.authenticatorData);
   const sigBytes = fromB64url(assertion.signature);
-  if (!clientBytes || !authBytes || !sigBytes || authBytes.length !== 37) {
+  if (!clientBytes || !authBytes || !sigBytes || authBytes.length < 37) {
     push(errors, "schema_invalid");
     return finish(errors);
   }
+  const expectedOrigin = options.origin ?? PASSKEY_ORIGIN;
   const client = readClientData(clientBytes);
-  if (!client || client.type !== "webauthn.get" || client.origin !== PASSKEY_ORIGIN || client.crossOrigin !== false) {
+  if (!client || client.type !== "webauthn.get" || client.origin !== expectedOrigin || client.crossOrigin !== false) {
     push(errors, "client_data");
   }
-  if (!client || client.decisionId !== record.id) push(errors, "decision_mismatch");
+  if (options.requireDecisionId === false) {
+    if (client && client.decisionId !== undefined && client.decisionId !== record.id) push(errors, "decision_mismatch");
+  } else if (!client || client.decisionId !== record.id) {
+    push(errors, "decision_mismatch");
+  }
   const challenge = client ? fromB64url(client.challenge) : null;
-  if (!challenge || !equalBytes(challenge, digest.bytes)) push(errors, "challenge_mismatch");
-  if (challenge && assertion.parametersDigest !== toHex(challenge)) push(errors, "digest_mismatch");
-  if (assertion.rpId !== PASSKEY_RP_ID || assertion.origin !== PASSKEY_ORIGIN) push(errors, "origin_mismatch");
-  if (!equalBytes(authBytes.subarray(0, 32), rpHash()) || authBytes[32] !== 0x05) push(errors, "authenticator_data");
+  if (!challenge || !challengeBinds(challenge, digest.bytes)) push(errors, "challenge_mismatch");
+  if (assertion.parametersDigest !== digest.hex) push(errors, "digest_mismatch");
+  if (assertion.rpId !== PASSKEY_RP_ID || assertion.origin !== expectedOrigin) push(errors, "origin_mismatch");
+  const flags = authBytes[32] ?? 0;
+  if (!equalBytes(authBytes.subarray(0, 32), rpHash()) || (flags & 0x05) !== 0x05) push(errors, "authenticator_data");
 
   const key = keys.find((item) => item.credentialId === assertion.credentialId && item.alg === -7);
   if (!key) {
@@ -183,7 +232,10 @@ export function verifyPasskeyDecision(value: unknown, action: ExactAction, keys:
   if (key.revoked) push(errors, "revoked_key");
   const node = nodeCrypto();
   const publicKey = node ? keyFromSpki(node, key.publicKey) : null;
-  if (!node || !publicKey || !node.verify("sha256", signedBytes(authBytes, clientBytes), publicKey, sigBytes)) {
+  const signed = signedBytes(authBytes, clientBytes);
+  if (node && publicKey) {
+    if (!signatureMatches(node, publicKey, signed, sigBytes)) push(errors, "signature_mismatch");
+  } else if (!options.signatureVerified) {
     push(errors, "signature_mismatch");
   }
   return finish(errors);
@@ -209,6 +261,48 @@ function authenticatorData(signCount: number): Uint8Array {
   return out;
 }
 
+function signatureMatches(node: NodeCrypto, publicKey: unknown, signed: Uint8Array, signature: Uint8Array): boolean {
+  try {
+    if (node.verify("sha256", signed, publicKey, signature)) return true;
+  } catch {
+    // A browser ES256 signature may be raw r||s. The next check converts it.
+  }
+  if (signature.length !== 64) return false;
+  try {
+    return node.verify("sha256", signed, publicKey, derFromRaw(signature));
+  } catch {
+    return false;
+  }
+}
+
+function derFromRaw(raw: Uint8Array): Uint8Array {
+  const body = concat(derInt(raw.subarray(0, 32)), derInt(raw.subarray(32)));
+  return concat(Uint8Array.of(0x30, body.length), body);
+}
+
+function derInt(part: Uint8Array): Uint8Array {
+  let start = 0;
+  while (start < part.length - 1 && part[start] === 0) start += 1;
+  let slice = part.subarray(start);
+  if ((slice[0] ?? 0) & 0x80) {
+    const padded = new Uint8Array(slice.length + 1);
+    padded.set(slice, 1);
+    slice = padded;
+  }
+  const out = new Uint8Array(slice.length + 2);
+  out[0] = 0x02;
+  out[1] = slice.length;
+  out.set(slice, 2);
+  return out;
+}
+
+function concat(left: Uint8Array, right: Uint8Array): Uint8Array {
+  const out = new Uint8Array(left.length + right.length);
+  out.set(left, 0);
+  out.set(right, left.length);
+  return out;
+}
+
 function signedBytes(authenticatorDataBytes: Uint8Array, clientDataJSON: Uint8Array): Uint8Array {
   const hash = sha256(clientDataJSON);
   const out = new Uint8Array(authenticatorDataBytes.length + hash.length);
@@ -225,7 +319,7 @@ function readEnvelope(value: unknown): PasskeyDecision | null {
   if (typeof assertion.credentialId !== "string" || typeof assertion.authenticatorData !== "string") return null;
   if (typeof assertion.clientDataJSON !== "string" || typeof assertion.signature !== "string") return null;
   if (typeof assertion.parametersDigest !== "string" || !/^[0-9a-f]{64}$/.test(assertion.parametersDigest)) return null;
-  if (assertion.rpId !== PASSKEY_RP_ID || assertion.origin !== PASSKEY_ORIGIN) return null;
+  if (assertion.rpId !== PASSKEY_RP_ID || typeof assertion.origin !== "string" || !localHttpOrigin(assertion.origin)) return null;
   return {
     v: 1,
     kind: "gatepass.passkey-decision",
@@ -266,6 +360,29 @@ function fromB64url(value: string): Uint8Array | null {
   const bytes = base64urlDecode(value);
   if (!bytes || base64url(bytes) !== value) return null;
   return bytes;
+}
+
+function challengeBinds(challenge: Uint8Array, digest: Uint8Array): boolean {
+  if (equalBytes(challenge, digest)) return true;
+  if (challenge.length < digest.length + 16) return false;
+  return equalBytes(challenge.subarray(0, digest.length), digest);
+}
+
+function localHttpOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "http:" &&
+      url.hostname === "localhost" &&
+      url.username === "" &&
+      url.password === "" &&
+      url.pathname === "/" &&
+      url.search === "" &&
+      url.hash === ""
+    );
+  } catch {
+    return false;
+  }
 }
 
 function equalBytes(left: Uint8Array, right: Uint8Array): boolean {

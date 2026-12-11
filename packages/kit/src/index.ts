@@ -37,6 +37,8 @@ export {
   actionParametersDigest,
   bindPasskeyDecision,
   createSoftwarePasskey,
+  exactActionChallenge,
+  passkeyAssertionFromBrowser,
   verifyPasskeyDecision,
 } from "./passkey.js";
 export { issuePermit, permitDigest, verifyPermit } from "./permit.js";
@@ -82,7 +84,7 @@ export {
   type WitnessProof,
 } from "./integrity.js";
 export type { HapsFixture } from "./haps.js";
-export type { ApproverPasskey, ExactAction, PasskeyAssertion, PasskeyCheck, PasskeyDecision, SoftwarePasskey } from "./passkey.js";
+export type { ApproverPasskey, ExactAction, PasskeyAssertion, PasskeyCheck, PasskeyDecision, PasskeyVerifyOptions, SoftwarePasskey } from "./passkey.js";
 export type { Playbook, PlaybookTool, ToolRisk, ToolScope } from "./playbook.js";
 export type { RestrictedSystemClass } from "./restricted.js";
 export type { SampleChain } from "./demo.js";
