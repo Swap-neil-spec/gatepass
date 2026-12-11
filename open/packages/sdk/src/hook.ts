@@ -1,4 +1,5 @@
 import type { Client } from "@modelcontextprotocol/client";
+import { canonicalArgs } from "@gatepass/receipt";
 
 export const RECEIPT_META = "com.usegatepass/receipt";
 
@@ -40,8 +41,9 @@ export async function callWithExactApproval(input: {
   call: ExactCall;
   needsApproval?: (name: string) => boolean;
 }): Promise<ToolResult> {
+  const args = canonicalArgs(input.call.arguments);
   if (input.needsApproval && !input.needsApproval(input.call.name)) {
-    return input.tool.callTool({ name: input.call.name, arguments: input.call.arguments });
+    return input.tool.callTool({ name: input.call.name, arguments: args });
   }
   const approval = await input.approver.callTool({
     name: "request_approval",
@@ -50,7 +52,7 @@ export async function callWithExactApproval(input: {
       agentId: input.call.agentId,
       permitId: input.call.permitId,
       tool: input.call.name,
-      args: input.call.arguments,
+      args,
       caseRef: input.call.caseRef,
       idempotencyKey: input.call.idempotencyKey,
       approverLabel: input.call.approverLabel,
@@ -66,7 +68,7 @@ export async function callWithExactApproval(input: {
   }
   return input.tool.callTool({
     name: input.call.name,
-    arguments: input.call.arguments,
+    arguments: args,
     _meta: { [RECEIPT_META]: view.receipt },
   });
 }

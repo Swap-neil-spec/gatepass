@@ -1,5 +1,9 @@
 """Ask GatePass before an MCP tool call.
 
+This module does not implement a second JSON canonicalizer. The TypeScript
+hook canonicalizes with the shared RFC 8785 function. Pass the same argument
+object you will send to the tool.
+
 Matches mcp.client.session.ClientSession.call_tool in the Python MCP SDK 2.3,
 which accepts meta= on the call. The receipt is stored at
 meta['com.usegatepass/receipt'], the field GatePass Guard reads.
