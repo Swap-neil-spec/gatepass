@@ -29,6 +29,7 @@
     "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@gatepass/receipt": "*",
     "@modelcontextprotocol/client": "2.5.0"
   },
   "devDependencies": {
