@@ -167,6 +167,15 @@ test("the passkey challenge is the action digest scoped to a mandatory nonce", a
   assert.notEqual(Buffer.compare(raw, Buffer.from(bare)), 0);
   const check = verifyPasskeyDecision(bound, action, [passkey.registration], { nonce: NONCE });
   assert.deepEqual(check.errors, []);
+  const extraClient = { ...client, other_keys_can_be_added_here: "do not compare clientDataJSON against a template. See https://goo.gl/yabPex" };
+  const extra = bindPasskeyDecision(record, {
+    ...bound.assertion,
+    clientDataJSON: Buffer.from(JSON.stringify(extraClient)).toString("base64url"),
+  });
+  const tolerated = verifyPasskeyDecision(extra, action, [passkey.registration], { nonce: NONCE });
+  assert.equal(tolerated.errors.includes("client_data"), false);
+  assert.equal(tolerated.errors.includes("challenge_mismatch"), false);
+  assert.ok(tolerated.errors.includes("signature_mismatch"));
   const withoutNonce = verifyPasskeyDecision(bound, action, [passkey.registration]);
   assert.equal(withoutNonce.ok, false);
   assert.ok(withoutNonce.errors.includes("challenge_mismatch"));

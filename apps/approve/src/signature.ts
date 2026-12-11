@@ -5,16 +5,13 @@ export function challengeBinds(assertion: PasskeyAssertion, action: ExactAction,
   const clientBytes = base64urlDecode(assertion.clientDataJSON);
   if (!clientBytes) return false;
   let challenge = "";
-  let keys: string[] = [];
   try {
     const client = JSON.parse(new TextDecoder().decode(clientBytes)) as Record<string, unknown>;
-    keys = Object.keys(client);
-    if (typeof client.challenge !== "string") return false;
+    if (typeof client.challenge !== "string" || client.crossOrigin === true) return false;
     challenge = client.challenge;
   } catch {
     return false;
   }
-  if (keys.some((key) => key !== "type" && key !== "challenge" && key !== "origin" && key !== "crossOrigin")) return false;
   const raw = base64urlDecode(challenge);
   let expected: Uint8Array;
   try {
