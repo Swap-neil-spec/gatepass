@@ -39,16 +39,45 @@ try {
   });
 
   await page.goto(`${origin}/`, { waitUntil: "networkidle" });
+  await page.locator("[data-guide='1']").waitFor();
+  await page.getByRole("heading", { name: "An agent is asking" }).waitFor();
+  await shot(page, "approve_after_guide");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.locator("[data-guide='2']").waitFor();
+  await page.getByText("$250.01 is a different request.").waitFor();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.locator("[data-guide='3']").waitFor();
+  await page.getByRole("button", { name: "Open the $250.00 wire" }).click();
+  await page.locator("[data-screen='detail'][data-approval='wire-4401']").waitFor();
+  await page.locator(".brand").click();
   await page.locator("[data-screen='queue']").waitFor();
   await page.getByRole("heading", { name: "Approvals waiting on you" }).waitFor();
+  const cardHeight = await page.locator("[data-approval='wire-4401']").evaluate((node) => node.getBoundingClientRect().height);
+  if (cardHeight < 44) throw new Error(`card tap target ${cardHeight}`);
+  const contrast = await page.locator("[data-approval='wire-4401'] .amount").evaluate((node) => {
+    const style = getComputedStyle(node);
+    const parent = getComputedStyle(node.parentElement);
+    return { color: style.color, background: parent.backgroundColor };
+  });
+  if (ratio(contrast.color, contrast.background) < 4.5) {
+    throw new Error(`contrast ${contrast.color} on ${contrast.background}`);
+  }
   await shot(page, "approve_queue");
+  await shot(page, "approve_after_queue");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.locator("html[data-theme='dark']").waitFor();
+  await shot(page, "approve_after_dark");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
 
   await page.locator("[data-approval='wire-4401']").click();
   await page.locator("[data-screen='detail']").waitFor();
   await page.getByRole("heading", { name: "Send a wire of $250.00 to Synthetic Vendor." }).waitFor();
-  await page.getByRole("button", { name: "Approve" }).waitFor();
-  await page.getByRole("button", { name: "Deny" }).waitFor();
+  await page.getByRole("button", { name: "Approve this request" }).waitFor();
+  await page.getByRole("button", { name: "Deny this request" }).waitFor();
+  const actionHeight = await page.getByRole("button", { name: "Approve this request" }).evaluate((node) => node.getBoundingClientRect().height);
+  if (actionHeight < 44) throw new Error(`approve tap target ${actionHeight}`);
   await shot(page, "approve_detail");
+  await shot(page, "approve_after_detail");
 
   await page.goto(`${origin}/#approval=acats-4402`, { waitUntil: "networkidle" });
   await page.getByText("Opened from the email link. Push is off.").waitFor();
@@ -61,8 +90,16 @@ try {
   }
 
   await page.goto(`${origin}/`, { waitUntil: "networkidle" });
+  await page.locator("[data-approval='payee-4408']").click();
+  await page.getByRole("button", { name: "Deny this request" }).click();
+  await page.locator("[data-screen='receipt'][data-decision='deny']").waitFor({ timeout: 15000 });
+  await page.getByRole("heading", { name: "Denied" }).waitFor();
+  await shot(page, "approve_after_denied");
+  await page.locator(".brand").click();
+  await page.locator("[data-approval='payee-4408'][data-decision='deny']").waitFor();
+
   await page.locator("[data-approval='wire-4401']").click();
-  await page.getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("button", { name: "Approve this request" }).click();
   await page.locator("[data-screen='receipt']").waitFor({ timeout: 15000 });
   await page.locator("[data-decision='approve']").waitFor();
   await page.locator("[data-status='Valid']").waitFor();
@@ -70,6 +107,7 @@ try {
   await page.locator("[data-status='Revoked']").waitFor();
   await page.locator("[data-status='Rejected']").waitFor();
   await shot(page, "approve_receipt");
+  await shot(page, "approve_after_receipt");
 
   await page.goto(`${origin}/`, { waitUntil: "networkidle" });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
@@ -93,20 +131,77 @@ try {
     throw new Error(`offline banner missing online=${online}\n${text.slice(0, 500)}\n${error.message}`);
   }
   await shot(page, "approve_offline");
+  await shot(page, "approve_after_offline");
   await page.locator("[data-approval='wire-4401']").click();
-  await page.getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("button", { name: "Approve this request" }).click();
   await page.locator("[data-screen='receipt'][data-decision='approve']").waitFor({ timeout: 15000 });
   await page.locator("[data-status='Valid']").waitFor();
   await page.getByText("Checked offline.").waitFor();
   await shot(page, "approve_offline_receipt");
 
+  await context.setOffline(false);
+  await client.send("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: 0,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  });
+
+  const empty = await context.newPage();
+  await empty.addInitScript(() => {
+    sessionStorage.setItem("gp-approver-guide", "done");
+    sessionStorage.setItem(
+      "gp-approver-done",
+      JSON.stringify({ "wire-4401": "approve", "acats-4402": "deny", "payee-4408": "approve" }),
+    );
+  });
+  await empty.goto(`${origin}/`, { waitUntil: "networkidle" });
+  await empty.locator("[data-state='empty']").waitFor();
+  await empty.getByRole("heading", { name: "Nothing is waiting" }).waitFor();
+  await shot(empty, "approve_after_empty");
+
+  const broken = await context.newPage();
+  await broken.addInitScript(() => sessionStorage.setItem("gp-approver-guide", "done"));
+  await broken.goto(`${origin}/#approval=missing`, { waitUntil: "networkidle" });
+  await broken.locator("[data-state='error']").waitFor();
+  await broken.getByRole("alert").waitFor();
+  await shot(broken, "approve_after_error");
+
   await browser.close();
   mkdirSync("/opt/cursor/artifacts", { recursive: true });
   const { copyFileSync } = await import("node:fs");
   for (const [name, file] of shots) copyFileSync(file, `/opt/cursor/artifacts/${name}.png`);
+  const docs = new URL("../docs/", import.meta.url);
+  mkdirSync(docs, { recursive: true });
+  const keep = {
+    approve_after_guide: "guide.png",
+    approve_after_queue: "queue.png",
+    approve_after_detail: "detail.png",
+    approve_after_receipt: "receipt.png",
+  };
+  for (const [name, file] of Object.entries(keep)) copyFileSync(shots.get(name), new URL(file, docs));
   console.log(`smoke ok ${[...shots.keys()].join(" ")}`);
 } finally {
   preview.kill("SIGTERM");
+}
+
+function ratio(foreground, background) {
+  const left = channel(foreground);
+  const right = channel(background);
+  const lighter = Math.max(relative(left), relative(right));
+  const darker = Math.min(relative(left), relative(right));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function channel(color) {
+  const match = color.match(/rgba?\(([^)]+)\)/);
+  if (!match) throw new Error(`color ${color}`);
+  return match[1].split(",").slice(0, 3).map((part) => Number(part.trim()) / 255);
+}
+
+function relative(rgb) {
+  const values = rgb.map((value) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2];
 }
 
 async function shot(page, name) {

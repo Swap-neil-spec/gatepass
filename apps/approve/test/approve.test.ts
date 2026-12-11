@@ -10,8 +10,9 @@ import {
   verifyPasskeyDecision,
 } from "@gatepass/kit";
 import { checkRecord, issueDeskRecord, verdictSamples } from "../src/decide.js";
-import { verifyBrowserSignature } from "../src/signature.js";
-import { PENDING, exactAction, pendingById, shortActionHash, withArgs } from "../src/queue.js";
+import { challengeBinds, verifyBrowserSignature } from "../src/signature.js";
+import { DEMO_LINES, GUIDE } from "../src/demo-copy.js";
+import { PENDING, exactAction, pendingById, shortActionHash, waitingItems, withArgs } from "../src/queue.js";
 
 const NOW = "2026-12-10T15:02:00.000Z";
 const NONCE = new Uint8Array(16).fill(4);
@@ -61,11 +62,30 @@ test("a denial is a signed record and the queue stays synthetic", () => {
   assert.ok(item);
   const record = issueDeskRecord(item, "deny", NOW);
   assert.equal(record.result, "denied");
+  assert.equal(record.approverId, null);
   assert.equal(checkRecord(record, item.args).status, "Valid");
+  const action = exactAction(item);
+  const passkey = createSoftwarePasskey(DEMO_APPROVER_ID);
+  const assertion = passkey.assertExactAction(action, record.id, NONCE);
+  const check = verifyPasskeyDecision(bindPasskeyDecision(record, assertion), action, [passkey.registration]);
+  assert.deepEqual(check.errors, ["approver_mismatch"]);
+  assert.equal(challengeBinds(assertion, action), true);
+  assert.equal(challengeBinds(assertion, exactAction(withArgs(item, { ...item.args, payee: "Other Desk" }))), false);
   assert.deepEqual(
     PENDING.map((row) => row.actionType),
     ["wire", "ACATS", "payee change"],
   );
+});
+
+test("the introduction is three steps and the demo names the exact wire", () => {
+  assert.equal(GUIDE.length, 3);
+  assert.match(GUIDE[1]?.body ?? "", /\$250\.00/);
+  assert.match(GUIDE[1]?.body ?? "", /\$250\.01/);
+  const text = [...GUIDE.map((step) => `${step.title} ${step.body}`), ...DEMO_LINES].join("\n");
+  assert.equal(text.includes("\u2014"), false);
+  assert.match(DEMO_LINES.join("\n"), /http:\/\/localhost:4177/);
+  assert.equal(waitingItems({ "wire-4401": "approve", "acats-4402": "deny", "payee-4408": "approve" }).length, 0);
+  assert.equal(waitingItems({ "wire-4401": "approve" }).length, 2);
 });
 
 test("the service worker caches the shell that holds the verifier", () => {

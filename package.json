@@ -19,6 +19,7 @@
     "www": "npm run dev -w @gatepass/www -- --host 127.0.0.1 --port 4176 --strictPort",
     "verify": "npm run dev -w @gatepass/verify -- --host 127.0.0.1 --port 4173 --strictPort",
     "approve": "npm run dev -w @gatepass/approve -- --host 127.0.0.1 --port 4177 --strictPort",
+    "demo": "node --import tsx scripts/demo.mjs",
     "tier": "npm run dev -w @gatepass/tier-demo -- --host 127.0.0.1 --port 4174 --strictPort",
     "eval": "npm run eval -w @gatepass/tier-demo",
     "mcp": "node --import tsx packages/mcp-gatepass/src/server.ts",
