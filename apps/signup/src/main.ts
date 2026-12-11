@@ -435,7 +435,7 @@ function kit(): HTMLElement {
 
 function foot(): HTMLElement {
   return h("footer", "foot", [
-    h("p", "", ["No live clearing connection. The firm stays responsible. Sample signing keys are public fixtures. Not a certification."]),
+    h("p", "", ["No live clearing connection. The firm stays responsible. Example signing keys are public fixtures. Not a certification."]),
     h("p", "", [h("a", "", ["Issue a sample record in this browser"], { href: "/mint/" }), ". The key stays in this browser. It is a public test key, not a hosted production key."]),
   ]);
 }

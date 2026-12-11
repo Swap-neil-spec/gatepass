@@ -8,8 +8,9 @@ import { h } from "./dom.js";
 
 initTheme();
 
-export function siteHeader(current: "home" | "verify" | "mars" | "trust" | "signup"): HTMLElement {
+export function siteHeader(current: "home" | "verify" | "mars" | "trust" | "signup" | "approve"): HTMLElement {
   const links: Array<[string, string, typeof current]> = [
+    ["/approve/", "Approve", "approve"],
     ["https://verify.usegatepass.com", "Verify", "verify"],
     ["/mars/", "Mars", "mars"],
     ["/trust/", "Trust", "trust"],
@@ -47,12 +48,13 @@ export function siteFooter(): HTMLElement {
   return h("footer", "site-foot", [
     h("p", "", ["usegatepass.com"]),
     h("p", "", [
-      "This site uses sample findings and sample Decision Records. Mars consumes GatePass records; it does not issue them. No production systems are changed in the sample.",
+      "This site uses example findings and example Decision Records. Mars consumes GatePass records; it does not issue them. No production systems are changed in the example.",
     ]),
     h("p", "", [
-      "Not a certification. No user count and no waitlist count. Sample signing keys are public fixtures. Presence on the desk is a local browser check, not a passkey product.",
+      "Not a certification. No user count and no waitlist count. Example signing keys are public fixtures. Presence on the desk is a local browser check, not a passkey product.",
     ]),
     h("p", "foot-links", [
+      h("a", "", ["Approve"], { href: "/approve/" }),
       h("a", "", ["Verify"], { href: "https://verify.usegatepass.com" }),
       h("a", "", ["Mars"], { href: "/mars/" }),
       h("a", "", ["Trust"], { href: "/trust/" }),

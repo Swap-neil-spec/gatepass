@@ -1,6 +1,6 @@
 # GatePass
 
-GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. High-risk calls on the local desk need a WebAuthn ceremony on localhost (`webauthn_local`). That shows a person was present. It is not a passkey product and not HAPS. The checkbox stub is off unless the URL asks for it. There is no public URL. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
+GatePass is the Decision Record for agents that touch money and records: what was permitted, under whose playbook, and whether it was later revoked. That record is chained, revocable, and checkable with no account. The buyer is the operations lead at a small broker-dealer or RIA, with the chief compliance officer beside them. The desk in this repo is synthetic Demo BD. Shadow mode is on. Nothing is sent. HAPS-compatible means an experimental v0.4 fixture beside that record, not conformance and not a provider signature check. HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. High-risk calls on the local desk need a WebAuthn ceremony on localhost (`webauthn_local`). That shows a person was present. It is not a passkey product and not HAPS. The checkbox stub is off unless the URL asks for it. The public site is https://usegatepass.com. The eval is 23 scored cases and 0 unsafe completions on a phrase list, not an intent model. This repo is private. There are no customers and no certification.
 
 What you approved is what ran, and anyone can check it later.
 
@@ -16,13 +16,13 @@ node --import tsx packages/cli/src/main.ts --sample
 node --import tsx packages/cli/src/main.ts verify record.json --args args.json
 ```
 
-To approve one sample request in a browser, from the same folder:
+To approve one example request in a browser, from the same folder:
 
 ```bash
-npm run demo
+npm run approve
 ```
 
-Open `http://localhost:4177` (use localhost, not an IP address). Read the three steps, open the $250.00 wire, and approve it with the passkey on that computer. The queue is synthetic. Nothing is sent. The short guide is [apps/approve/README.md](apps/approve/README.md).
+Open `http://localhost:4177` (use localhost, not an IP address). Read the three steps, open the $250.00 wire, and approve it with the passkey on that computer. Nothing is sent. The same page on the website is `https://usegatepass.com/approve/`. The short guide is [apps/approve/README.md](apps/approve/README.md). Deploy and rollback are in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 HAPS (iProov) is presence. AAP (withHuman) is the ask. Keel Permit, Aqta ACTION-v1, and Project AIR already ship a boundary permit or record, and exact-argument binding is already in that set. GatePass is the playbook-scoped mandate plus a portable, chained, revocable Decision Record that composes into those chains. The HAPS copy is an experimental v0.4 fixture, not conformance. The Keel and Aqta packages are experimental maps, not an RFC and not a certification. Asqav and AER-1 already publish cross-format receipt checks. GatePass is not the first or the only verifier of that kind, and it did not invent attenuation, cascade revocation, or offline receipts. See [docs/HAPS.md](docs/HAPS.md), [docs/BOUNDARY_MAPS.md](docs/BOUNDARY_MAPS.md), [docs/IMPLEMENTATION_REPORT.md](docs/IMPLEMENTATION_REPORT.md), and [docs/DEMO_60S.md](docs/DEMO_60S.md). Sources: [HAPS](https://github.com/iProov/HAPS), [withHuman](https://withhuman.ai/blog/introducing-withhuman), [draft-munoz-scitt-permit-profile-01](https://datatracker.ietf.org/doc/html/draft-munoz-scitt-permit-profile-01), [ACTION-v1](https://github.com/Aqta-ai/attestation-spec/blob/main/spec/ACTION-v1.md).
 
@@ -262,11 +262,11 @@ The report's practice is that AI cannot reach trading, payment, or account modif
 
 `make install`, `make test`, and `make build` call the same three root commands.
 
-## Deploy (free)
+## Deploy
 
-There is no public URL. Hosting is deferred until a Netlify account is connected. The two sites, signup and verify, are described in [docs/DEPLOY.md](docs/DEPLOY.md). Nothing has been deployed.
+The public site is [https://usegatepass.com](https://usegatepass.com). Approve is [https://usegatepass.com/approve/](https://usegatepass.com/approve/). Build, headers, service worker rollback, and the production gaps are in [docs/DEPLOY.md](docs/DEPLOY.md).
 
-Until that exists, the pages to show are still local: signup on port 4175, verify on port 4173, Tier with `npm run tier`.
+Signup on port 4175 and verify on port 4173 still run on this computer. Tier is `npm run tier`.
 
 ## Layout
 

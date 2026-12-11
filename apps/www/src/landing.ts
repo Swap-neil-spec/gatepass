@@ -105,13 +105,15 @@ function hero(): HTMLElement {
   return h("div", "hero-first", [
     h("p", "kicker", ["GatePass"]),
     h("h1", "", ["Check the exact call before it runs."]),
-    h("p", "lede", ["One command prints a sample record and a link anyone can check. Nothing is sent. No account."]),
+    h("p", "lede", ["One command prints an example record and a link anyone can check. Nothing is sent. No account."]),
     installLine(),
     h("p", "caption", ["Not on npm yet. The package is private. Copying the line does not install it today."]),
     h("p", "note", [
       h("a", "text-link", ["Request access"], { href: "https://signup.usegatepass.com" }),
       " · ",
       h("a", "text-link", ["See a real record"], { href: VALID_SAMPLE_URL }),
+      " · ",
+      h("a", "text-link", ["Approve an example request"], { href: "/approve/" }),
     ]),
   ]);
 }

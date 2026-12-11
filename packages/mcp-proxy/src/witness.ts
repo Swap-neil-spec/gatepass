@@ -153,7 +153,7 @@ function fileProof(checkpoint: SignedCheckpoint): WitnessProof {
 }
 
 function git(directory: string, args: string[]): string {
-  const result = spawnSync("git", ["-C", directory, "-c", "user.name=GatePass witness", "-c", "user.email=witness@localhost", ...args], {
+  const result = spawnSync("git", ["-C", directory, "-c", "user.name=GatePass witness", "-c", "user.email=witness@localhost", "-c", "commit.gpgsign=false", ...args], {
     encoding: "utf8",
   });
   if (result.status !== 0) throw new Error(result.stderr.trim() || "The git witness could not store the chain head.");
