@@ -1,5 +1,25 @@
-import { base64urlDecode, type PasskeyAssertion } from "@gatepass/kit";
+import { actionParametersDigest, base64urlDecode, type ExactAction, type PasskeyAssertion } from "@gatepass/kit";
 import { sha256 } from "@noble/hashes/sha256";
+
+export function challengeBinds(assertion: PasskeyAssertion, action: ExactAction): boolean {
+  const clientBytes = base64urlDecode(assertion.clientDataJSON);
+  if (!clientBytes) return false;
+  let challenge = "";
+  try {
+    const client = JSON.parse(new TextDecoder().decode(clientBytes)) as { challenge?: unknown };
+    if (typeof client.challenge !== "string") return false;
+    challenge = client.challenge;
+  } catch {
+    return false;
+  }
+  const raw = base64urlDecode(challenge);
+  const digest = actionParametersDigest(action).bytes;
+  if (!raw || raw.length < digest.length + 16) return false;
+  for (let i = 0; i < digest.length; i += 1) {
+    if (raw[i] !== digest[i]) return false;
+  }
+  return assertion.parametersDigest === actionParametersDigest(action).hex;
+}
 
 export async function verifyBrowserSignature(assertion: PasskeyAssertion, publicKey: string): Promise<boolean> {
   const subtle = globalThis.crypto?.subtle;

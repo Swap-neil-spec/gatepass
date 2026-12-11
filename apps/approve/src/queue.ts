@@ -51,7 +51,7 @@ export const PENDING: readonly PendingApproval[] = [
   {
     id: "payee-4408",
     actionType: "payee change",
-    amountLabel: "Instruction",
+    amountLabel: "New payee",
     payee: "Synthetic Treasury",
     agentId: "pay_clerk_01",
     agentRole: "clerk",
@@ -65,8 +65,14 @@ export const PENDING: readonly PendingApproval[] = [
 
 export const POLICY_LINE = "restricted-synthetic-v1. A person must approve these exact arguments. Nothing is sent.";
 
+export type DeskDecision = "approve" | "deny";
+
 export function pendingById(id: string): PendingApproval | null {
   return PENDING.find((item) => item.id === id) ?? null;
+}
+
+export function waitingItems(done: Readonly<Record<string, DeskDecision | undefined>>): PendingApproval[] {
+  return PENDING.filter((item) => done[item.id] !== "approve" && done[item.id] !== "deny");
 }
 
 export function approvalIdFromHash(hash: string): string | null {

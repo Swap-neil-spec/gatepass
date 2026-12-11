@@ -1,5 +1,6 @@
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusChip } from "../../../packages/ui/src/status.js";
+import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 import {
   DEMO_APPROVER_LABEL,
   bindPasskeyDecision,
@@ -7,7 +8,8 @@ import {
   type DecisionRecordDoc,
 } from "@gatepass/kit";
 import { signExactAction } from "./ceremony.js";
-import { verifyBrowserSignature } from "./signature.js";
+import { GUIDE } from "./demo-copy.js";
+import { challengeBinds, verifyBrowserSignature } from "./signature.js";
 import { checkRecord, issueDeskRecord, verdictSamples, type VerdictSample } from "./decide.js";
 import {
   PENDING,
@@ -17,6 +19,8 @@ import {
   formatExpiry,
   pendingById,
   shortActionHash,
+  waitingItems,
+  type DeskDecision,
   type PendingApproval,
 } from "./queue.js";
 import "../../../packages/ui/src/tokens.css";
@@ -33,6 +37,9 @@ interface ReceiptView {
   samples: VerdictSample[];
 }
 
+const GUIDE_KEY = "gp-approver-guide";
+const DONE_KEY = "gp-approver-done";
+
 const state: {
   screen: Screen;
   selected: string | null;
@@ -41,6 +48,8 @@ const state: {
   error: string;
   receipt: ReceiptView | null;
   offline: boolean;
+  guideStep: number | null;
+  done: Record<string, DeskDecision>;
 } = {
   screen: "queue",
   selected: null,
@@ -49,10 +58,14 @@ const state: {
   error: "",
   receipt: null,
   offline: !navigator.onLine,
+  guideStep: readGuide() ? null : 1,
+  done: readDone(),
 };
 
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app root");
+
+initTheme();
 
 window.addEventListener("hashchange", openFromHash);
 window.addEventListener("online", () => {
@@ -84,7 +97,10 @@ function openFromHash(): void {
 
 function render(): void {
   const selected = state.selected ? pendingById(state.selected) : null;
-  app?.replaceChildren(header(), main(selected));
+  const parts: Node[] = [header(), main(selected)];
+  if (state.guideStep) parts.push(guideDialog(state.guideStep));
+  app?.replaceChildren(...parts);
+  if (state.guideStep) document.getElementById("guide-next")?.focus();
 }
 
 function header(): HTMLElement {
@@ -99,8 +115,15 @@ function header(): HTMLElement {
     history.replaceState(null, "", location.pathname);
     render();
   });
+  const tools = el("div", "top-tools");
+  if (state.offline) {
+    const offline = el("span", "net-pill", ["Offline"]);
+    offline.dataset.net = "offline";
+    tools.append(offline);
+  }
+  tools.append(el("span", "sample-pill", ["SYNTHETIC"]), themeToggle());
   const bar = el("header", "topbar");
-  bar.append(brand, el("span", "sample-pill", ["SYNTHETIC"]));
+  bar.append(brand, tools);
   return bar;
 }
 
@@ -126,16 +149,39 @@ function queueView(): HTMLElement {
     el("h1", "", ["Approvals waiting on you"]),
     el("p", "lede", ["Three synthetic requests. Amount, payee, and expiry are the action. Nothing is sent."]),
   );
-  if (state.emailEntry) {
-    node.append(note(state.error || "Opened from the email link. Push is off. Nothing was sent."));
+  if (state.error) {
+    const problem = alert(state.error);
+    problem.dataset.state = "error";
+    node.append(problem);
+  } else if (state.emailEntry) {
+    node.append(note("Opened from the email link. Push is off. Nothing was sent."));
   } else {
     node.append(note("Push is off. The email link opens one request. Add this app from the browser menu."));
   }
   if (state.offline) node.append(note("Offline. The checker on this phone still runs."));
-  const list = el("div", "queue");
-  list.setAttribute("role", "list");
-  for (const item of PENDING) list.append(queueCard(item));
-  node.append(list);
+  const waiting = waitingItems(state.done);
+  const finished = PENDING.filter((item) => state.done[item.id]);
+  if (waiting.length === 0) {
+    const empty = el("section", "empty");
+    empty.dataset.state = "empty";
+    empty.append(
+      el("h2", "", ["Nothing is waiting"]),
+      el("p", "", ["You answered the sample requests. Nothing was sent."]),
+    );
+    node.append(empty);
+  } else {
+    const list = el("div", "queue");
+    list.setAttribute("role", "list");
+    for (const item of waiting) list.append(queueCard(item));
+    node.append(list);
+  }
+  if (finished.length > 0) {
+    node.append(el("h2", "section-title", ["Answered"]));
+    const doneList = el("div", "queue");
+    doneList.setAttribute("role", "list");
+    for (const item of finished) doneList.append(queueCard(item));
+    node.append(doneList);
+  }
   return node;
 }
 
@@ -144,11 +190,14 @@ function queueCard(item: PendingApproval): HTMLElement {
   button.type = "button";
   button.dataset.approval = item.id;
   button.setAttribute("role", "listitem");
+  const decision = state.done[item.id];
+  if (decision) button.dataset.decision = decision;
   button.append(
-    el("span", "card-top", [el("span", "kind", [item.actionType]), el("span", "amount", [item.amountLabel])]),
-    el("span", "payee", [item.payee]),
-    el("span", "meta", [`${item.agentId} · expires ${formatExpiry(item.expiresAt)}`]),
+    el("span", "amount", [item.amountLabel]),
+    el("span", "summary", [item.plain]),
+    el("span", "meta", [`${item.actionType} · ${item.agentId} · expires ${formatExpiry(item.expiresAt)}`]),
   );
+  if (decision) button.append(el("span", decision === "approve" ? "pill pill-approve" : "pill pill-deny", [decision === "approve" ? "Approved" : "Denied"]));
   button.addEventListener("click", () => {
     state.selected = item.id;
     state.screen = "detail";
@@ -173,7 +222,7 @@ function detailView(item: PendingApproval): HTMLElement {
   if (state.error) node.append(alert(state.error));
   const facts = el("dl", "facts");
   facts.append(
-    fact("Amount", item.amountLabel),
+    fact(item.actionType === "payee change" ? "Change" : "Amount", item.amountLabel),
     fact("Payee", item.payee),
     fact("Action", item.actionType),
     fact("Agent", item.agentId),
@@ -186,16 +235,16 @@ function detailView(item: PendingApproval): HTMLElement {
   const approve = el<HTMLButtonElement>("button", "btn btn-primary");
   approve.type = "button";
   approve.dataset.action = "approve";
-  approve.textContent = state.busy ? "Waiting for the passkey" : "Approve";
+  approve.textContent = state.busy ? "Waiting for the passkey" : "Approve this request";
   approve.disabled = state.busy;
   approve.addEventListener("click", () => void decide(item, "approve"));
   const deny = el<HTMLButtonElement>("button", "btn btn-danger");
   deny.type = "button";
   deny.dataset.action = "deny";
-  deny.textContent = state.busy ? "Waiting for the passkey" : "Deny";
+  deny.textContent = state.busy ? "Waiting for the passkey" : "Deny this request";
   deny.disabled = state.busy;
   deny.addEventListener("click", () => void decide(item, "deny"));
-  actions.append(approve, deny);
+  actions.append(approve, deny, el("p", "action-note", ["Deny leaves the money where it is."]));
   node.append(actions);
   return node;
 }
@@ -218,8 +267,18 @@ async function decide(item: PendingApproval, decision: "approve" | "deny"): Prom
       requireDecisionId: false,
       signatureVerified: true,
     });
-    if (!passkey.ok) throw new Error("The passkey does not match this exact action.");
+    const denialSigned =
+      decision === "deny" &&
+      record.approverId === null &&
+      passkey.errors.length === 1 &&
+      passkey.errors[0] === "approver_mismatch" &&
+      challengeBinds(signed.assertion, action);
+    if (!passkey.ok && !denialSigned) throw new Error("The passkey does not match this exact action.");
     const verified = checkRecord(record, item.args);
+    state.done[item.id] = decision;
+    writeDone(state.done);
+    state.guideStep = null;
+    writeGuide();
     state.receipt = { item, decision, record, samples: verdictSamples(record, item.args) };
     state.receipt.samples[0] = {
       label: "This decision",
@@ -310,6 +369,95 @@ function el<T extends HTMLElement = HTMLElement>(tag: string, className: string,
   if (className) node.className = className;
   for (const child of children ?? []) node.append(child);
   return node;
+}
+
+function guideDialog(step: number): HTMLElement {
+  const index = Math.min(Math.max(step, 1), GUIDE.length) - 1;
+  const current = GUIDE[index];
+  if (!current) return el("div", "");
+  const back = el("div", "guide-back");
+  back.dataset.guide = String(index + 1);
+  const dialog = el("section", "guide");
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("aria-labelledby", "guide-title");
+  const next = el<HTMLButtonElement>("button", "btn btn-primary");
+  next.type = "button";
+  next.id = "guide-next";
+  next.textContent = index === GUIDE.length - 1 ? "Open the $250.00 wire" : "Next";
+  next.addEventListener("click", () => {
+    if (index < GUIDE.length - 1) {
+      state.guideStep = index + 2;
+      render();
+      return;
+    }
+    finishGuide(state.selected ?? "wire-4401");
+  });
+  const skip = el<HTMLButtonElement>("button", "btn btn-secondary");
+  skip.type = "button";
+  skip.dataset.action = "skip-guide";
+  skip.textContent = "Skip the introduction";
+  skip.addEventListener("click", () => finishGuide(null));
+  dialog.append(
+    el("p", "kicker", [`Step ${index + 1} of ${GUIDE.length}`]),
+    el("h2", "", [current.title]),
+    el("p", "lede", [current.body]),
+    next,
+    skip,
+  );
+  const title = dialog.querySelector("h2");
+  if (title) title.id = "guide-title";
+  back.append(dialog);
+  return back;
+}
+
+function finishGuide(openId: string | null): void {
+  state.guideStep = null;
+  writeGuide();
+  if (openId && pendingById(openId)) {
+    state.selected = openId;
+    state.screen = "detail";
+    state.error = "";
+    history.replaceState(null, "", `${location.pathname}#approval=${openId}`);
+  }
+  render();
+}
+
+function readGuide(): boolean {
+  try {
+    return sessionStorage.getItem(GUIDE_KEY) === "done";
+  } catch {
+    return false;
+  }
+}
+
+function writeGuide(): void {
+  try {
+    sessionStorage.setItem(GUIDE_KEY, "done");
+  } catch {
+    /* The introduction can show again on the next visit. */
+  }
+}
+
+function readDone(): Record<string, DeskDecision> {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(DONE_KEY) ?? "{}") as Record<string, unknown>;
+    const done: Record<string, DeskDecision> = {};
+    for (const [id, decision] of Object.entries(value)) {
+      if (decision === "approve" || decision === "deny") done[id] = decision;
+    }
+    return done;
+  } catch {
+    return {};
+  }
+}
+
+function writeDone(done: Record<string, DeskDecision>): void {
+  try {
+    sessionStorage.setItem(DONE_KEY, JSON.stringify(done));
+  } catch {
+    /* The queue still shows the answer until reload. */
+  }
 }
 
 async function registerWorker(): Promise<void> {

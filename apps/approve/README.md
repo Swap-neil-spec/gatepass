@@ -1,15 +1,41 @@
-# Approver
+# Approve a sample request
 
-A local mobile approver. It is a Vite app in this repo. It is not hosted and it is not published.
+This is a local page for one sample desk. It is not hosted, and it is not a bank connection. The requests are synthetic. Nothing is sent.
 
-Open it on localhost so the passkey ceremony can run:
+You need Node 20 or newer. In this repo folder:
 
 ```bash
-npm run approve
+npm install
+npm run demo
 ```
 
-That serves `http://localhost:4177`. An IP address cannot be the relying party.
+The terminal names the sample request and prints the address. Open:
 
-The queue is synthetic. Approve and deny both ask for a platform passkey with user verification. The WebAuthn challenge is the action hash followed by a 16 byte nonce. The checker result is Valid, Tampered, Revoked, or Rejected, and the service worker keeps that checker on the phone after the first visit.
+`http://localhost:4177`
 
-Push is off. A link shaped as `#approval=wire-4401` is the email entry.
+Use localhost. An IP address cannot use the passkey on this page.
+
+## What you do
+
+1. Read the three steps. They explain the request and why $250.00 is not the same as $250.01.
+2. Open the wire for $250.00 to Synthetic Vendor.
+3. Choose Approve this request. The computer asks for a passkey. The page then says Approved, and the checker says Valid.
+
+Deny this request leaves the money where it is. The checker can still say Valid, because the denial record itself was signed.
+
+![The three step introduction](docs/guide.png)
+
+![The waiting requests](docs/queue.png)
+
+![The wire, with the exact amount](docs/detail.png)
+
+![Approved, and the checker result](docs/receipt.png)
+
+## If something looks wrong
+
+- The terminal must keep running. Press Ctrl+C when you are done.
+- If the page says Offline, the checker on this phone still runs after the first visit.
+- A link that is not one of the three sample requests shows an error and does not approve anything.
+- Push is off. A link such as `#approval=wire-4401` opens that one request.
+
+This is sample data for a synthetic desk. It is not a customer, and it is not a certification.
