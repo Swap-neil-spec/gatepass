@@ -202,7 +202,7 @@ export function verifyPasskeyDecision(
   }
   const expectedOrigin = options.origin ?? PASSKEY_ORIGIN;
   const client = readClientData(clientBytes);
-  if (!client || client.type !== "webauthn.get" || client.origin !== expectedOrigin || client.crossOrigin !== false) {
+  if (!client || client.type !== "webauthn.get" || client.origin !== expectedOrigin || client.crossOrigin) {
     push(errors, "client_data");
   }
   const challenge = client ? fromB64url(client.challenge) : null;
@@ -322,22 +322,19 @@ function readEnvelope(value: unknown): PasskeyDecision | null {
   };
 }
 
-const CLIENT_DATA_KEYS = new Set(["type", "challenge", "origin", "crossOrigin"]);
-
 function readClientData(
   bytes: Uint8Array,
-): { type: unknown; challenge: string; origin: unknown; crossOrigin: unknown } | null {
+): { type: unknown; challenge: string; origin: unknown; crossOrigin: boolean } | null {
   try {
     const value = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
-    if (!isRecord(value) || typeof value.challenge !== "string") return null;
-    for (const key of Object.keys(value)) {
-      if (!CLIENT_DATA_KEYS.has(key)) return null;
-    }
+    if (!isRecord(value) || typeof value.type !== "string" || typeof value.challenge !== "string") return null;
+    if (typeof value.origin !== "string") return null;
+    if ("crossOrigin" in value && typeof value.crossOrigin !== "boolean") return null;
     return {
       type: value.type,
       challenge: value.challenge,
       origin: value.origin,
-      crossOrigin: value.crossOrigin,
+      crossOrigin: value.crossOrigin === true,
     };
   } catch {
     return null;

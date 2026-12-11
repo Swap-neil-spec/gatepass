@@ -10,7 +10,6 @@ export interface PostedAssertion {
 }
 
 const B64URL = /^[A-Za-z0-9_-]+$/;
-const CLIENT_DATA_KEYS = new Set(["type", "challenge", "origin", "crossOrigin"]);
 
 /** The relying party id is the approver origin's hostname. One origin, no list. */
 export function passkeyBinding(approverUrl: string): { origin: string; rpId: string } {
@@ -39,9 +38,9 @@ export function verifyPasskeyAssertion(input: {
   } catch {
     return false;
   }
-  if (Object.keys(client).some((key) => !CLIENT_DATA_KEYS.has(key))) return false;
   if (client.type !== "webauthn.get" || typeof client.challenge !== "string" || typeof client.origin !== "string") return false;
-  if (client.crossOrigin !== false) return false;
+  if ("crossOrigin" in client && typeof client.crossOrigin !== "boolean") return false;
+  if (client.crossOrigin === true) return false;
   if (client.origin !== input.origin) return false;
   if (input.rpId !== originHost(input.origin)) return false;
   const challenge = fromB64url(client.challenge);
