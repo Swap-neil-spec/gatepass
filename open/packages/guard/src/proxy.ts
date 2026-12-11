@@ -7,6 +7,7 @@ import {
   type CallToolResult,
 } from "@modelcontextprotocol/server";
 import * as z from "zod";
+import { canonicalArgs } from "@gatepass/receipt";
 import { authorizeCall, RECEIPT_META } from "./authorize.js";
 import { ruleFor, type Policy } from "./policy.js";
 
@@ -77,7 +78,16 @@ export async function buildGuardServer(options: GuardOptions, spent = new Set<st
           },
         },
         async (args, ctx) => {
-          const callArgs = (args ?? {}) as Record<string, unknown>;
+          let callArgs: Record<string, unknown>;
+          try {
+            callArgs = canonicalArgs(args ?? {});
+          } catch {
+            return {
+              isError: true,
+              content: [{ type: "text" as const, text: "The arguments could not be canonicalized. The tool was not called." }],
+              structuredContent: { status: "blocked", reason: "arguments" },
+            };
+          }
           if (rule === "approve") {
             const decision = authorizeCall({
               tool: tool.name,

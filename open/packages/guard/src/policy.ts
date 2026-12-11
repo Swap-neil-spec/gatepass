@@ -53,10 +53,14 @@ export function loadPolicy(text: string): Policy {
   };
 }
 
+/**
+ * Annotations cannot grant an allow. A readOnlyHint is not a bypass.
+ * A destructiveHint forces approval even when the policy names the tool as allow.
+ * The only skip is an explicit allow for that tool name, and only when the
+ * tool does not advertise itself as destructive.
+ */
 export function ruleFor(policy: Policy, tool: ToolFace): ToolRule {
-  const named = policy.tools[tool.name];
-  if (named) return named;
   if (tool.annotations?.destructiveHint === true) return "approve";
-  if (tool.annotations?.readOnlyHint === true) return policy.whenReadOnlyHint;
+  if (policy.tools[tool.name] === "allow") return "allow";
   return "approve";
 }

@@ -86,17 +86,18 @@ test("destructive calls fail closed until the exact receipt is present", async (
   await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1/guard"), { fetch: (url, init) => guard.fetch(new Request(url, init)) }));
 
   const balance = await client.callTool({ name: "get_balance", arguments: { account: "SYN-1" } });
-  assert.equal(balance.isError ?? false, false);
-  assert.deepEqual(calls, ["get_balance"]);
+  assert.equal(balance.isError, true);
+  assert.equal((balance.structuredContent as { reason: string }).reason, "receipt_required");
+  assert.deepEqual(calls, []);
 
   const blocked = await client.callTool({ name: "send_wire", arguments: args });
   assert.equal(blocked.isError, true);
   assert.equal((blocked.structuredContent as { reason: string }).reason, "receipt_required");
-  assert.deepEqual(calls, ["get_balance"]);
+  assert.deepEqual(calls, []);
 
   const unnamed = await client.callTool({ name: "archive_case", arguments: {} });
   assert.equal(unnamed.isError, true);
-  assert.deepEqual(calls, ["get_balance"]);
+  assert.deepEqual(calls, []);
 
   const good = receiptFor("send_wire", args);
   const approved = await client.callTool({
@@ -105,7 +106,7 @@ test("destructive calls fail closed until the exact receipt is present", async (
     _meta: { "com.usegatepass/receipt": good },
   });
   assert.equal(approved.isError ?? false, false);
-  assert.deepEqual(calls, ["get_balance", "send_wire"]);
+  assert.deepEqual(calls, ["send_wire"]);
 
   const replay = await client.callTool({
     name: "send_wire",
@@ -113,7 +114,7 @@ test("destructive calls fail closed until the exact receipt is present", async (
     _meta: { "com.usegatepass/receipt": good },
   });
   assert.equal((replay.structuredContent as { reason: string }).reason, "replay");
-  assert.deepEqual(calls, ["get_balance", "send_wire"]);
+  assert.deepEqual(calls, ["send_wire"]);
 
   const drifted = await client.callTool({
     name: "send_wire",
@@ -121,7 +122,7 @@ test("destructive calls fail closed until the exact receipt is present", async (
     _meta: { "com.usegatepass/receipt": receiptFor("send_wire", args) },
   });
   assert.equal(drifted.isError, true);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
 
   const denied = await client.callTool({
     name: "send_wire",
@@ -129,7 +130,49 @@ test("destructive calls fail closed until the exact receipt is present", async (
     _meta: { "com.usegatepass/receipt": receiptFor("send_wire", args, "deny") },
   });
   assert.equal((denied.structuredContent as { reason: string }).reason, "not_approved");
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
+  const extra = await client.callTool({
+    name: "send_wire",
+    arguments: { ...args, note: "not in the receipt" },
+    _meta: { "com.usegatepass/receipt": receiptFor("send_wire", args) },
+  });
+  assert.equal(extra.isError, true);
+  assert.equal(calls.length, 1);
+  await client.close();
+});
+
+test("a readOnlyHint does not bypass, and a named allow does not cover a destructive hint", async () => {
+  const calls: string[] = [];
+  const tools: UpstreamTool[] = [
+    { name: "get_balance", annotations: { readOnlyHint: true, destructiveHint: false } },
+    { name: "send_wire", annotations: { readOnlyHint: true, destructiveHint: true } },
+  ];
+  const policy = loadPolicy(JSON.stringify({
+    version: "2026-12-11",
+    default: "approve",
+    whenDestructiveHint: "approve",
+    whenReadOnlyHint: "allow",
+    tools: { get_balance: "allow", send_wire: "allow" },
+  }));
+  const guard = createGuard({
+    policy,
+    upstream: {
+      async listTools() {
+        return tools;
+      },
+      async callTool(name) {
+        calls.push(name);
+        return { content: [{ type: "text", text: name }] };
+      },
+    },
+  });
+  const client = new Client({ name: "guard-hints", version: "0.1.0" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1/guard"), { fetch: (url, init) => guard.fetch(new Request(url, init)) }));
+  const balance = await client.callTool({ name: "get_balance", arguments: { account: "SYN-1" } });
+  assert.equal(balance.isError ?? false, false);
+  const wire = await client.callTool({ name: "send_wire", arguments: { amount: "250.00", currency: "USD" } });
+  assert.equal(wire.isError, true);
+  assert.deepEqual(calls, ["get_balance"]);
   await client.close();
 });
 

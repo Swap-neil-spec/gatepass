@@ -2,6 +2,6 @@
   "version": "2026-12-11",
   "default": "approve",
   "whenDestructiveHint": "approve",
-  "whenReadOnlyHint": "allow",
+  "whenReadOnlyHint": "approve",
   "tools": {}
 }
