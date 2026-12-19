@@ -54,10 +54,11 @@
   margin: 0 0 12px;
   max-width: 14ch;
   font-family: var(--font-display);
-  font-size: var(--fs-4xl);
+  font-size: clamp(36px, 5vw, 52px);
   line-height: var(--lh-tight);
-  font-weight: 600;
-  letter-spacing: var(--tracking-display);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  font-style: normal;
 }
 
 .lede {
@@ -134,9 +135,17 @@
   padding: 12px 14px;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
-  background: var(--surface);
+  background: var(--surface-glass);
   color: var(--text);
   font: inherit;
+  transition: border-color var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
+}
+
+.access input:focus,
+.access textarea:focus {
+  border-color: var(--primary);
+  box-shadow: var(--focus);
+  outline: none;
 }
 
 .access input {
@@ -222,11 +231,11 @@
 
 .receipt-aside .kicker,
 .receipt-aside p {
-  color: #9aa3b5;
+  color: var(--text-muted);
 }
 
 .receipt-aside .mono {
-  color: #e8eaf0;
+  color: var(--text);
   margin: 14px 0 8px;
 }
 
@@ -246,7 +255,7 @@
 .ticks li {
   position: relative;
   padding-left: 22px;
-  color: #e8eaf0;
+  color: var(--text);
   font-size: 14px;
 }
 
@@ -365,11 +374,25 @@ a.btn {
   margin: 0;
   padding: 16px;
   border-radius: var(--r-lg);
-  background: #0a0e17;
-  color: #e8eaf0;
+  background: #07090d;
+  color: #f4f6f9;
+  border: 1px solid var(--border);
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.6;
+}
+
+.mint-jump {
+  margin: 0;
+  padding: 10px 24px;
+  background: var(--primary-soft);
+  color: var(--text);
+  font: 14px/1.4 var(--font-sans);
+}
+
+.mint-jump a {
+  color: var(--primary);
+  font-weight: 600;
 }
 
 .foot {

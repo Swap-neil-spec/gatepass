@@ -11,6 +11,7 @@ import { GOLDEN_VERIFY_URL } from "../../verify/src/golden-url.js";
 import { shareUrl } from "../../verify/src/share.js";
 import { DESIGN_PARTNER_PLACEHOLDER_URL } from "../../signup/src/partners.js";
 import { EARLY_ACCESS } from "../../signup/src/pricing.js";
+import { bindSpotlight } from "../../../packages/ui/src/spotlight.js";
 import { siteFooter, siteHeader } from "./chrome.js";
 import { el, h } from "./dom.js";
 import { wantsGraph } from "./mandate/model.js";
@@ -57,8 +58,7 @@ if (!app) throw new Error("missing app root");
 app.append(
   siteHeader("home"),
   h("main", "", [
-    h("div", "wrap", [hero()]),
-    h("section", "section", [h("div", "wrap hero-next", [recordHost])]),
+    h("div", "wrap", [h("div", "hero-grid", [hero(), recordHost])]),
     mandateSection(),
     h("section", "section band", [h("div", "wrap", [wedge(), loop()])]),
     h("section", "section", [h("div", "wrap", [gap(), how(), cadence()])]),
@@ -101,16 +101,15 @@ function mandateSection(): HTMLElement {
 }
 
 function hero(): HTMLElement {
-  return h("div", "hero-first", [
-    h("p", "kicker", ["GatePass"]),
+  return h("div", "hero-copy", [
+    h("p", "eyebrow-pill", ["Precision cryptographic instrument"]),
     h("h1", "", ["Check the exact call before it runs."]),
     h("p", "lede", ["A signed receipt binds the exact tool call. Guard refuses the call when that receipt is missing, changed, or already spent. Anyone can check the record. No account."]),
     installLine(),
-    h("p", "caption", ["Not on npm yet. The package is private. Copying the line does not install it today."]),
-    h("p", "note", [
-      h("a", "text-link", ["Request access"], { href: "https://signup.usegatepass.com" }),
-      " · ",
-      h("a", "text-link", ["See a real record"], { href: VALID_SAMPLE_URL }),
+    h("p", "caption", ["npx gatepass-verify (0.2.0) is live on npm and checks Decision Records immediately. The runtime MCP server (gatepass-mcp) is in private early access."]),
+    h("div", "cta-row", [
+      h("a", "btn btn-primary", ["See a real record"], { href: VALID_SAMPLE_URL }),
+      h("a", "btn btn-secondary", ["Request access"], { href: "https://signup.usegatepass.com" }),
     ]),
   ]);
 }
@@ -213,13 +212,15 @@ function paintRecord(): void {
     body.append(h("p", "", [STEPS[step] ?? STEPS[0]]));
   }
   recordHost.replaceChildren(
-    h("article", "ink-panel record", [
+    h("article", "ink-panel record spotlight sheen", [
       h("div", "record-top", [h("p", "kicker", ["Live check"]), statusChip(word)]),
       steps,
       body,
       h("div", "record-actions", [tamper, pause, open]),
     ]),
   );
+  const record = recordHost.querySelector<HTMLElement>(".spotlight");
+  if (record) bindSpotlight(record);
 }
 
 function wedge(): HTMLElement {
@@ -310,9 +311,9 @@ function verifyBlock(): HTMLElement {
       h("p", "note", [h("a", "", ["Open the check"], { href: VALID_SAMPLE_URL })]),
     ]),
     h("div", "", [
-      h("pre", "code", ["npm run verifier -- record.json"]),
+      h("pre", "code", ["npx gatepass-verify record.json"]),
       h("p", "caption", [
-        "From a checkout of the source. The package is not on npm. The spec is experimental v0.1, not an IETF standard.",
+        "npx gatepass-verify (0.2.0) is live on npm. The runtime MCP server (gatepass-mcp) is private and in early access. The spec is experimental v0.1, not an IETF standard. Hosted signing is not for sale on this page.",
       ]),
     ]),
   ]);
@@ -396,7 +397,7 @@ function openKit(): HTMLElement {
     h("p", "kicker", ["Open by default"]),
     h("h2", "", ["The spec is experimental."]),
     h("p", "plain", [
-      "Nothing is on npm yet. Hosted signing is not for sale on this page.",
+      "npx gatepass-verify (0.2.0) is live on npm. The runtime MCP server (gatepass-mcp) is private and in early access. The spec is experimental v0.1, not an IETF standard. Hosted signing is not for sale on this page.",
     ]),
   ]);
 }

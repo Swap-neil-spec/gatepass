@@ -17,6 +17,7 @@ import {
 } from "@gatepass/kit";
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusIcon } from "../../../packages/ui/src/status.js";
+import { bindSpotlight, mountSpotlight } from "../../../packages/ui/src/spotlight.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 import { sampleDecisionJson, sharedRevokedDecision, sharedSampleChain, sharedSampleDecision, sharedTamperedDecision } from "./sample.js";
 import { OG_CARDS, verdictSlugFromWord, type OgSlug } from "./og-copy.js";
@@ -30,6 +31,7 @@ import { mountMandate, type MandateHandle } from "../../www/src/mandate/mount.js
 import { emptyGraph, errorGraph, graphFromCheck, graphFromVerification, loadingGraph, publicPolicyName, wantsGraph } from "../../www/src/mandate/model.js";
 
 initTheme();
+queueMicrotask(() => mountSpotlight());
 
 const sample = sharedSampleChain();
 const sampleDecision = sharedSampleDecision();
@@ -187,9 +189,9 @@ function stage(): HTMLElement {
   const node = h("main", "stage", [
     linkNote(),
     h("section", "hero", [
-      h("p", "kicker", ["Check"]),
-      h("h1", "", ["Check a link."]),
-      h("p", "lede", ["Paste a GatePass link. This page says whether the signature matches. No account. Not a certification."]),
+      h("p", "eyebrow-pill", ["Cryptographic verifier"]),
+      h("h1", "", ["Check a Decision Record."]),
+      h("p", "lede", ["Paste a GatePass link. This page reports Valid, Tampered, Revoked, or Rejected from the signature. No account. Not a certification."]),
       statusLegend(),
       h("p", "status-glance", [verdictLine()], { id: "glance-status" }),
     ]),
@@ -521,9 +523,9 @@ function issueCta(): HTMLElement {
 function statusLegend(): HTMLElement {
   const rows: Array<[string, string]> = [
     ["Valid", "The signature matches and this record still stands. If it says Fixture, the public test key signed it."],
-    ["Invalid", "The signature does not match, the link cannot be read, or the record is past its time. Facts stay hidden when the signature fails."],
-    ["Held", "A person held a record that checked as Valid. The next check says Revoked."],
+    ["Tampered", "The signature does not match, or the arguments changed after signing. Facts stay hidden."],
     ["Revoked", "The signature still matches. The authority does not stand."],
+    ["Rejected", "The requester and the approver are the same party. A matching signature does not make that approval valid."],
   ];
   const list = h("dl", "status-words");
   for (const [word, text] of rows) list.append(h("div", "", [h("dt", "", [word]), h("dd", "", [text])]));
@@ -599,6 +601,8 @@ function decisionCard(check: DecisionCheck): HTMLElement {
   const record = check.record;
   const showFacts = Boolean(record) && (check.ok || check.errors.includes("same_party"));
   card.append(verdictGlance(word, decisionWhy(check), showFacts && record ? displayRecordId(record.id) : undefined));
+  card.classList.add("spotlight", "sheen");
+  bindSpotlight(card);
   if (!showFacts || !record) return card;
   const approver = record.approverId ? `${record.approverLabel ?? record.approverId} · ${record.approverId}` : "Standing policy";
   const rows: Array<[string, string]> = [
@@ -616,14 +620,29 @@ function decisionCard(check: DecisionCheck): HTMLElement {
   const list = h("dl", "fields");
   for (const [label, value] of rows) list.append(h("div", "field", [h("dt", "", [label]), h("dd", "", [value])]));
   card.append(list);
+  card.append(decisionHashes(record));
   return card;
+}
+
+function decisionHashes(record: DecisionRecordDoc): HTMLElement {
+  const block = h("div", "instrument-hash hashes");
+  block.append(
+    hashRow("Args", record.argsHash),
+    hashRow("Action", record.actionHash),
+    hashRow("Payload", record.payloadHash),
+    hashRow("Ed25519", record.signature),
+    hashRow("Signer", record.publicKey),
+  );
+  if (record.prevHash) block.append(hashRow("Prev", record.prevHash));
+  return block;
 }
 
 function receiptCard(view: VerificationView): HTMLElement {
   const focus = view.receipts.find((receipt) => receipt.id === state.focusId) ?? view.receipts.at(-1) ?? null;
-  const card = h("article", `card receipt ${state.motion}`.trim());
+  const card = h("article", `card receipt spotlight sheen ${state.motion}`.trim());
   card.setAttribute("aria-live", "polite");
   card.append(glance(view, focus?.id ?? ""));
+  bindSpotlight(card);
   if ((view.tone === "verified" || view.tone === "unknown_issuer") && focus) {
     card.append(fields(focus));
     card.append(hashes(focus));

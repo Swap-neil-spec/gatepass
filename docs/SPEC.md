@@ -25,7 +25,7 @@ The requester is `agentId`. The approver is `approverId`. There is no second req
 | `presence` | yes | `software`, `passkey_stub`, `webauthn_local`, or `unspecified`. `webauthn_local` means a browser ceremony on localhost returned a credential. It is not a passkey product. `passkey_stub` is a checkbox and is not the default. |
 | `modelVersion` | yes, nullable | Model version, or null when it was not recorded. |
 | `promptHash`, `outputHash` | yes, nullable | SHA-256 of a prompt or an output, or null. The words are not stored. |
-| `synthetic` | yes | True when the public sample key signed it. A sample key is not a live firm. |
+| `synthetic` | yes | True when the public test key signed it. A fixture key is not a live firm. |
 
 `modelVersion`, `promptHash`, and `outputHash` are designed to support recordkeeping. Null means the value was not on the record. This spec does not say any retention rule is met.
 
@@ -50,7 +50,7 @@ These words are the check, not fields inside the file.
 
 A chain is valid when each `prevHash` is the previous `payloadHash`.
 
-The embeddable checker is [packages/verifier](../packages/verifier/README.md), package name `@gatepass/verifier`. The page is already named `@gatepass/verify`. Neither package is published to npm.
+The embeddable checker is [packages/verifier](../packages/verifier/README.md), package name `@gatepass/verifier`. The page is already named `@gatepass/verify`. The standalone verifier `gatepass-verify` 0.2.0 is published to npm. The runtime MCP server `gatepass-mcp` is in private early access.
 
 ## Composition
 
@@ -60,7 +60,7 @@ This file is the GatePass Decision Record. It is not a pre-execution permit prof
 
 ## Issue one
 
-Node 20 or newer. Package `gatepass-verify`, version 0.1.0.
+Node 20 or newer. Package `gatepass-verify`, version 0.2.0.
 
 ```bash
 npx gatepass-verify --sample
