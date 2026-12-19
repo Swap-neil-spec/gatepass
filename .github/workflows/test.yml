@@ -29,6 +29,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: npm install
       - run: python3 -m pip install claude-agent-sdk==0.2.200 crewai==1.15.54 nemoguardrails==0.25.0 nvidia-nat==1.10.0
       - run: npm test
