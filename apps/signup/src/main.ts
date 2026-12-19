@@ -11,9 +11,11 @@ import { EARLY_ACCESS } from "./pricing.js";
 import { type ActionsPerDay } from "./qualify.js";
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusChip } from "../../../packages/ui/src/status.js";
+import { mountSpotlight } from "../../../packages/ui/src/spotlight.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 
 initTheme();
+queueMicrotask(() => mountSpotlight());
 
 function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: string, prodDefault?: string): string | null {
   return resolvePublicUrl({
@@ -97,7 +99,7 @@ function split(): HTMLElement {
 
 function intro(): HTMLElement {
   return h("div", "", [
-    h("p", "kicker", [fromVerify ? "You checked a record" : "Request access"]),
+    h("p", "eyebrow-pill", [fromVerify ? "You checked a record" : "Request access"]),
     h("h1", "", [fromVerify ? "Ask to issue your own records." : "Request access."]),
     h("p", "lede", ["Tell us how you want to use GatePass. We write back about access. Nothing here is for sale."]),
     installLine(),
@@ -121,7 +123,7 @@ function installLine(): HTMLElement {
   return h("div", "install-line", [
     code,
     button,
-    h("p", "caption", ["Not on npm yet. The package is private."]),
+    h("p", "caption", ["The runtime MCP server (gatepass-mcp) is in private early access. npx gatepass-verify (0.2.0) is live on npm."]),
   ]);
 }
 
@@ -382,7 +384,7 @@ function sampleHref(): string {
 }
 
 function receiptPanel(): HTMLElement {
-  return h("aside", "ink-panel receipt-aside", [
+  return h("aside", "ink-panel receipt-aside spotlight sheen", [
     h("p", "kicker", ["Fixture receipt"]),
     statusChip("Valid"),
     h("p", "mono", ["ACAT-1182"]),

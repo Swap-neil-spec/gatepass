@@ -20,6 +20,13 @@ test("the apex site publishes dist, the waitlist function, and the fixture clip"
   const landing = read("src/landing.ts");
   assert.match(landing, /Check the exact call before it runs/);
   assert.match(landing, /npx gatepass-verify record.json/);
+  assert.match(landing, /npx gatepass-verify \(0\.2\.0\) is live on npm/);
+  assert.match(landing, /gatepass-mcp/);
+  assert.equal(landing.split("npx gatepass-verify (0.2.0) is live on npm").length - 1, 3);
+  assert.equal(landing.includes("The package is not on npm"), false);
+  assert.equal(landing.includes("Nothing is on npm yet"), false);
+  assert.match(landing, /The spec is experimental v0\.1, not an IETF standard/);
+  assert.match(landing, /Hosted signing is not for sale on this page/);
   assert.match(landing, /text-link/);
   assert.equal(landing.split("See a real record").length - 1, 2);
   assert.match(landing, /GOLDEN_VERIFY_URL/);
@@ -105,10 +112,14 @@ test("early access prices are labeled as hypotheses", () => {
   assert.match(page, /product: "gatepass"/);
 });
 
-test("record of trust tokens are the ones on the page", () => {
+test("precision cryptographic instrument tokens are the ones on the page", () => {
   const css = readFileSync(new URL("../../packages/ui/src/brand.css", root), "utf8").toLowerCase();
-  for (const token of ["#0e6e77", "#0a0e17", "#5b4bc4", "#a99bff", "#2ec4cf", "#00704f", "#a94400", "#9b3f78", "#475467"]) {
+  for (const token of ["#07090d", "#0e1218", "#f4f6f9", "#94a3b8", "#64748b", "#0ea5e9", "#38bdf8", "#10b981", "#f43f5e", "#f59e0b", "#f8fafc", "#ffffff", "#0f172a", "#475569", "#0284c7"]) {
     assert.match(css, new RegExp(token));
   }
-  assert.equal(css.includes("cyan"), false);
+  assert.match(css, /font-style:\s*normal/);
+  assert.match(css, /tabular-nums/);
+  assert.match(css, /cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.equal(css.includes("font-style: italic"), false);
 });

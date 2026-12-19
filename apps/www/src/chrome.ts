@@ -3,10 +3,12 @@ import "../../../packages/ui/src/brand.css";
 import "../../../packages/ui/src/components.css";
 import "./site.css";
 import { sealMark } from "../../../packages/ui/src/mark.js";
+import { mountSpotlight } from "../../../packages/ui/src/spotlight.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 import { h } from "./dom.js";
 
 initTheme();
+queueMicrotask(() => mountSpotlight());
 
 export function siteHeader(current: "home" | "verify" | "mars" | "trust" | "signup"): HTMLElement {
   const links: Array<[string, string, typeof current]> = [

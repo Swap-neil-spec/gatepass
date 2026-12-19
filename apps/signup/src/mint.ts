@@ -5,12 +5,14 @@ import "./styles.css";
 import "./mint.css";
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusChip } from "../../../packages/ui/src/status.js";
+import { mountSpotlight } from "../../../packages/ui/src/spotlight.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 import { choiceGroup } from "./choices.js";
 import { VERIFY_PROD, resolvePublicUrl } from "./links.js";
 import { browserShareUrl, mintBrowserRecord, type BrowserTool, type MintResult } from "./mint-record.js";
 
 initTheme();
+queueMicrotask(() => mountSpotlight());
 
 const fromVerify = new URLSearchParams(location.search).get("from") === "verify";
 
