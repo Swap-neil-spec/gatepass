@@ -1,0 +1,61 @@
+{
+  "measuredAt": "2026-12-19",
+  "label": "Measured",
+  "node": "v22.24.0",
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "commit": "b931031b53d49d01e4b12e7f08047f15a5d8467f",
+  "command": "npm run bench:latency -- --backend noble,node-crypto --samples 100000",
+  "baseline": {
+    "label": "Measured",
+    "date": "2026-11-11",
+    "gatedNonRiskyP50Ms": "9.6 to 9.9",
+    "nobleVerifyMs": 1.549,
+    "nodeCryptoVerifyMs": 0.121
+  },
+  "target": {
+    "label": "Target",
+    "verifyOnlyP99Ms": 1,
+    "gatedAutomatedP50Ms": 9.6
+  },
+  "rows": [
+    {
+      "label": "verify-only",
+      "backend": "noble",
+      "durability": "n/a",
+      "samples": 100000,
+      "warmup": 1000,
+      "p50": 1.2991069999989122,
+      "p95": 1.5278130000006058,
+      "p99": 2.1136489999917103,
+      "p999": 2.7251950000063516,
+      "max": 9.198569999996835,
+      "throughput": 750.0542127990451
+    },
+    {
+      "label": "verify-only",
+      "backend": "node-crypto",
+      "durability": "n/a",
+      "samples": 100000,
+      "warmup": 1000,
+      "p50": 0.10501600001589395,
+      "p95": 0.1101349999953527,
+      "p99": 0.1180189999868162,
+      "p999": 0.19832500000484288,
+      "max": 15.091683000006014,
+      "throughput": 9319.997678086615
+    },
+    {
+      "label": "atomic-spend",
+      "backend": "sqlite",
+      "durability": "wal",
+      "samples": 5000,
+      "warmup": 1000,
+      "p50": 0.02759499999228865,
+      "p95": 0.04502699998556636,
+      "p99": 0.08655899998848327,
+      "p999": 4.863641999982065,
+      "max": 5.464521000016248,
+      "throughput": 23385.862298645636
+    }
+  ]
+}

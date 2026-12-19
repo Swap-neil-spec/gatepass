@@ -34,6 +34,8 @@
   },
   "dependencies": {
     "@gatepass/receipt": "*",
+    "@gatepass/store": "*",
+    "@opentelemetry/api": "1.9.1",
     "@modelcontextprotocol/client": "2.5.0",
     "@modelcontextprotocol/server": "2.5.0",
     "zod": "4.6.7"

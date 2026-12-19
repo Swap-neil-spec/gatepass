@@ -1,0 +1,11 @@
+{
+  "title": "GatePass runtime",
+  "timezone": "utc",
+  "panels": [
+    { "title": "Decisions", "type": "timeseries", "targets": [{ "expr": "gatepass_decisions" }] },
+    { "title": "Refusals", "type": "timeseries", "targets": [{ "expr": "gatepass_refusals" }] },
+    { "title": "Replay refusals", "type": "timeseries", "targets": [{ "expr": "gatepass_replay_refusals" }] },
+    { "title": "Verify duration", "type": "heatmap", "targets": [{ "expr": "gatepass_verify_duration" }] },
+    { "title": "Kill switch", "type": "stat", "targets": [{ "expr": "gatepass_kill_switch_state" }] }
+  ]
+}

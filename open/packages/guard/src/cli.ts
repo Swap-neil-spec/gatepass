@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { strictStdinStream } from "@gatepass/receipt/stdio";
+import { openStore } from "@gatepass/store";
 import { loadPolicy } from "./policy.js";
 import { createGuard, mcpUpstream } from "./proxy.js";
 
@@ -32,8 +33,12 @@ try {
 }
 
 const token = process.env.GATEPASS_UPSTREAM_TOKEN;
+const store = openStore(process.env.GATEPASS_STORE ?? "memory");
 const guard = createGuard({
   policy,
+  store,
+  firmId: process.env.GATEPASS_FIRM_ID,
+  agentId: process.env.GATEPASS_AGENT_ID,
   upstream: mcpUpstream((url, init) => {
     const headers = new Headers(init?.headers);
     if (token && !headers.has("authorization")) headers.set("authorization", `Bearer ${token}`);
@@ -54,6 +59,19 @@ if (process.env.GATEPASS_TRANSPORT === "http") {
     if ((req.url ?? "").startsWith("/healthz")) {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ status: "ok" }));
+      return;
+    }
+    if ((req.url ?? "").startsWith("/readyz")) {
+      void guard.ready().then(
+        () => {
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify({ status: "ready", store: store.backend }));
+        },
+        () => {
+          res.writeHead(503, { "content-type": "application/json" });
+          res.end(JSON.stringify({ status: "store_unavailable" }));
+        },
+      );
       return;
     }
     void nodeHandler(req, res);

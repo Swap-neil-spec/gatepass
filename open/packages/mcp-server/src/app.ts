@@ -2,6 +2,7 @@ import { createServer as createHttpServer } from "node:http";
 import { McpServer, createMcpHandler, getOAuthProtectedResourceMetadataUrl, oauthMetadataResponse, requireBearerAuth, type OAuthTokenVerifier } from "@modelcontextprotocol/server";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import { parseJsonStrict, publicKeyHex, readStrictJsonRequest } from "@gatepass/receipt";
+import { openStore, type StateStore } from "@gatepass/store";
 import type { ServerConfig } from "./config.js";
 import { authorizationServerMetadata, publicKeyFromPem, verifyAccessToken } from "./oauth.js";
 import { toB64url, type PostedAssertion } from "./passkey.js";
@@ -17,8 +18,8 @@ export interface GatePassApp {
   listen: (port: number, host: string, surface?: "full" | "approval") => Promise<number>;
 }
 
-export function createApp(config: ServerConfig): GatePassApp {
-  const store = new ApprovalStore(config);
+export function createApp(config: ServerConfig, state: StateStore = openStore(process.env.GATEPASS_STORE ?? "memory")): GatePassApp {
+  const store = new ApprovalStore(config, state);
   const codec = createCodec(config);
   const publicKey = publicKeyHex(config.signingKey);
   const metadata = config.oauth === "required"
@@ -66,6 +67,14 @@ export function createApp(config: ServerConfig): GatePassApp {
     const url = new URL(request.url);
     if (url.pathname === "/healthz") {
       return Response.json({ status: "ok" });
+    }
+    if (url.pathname === "/readyz") {
+      try {
+        await state.ping();
+        return Response.json({ status: "ready", store: state.backend });
+      } catch {
+        return Response.json({ status: "store_unavailable" }, { status: 503 });
+      }
     }
     const approval = url.pathname.match(/^\/v1\/approvals\/([A-Za-z0-9_-]{4,80})$/);
     if (approval?.[1]) return approvalResponse(request, store, approval[1]);
