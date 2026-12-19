@@ -1,4 +1,5 @@
 import { sha256 } from "@noble/hashes/sha256";
+import { canonicalBytes, CANON_JCS, type CanonId } from "./canon.js";
 import { digest, sha256Hex, utf8 } from "./crypto.js";
 import { jcs } from "./jcs.js";
 
@@ -16,14 +17,14 @@ const BANNED_KEYS = new Set(["__proto__", "prototype", "constructor"]);
  * SHA-256 of the JCS bytes of `{ v, firmId, agentId, permitId, tool, args }`.
  * The preimage matches the kit action hash when both accept the value.
  */
-export function actionHash(action: ExactAction): string {
+export function actionHash(action: ExactAction, canon: CanonId = CANON_JCS): string {
   rejectBanned(action.args);
-  return digest(jcs({ v: 1, firmId: action.firmId, agentId: action.agentId, permitId: action.permitId, tool: action.tool, args: action.args }));
+  return digest(canonicalBytes({ v: 1, firmId: action.firmId, agentId: action.agentId, permitId: action.permitId, tool: action.tool, args: action.args }, canon));
 }
 
-export function argsHash(args: Record<string, unknown>): string {
+export function argsHash(args: Record<string, unknown>, canon: CanonId = CANON_JCS): string {
   rejectBanned(args);
-  return digest(jcs(args));
+  return digest(canonicalBytes(args, canon));
 }
 
 export function actionDigestBytes(action: ExactAction): Uint8Array {

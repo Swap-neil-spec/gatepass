@@ -1,4 +1,5 @@
-export { jcs as canonical } from "@gatepass/receipt";
+export { jcs as canonical, legacyCanonical, parseJsonStrict, CANON_JCS, CANON_LEGACY } from "@gatepass/receipt";
+export type { CanonId } from "@gatepass/receipt";
 
 export function actionDigestInput(action: {
   firmId: string;

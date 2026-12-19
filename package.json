@@ -35,7 +35,9 @@
     "treasury": "node --import tsx packages/stripe-treasury/src/cli.ts",
     "aer1": "node --import tsx packages/aer1/src/cli.ts",
     "aer1-corpus": "node --import tsx packages/aer1/scripts/fetch-corpus.ts",
-    "fixture": "npm run fixture -w @gatepass/kit"
+    "fixture": "npm run fixture -w @gatepass/kit",
+    "vectors:check": "node --import tsx scripts/vectors-check.ts",
+    "canonical:diff": "node --import tsx scripts/canonical-differential.ts"
   },
   "devDependencies": {
     "playwright": "^1.64.1"

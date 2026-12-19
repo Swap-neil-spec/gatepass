@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { isAer1Receipt, readAer1 } from "@gatepass/aer1";
 import { embeddedRecordTime, receiptKind, verifyExportedDecision, verifyExportedOutcome, type Binding } from "@gatepass/decision-receipt";
 import { restrictedDesk, sampleDesk, verifyEvidence, writeEvidence } from "@gatepass/evidence";
-import { createGateway, readHapsFixture, verifyDecisionChain, verifyDecisionRecord, verifyPayload, verifyWitnessedChain, writeHapsFixture, type DecisionRecordDoc } from "@gatepass/kit";
+import { createGateway, parseJsonStrict, readHapsFixture, verifyDecisionChain, verifyDecisionRecord, verifyPayload, verifyWitnessedChain, writeHapsFixture, type CanonId, type DecisionRecordDoc } from "@gatepass/kit";
 
 const require = createRequire(import.meta.url);
 const policy = require("@gatepass/kit/policy/tier.json") as unknown;
@@ -103,8 +103,12 @@ function verify(argv: string[]): number {
   const requireActive = argv.includes("--require-active");
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw.toString("utf8")) as unknown;
-  } catch {
+    parsed = parseJsonStrict(raw.toString("utf8")) as unknown;
+  } catch (error) {
+    if (error instanceof Error && error.message === "duplicate_key") {
+      process.stdout.write("Tampered. Duplicate JSON keys are refused. Facts withheld.\n");
+      return 1;
+    }
     process.stdout.write("Tampered. The file is not JSON. Facts withheld.\n");
     return 1;
   }
@@ -140,12 +144,22 @@ function verify(argv: string[]): number {
     return 0;
   }
   if (isDoc(parsed)) {
+    const canonFlag = flag(argv, "--canon");
+    let canon: CanonId | undefined;
+    if (canonFlag !== undefined) {
+      if (canonFlag !== "jcs" && canonFlag !== "legacy-sorted-json") {
+        process.stderr.write("canon must be jcs or legacy-sorted-json.\n");
+        return 2;
+      }
+      canon = canonFlag;
+    }
     const check = verifyDecisionRecord(parsed, {
       args,
       requireActive,
       resolvedTargets: resolvedTargets as { key: string; input: string; resolved: string }[] | undefined,
       tool: tool as { name: string; description?: unknown; inputSchema?: unknown } | undefined,
       mandate,
+      canon,
     });
     if (check.ok && check.record && hapsOut) {
       if (!args) {
@@ -217,7 +231,7 @@ function verify(argv: string[]): number {
 function verifyDraft(raw: Uint8Array, binding: Binding, argv: string[]): number {
   const kind = receiptKind(raw, binding);
   const argsPath = flag(argv, "--args");
-  const args = argsPath ? (JSON.parse(readFileSync(argsPath, "utf8")) as Record<string, unknown>) : undefined;
+  const args = argsPath ? (parseJsonStrict(readFileSync(argsPath, "utf8")) as Record<string, unknown>) : undefined;
   const requireActive = argv.includes("--require-active");
   if (kind === "outcome") {
     const decisionPath = flag(argv, "--decision");
@@ -315,7 +329,7 @@ function isDoc(value: unknown): value is DecisionRecordDoc {
 }
 
 function positional(argv: string[]): string | undefined {
-  const valued = new Set(["--args", "--haps-out", "--targets", "--tool", "--mandate", "--checkpoint", "--witness", "--out", "--t", "--decision", "--expected-id", "--agent", "--from", "--to"]);
+  const valued = new Set(["--args", "--haps-out", "--targets", "--tool", "--mandate", "--checkpoint", "--witness", "--out", "--t", "--decision", "--expected-id", "--agent", "--from", "--to", "--canon"]);
   const skip = new Set<number>();
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
@@ -327,7 +341,7 @@ function positional(argv: string[]): string | undefined {
 function readJson(path: string | undefined): unknown {
   if (!path) return undefined;
   try {
-    return JSON.parse(readFileSync(path, "utf8")) as unknown;
+    return parseJsonStrict(readFileSync(path, "utf8")) as unknown;
   } catch {
     return "bad";
   }

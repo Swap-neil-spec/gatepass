@@ -1,3 +1,5 @@
+import { parseJsonStrict } from "@gatepass/receipt";
+
 export type ToolRule = "approve" | "allow";
 
 export interface Policy {
@@ -25,8 +27,9 @@ const NAME = /^[A-Za-z0-9_-]{1,64}$/;
 export function loadPolicy(text: string): Policy {
   let value: unknown;
   try {
-    value = JSON.parse(text) as unknown;
-  } catch {
+    value = parseJsonStrict(text) as unknown;
+  } catch (error) {
+    if (error instanceof Error && error.message === "duplicate_key") throw new Error("policy_duplicate_key");
     throw new Error("policy_json");
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("policy_shape");

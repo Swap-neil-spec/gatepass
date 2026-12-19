@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./src/index.ts"
+    },
+    "./stdio": {
+      "types": "./dist/stdio.d.ts",
+      "import": "./src/stdio.ts"
     }
   },
   "files": [

@@ -31,6 +31,7 @@
     "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@gatepass/receipt": "*",
     "@noble/ed25519": "2.2.3",
     "@noble/hashes": "1.7.1"
   },

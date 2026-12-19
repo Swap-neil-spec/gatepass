@@ -7,7 +7,7 @@ import {
   type CallToolResult,
 } from "@modelcontextprotocol/server";
 import * as z from "zod";
-import { canonicalArgs } from "@gatepass/receipt";
+import { canonicalArgs, readStrictJsonRequest } from "@gatepass/receipt";
 import { authorizeCall, RECEIPT_META } from "./authorize.js";
 import { ruleFor, type Policy } from "./policy.js";
 
@@ -40,7 +40,11 @@ export function createGuard(options: GuardOptions) {
   const spent = new Set<string>();
   const handler = createMcpHandler(() => buildGuardServer(options, spent));
   return {
-    fetch: (request: Request) => handler.fetch(request),
+    fetch: async (request: Request) => {
+      const checked = await readStrictJsonRequest(request);
+      if (checked.error) return checked.error;
+      return handler.fetch(checked.request);
+    },
     spent,
     server: () => buildGuardServer(options, spent),
   };

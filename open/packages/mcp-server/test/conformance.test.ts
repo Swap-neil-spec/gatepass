@@ -112,6 +112,32 @@ async function approveAt(app: ReturnType<typeof createApp>, url: string, decisio
   return { token, callback, id };
 }
 
+test("duplicate keys on the approval HTTP body are refused", async () => {
+  const app = createApp(config());
+  const body = '{"token":"abc","token":"def","decision":"approve","approverId":"approver-ops","approverLabel":"J. Rivera","assertion":{}}';
+  const response = await app.fetch(new Request("http://127.0.0.1:8787/v1/approvals/apr_test", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body,
+  }));
+  assert.equal(response.status, 400);
+  const parsed = (await response.json()) as { error: string };
+  assert.equal(parsed.error, "duplicate_key");
+});
+
+test("duplicate keys on an MCP approval request are refused", async () => {
+  const app = createApp(config());
+  const body = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"request_approval","arguments":{"firmId":"sample-bd","agentId":"agent-desk","permitId":"permit-wire","tool":"send_wire","args":{"amount":"1","amount":"2"},"caseRef":"WIRE-4401","idempotencyKey":"idem-dup","approverLabel":"J. Rivera"}}}';
+  const response = await app.fetch(new Request("http://127.0.0.1:8787/mcp", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body,
+  }));
+  assert.equal(response.status, 400);
+  const parsed = (await response.json()) as { error: string };
+  assert.equal(parsed.error, "duplicate_key");
+});
+
 test("an HMAC round id can be spent only once", () => {
   const store = new ApprovalStore(config());
   assert.equal(store.consumeRound("st_abcdef12"), true);

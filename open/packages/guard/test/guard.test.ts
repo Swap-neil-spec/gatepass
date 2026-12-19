@@ -50,6 +50,35 @@ test("a broken policy does not load", () => {
   assert.equal(policy.default, "approve");
 });
 
+test("duplicate keys in the policy file are refused", () => {
+  assert.throws(
+    () => loadPolicy('{"version":"2026-12-11","default":"approve","default":"approve","whenDestructiveHint":"approve","whenReadOnlyHint":"approve","tools":{}}'),
+    /policy_duplicate_key/,
+  );
+});
+
+test("duplicate keys on a Guard request are refused and the tool is not called", async () => {
+  const calls: string[] = [];
+  const guard = createGuard({
+    policy: loadPolicy(policyText()),
+    upstream: {
+      async listTools() {
+        return [{ name: "send_wire", annotations: { destructiveHint: true } }];
+      },
+      async callTool(name) {
+        calls.push(name);
+        return { content: [{ type: "text", text: name }] };
+      },
+    },
+  });
+  const body = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"send_wire","arguments":{"amount":"250.00","amount":"250.01"}}}';
+  const response = await guard.fetch(new Request("http://127.0.0.1/guard", { method: "POST", headers: { "content-type": "application/json" }, body }));
+  assert.equal(response.status, 400);
+  const parsed = (await response.json()) as { error: string };
+  assert.equal(parsed.error, "duplicate_key");
+  assert.deepEqual(calls, []);
+});
+
 test("destructive calls fail closed until the exact receipt is present", async () => {
   const calls: string[] = [];
   const upstreamTools: UpstreamTool[] = [

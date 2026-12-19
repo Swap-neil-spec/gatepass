@@ -2,7 +2,8 @@
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { toNodeHandler } from "@modelcontextprotocol/node";
-import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import { strictStdinStream } from "@gatepass/receipt/stdio";
 import { loadPolicy } from "./policy.js";
 import { createGuard, mcpUpstream } from "./proxy.js";
 
@@ -43,7 +44,8 @@ const guard = createGuard({
 if (process.env.GATEPASS_TRANSPORT === "http") {
   const port = Number(process.env.GATEPASS_PORT ?? 8788);
   const host = process.env.GATEPASS_HOST ?? "127.0.0.1";
-  if (host !== "127.0.0.1" && host !== "localhost" && host !== "::1") {
+  const containerBind = process.env.GATEPASS_ALLOW_CONTAINER_BIND === "1" && (host === "0.0.0.0" || host === "::");
+  if (!containerBind && host !== "127.0.0.1" && host !== "localhost" && host !== "::1") {
     console.error("Refusing a non-loopback bind. Put Guard behind the gateway you already run.");
     process.exit(1);
   }
@@ -61,7 +63,7 @@ if (process.env.GATEPASS_TRANSPORT === "http") {
   });
 } else {
   console.error("gatepass guard on stdio. Upstream calls use GATEPASS_UPSTREAM_TOKEN when it is set. Inbound client tokens are not forwarded.");
-  await serveStdio(() => guard.server());
+  await serveStdio(() => guard.server(), { transport: new StdioServerTransport(strictStdinStream()) });
 }
 
 function argValue(flag: string): string | null {

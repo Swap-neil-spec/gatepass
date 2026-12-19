@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { canonical, digest } from "@gatepass/kit";
+import { parseJsonStrict } from "@gatepass/receipt";
 import { parseMajor } from "./amount.js";
 import { toolNameOk } from "./policy.js";
 
@@ -81,7 +82,7 @@ export function defaultPolicyDocument(): unknown {
 export function loadCallPolicy(text: string): PolicyLoad {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text) as unknown;
+    parsed = parseJsonStrict(text) as unknown;
   } catch {
     return { ok: false, errors: ["The policy file is not JSON."] };
   }

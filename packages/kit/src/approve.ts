@@ -1,4 +1,5 @@
 import { actionDigestInput, canonical } from "./canonical.js";
+import { canonicalBytes, type CanonId } from "@gatepass/receipt";
 import { digest, publicKeyHex, signText, verifyText } from "./crypto.js";
 import { DIGEST, ISO_UTC, LABEL, LOWER_ID, OPAQUE_ID, PUBLIC_KEY, SIGNATURE, isPlainObject, parseTime } from "./shape.js";
 import type { ActionCall, Approval, Permit } from "./types.js";
@@ -32,8 +33,8 @@ const APPROVAL_KEYS = [
   "signature",
 ] as const;
 
-export function actionHash(action: Pick<ActionCall, "firmId" | "agentId" | "permitId" | "tool" | "args">): string {
-  return digest(canonical(actionDigestInput(action)));
+export function actionHash(action: Pick<ActionCall, "firmId" | "agentId" | "permitId" | "tool" | "args">, canon: CanonId = "jcs"): string {
+  return digest(canonicalBytes(actionDigestInput(action), canon));
 }
 
 export function issueApproval(input: IssueApprovalInput): Approval {

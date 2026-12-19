@@ -46,6 +46,22 @@ test("a denial does not call the tool", async () => {
   assert.equal(tool.seen.length, 0);
 });
 
+test("duplicate keys in raw arguments are refused and the tool is not called", async () => {
+  const approver = scripted({ structuredContent: { status: "approved", verdict: "Valid", receipt: {} } });
+  const tool = scripted({ content: [{ type: "text", text: "sent" }] });
+  await assert.rejects(
+    () =>
+      callWithExactApproval({
+        tool: tool.client,
+        approver: approver.client,
+        call: { ...call, argumentsJson: '{"amount":"250.00","amount":"250.01"}' },
+      }),
+    /duplicate_key/,
+  );
+  assert.equal(tool.seen.length, 0);
+  assert.equal(approver.seen.length, 0);
+});
+
 test("a read the predicate allows skips approval", async () => {
   const approver = scripted({ structuredContent: { status: "approved", verdict: "Valid", receipt: {} } });
   const tool = scripted({ content: [{ type: "text", text: "balance" }] });
