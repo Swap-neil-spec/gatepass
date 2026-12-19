@@ -1,4 +1,5 @@
 import { sha256 } from "@noble/hashes/sha256";
+import { exactActionChallenge } from "@gatepass/receipt";
 import { actionHash } from "./approve.js";
 import { canonical } from "./canonical.js";
 import { utf8 } from "./crypto.js";
@@ -38,7 +39,7 @@ export interface PasskeyAssertion {
 
 export interface PasskeyVerifyOptions {
   origin?: string;
-  requireDecisionId?: boolean;
+  nonce?: Uint8Array;
   /** Set only after WebCrypto has checked the ES256 signature. Ignored when Node crypto is present. */
   signatureVerified?: boolean;
 }
@@ -52,7 +53,7 @@ export interface PasskeyDecision {
 
 export interface SoftwarePasskey {
   registration: ApproverPasskey;
-  assertExactAction(action: ExactAction, decisionId: string, nonce?: Uint8Array): PasskeyAssertion;
+  assertExactAction(action: ExactAction, nonce: Uint8Array): PasskeyAssertion;
 }
 
 export interface PasskeyCheck {
@@ -81,15 +82,7 @@ type NodeProcess = {
 
 let rpIdHash: Uint8Array | null = null;
 
-export function exactActionChallenge(action: ExactAction, nonce?: Uint8Array): Uint8Array {
-  const digest = actionParametersDigest(action).bytes;
-  if (!nonce || nonce.length === 0) return digest;
-  if (nonce.length < 16 || nonce.length > 64) throw new Error("nonce");
-  const out = new Uint8Array(digest.length + nonce.length);
-  out.set(digest, 0);
-  out.set(nonce, digest.length);
-  return out;
-}
+export { exactActionChallenge };
 
 export function actionParametersDigest(action: ExactAction): { hex: string; bytes: Uint8Array } {
   const text = canonical({
@@ -119,11 +112,12 @@ export function createSoftwarePasskey(approverId: string): SoftwarePasskey {
   let signCount = 0;
   return {
     registration,
-    assertExactAction(action, decisionId, nonce) {
+    assertExactAction(action, nonce) {
+      if (!(nonce instanceof Uint8Array) || nonce.length < 16) throw new Error("nonce");
       signCount += 1;
       const digest = actionParametersDigest(action);
       const challenge = base64url(exactActionChallenge(action, nonce));
-      const client = clientData(challenge, decisionId);
+      const client = clientData(challenge, PASSKEY_ORIGIN);
       const authData = authenticatorData(signCount);
       const signature = node.sign("sha256", signedBytes(authData, client), privateKey);
       return {
@@ -208,20 +202,20 @@ export function verifyPasskeyDecision(
   }
   const expectedOrigin = options.origin ?? PASSKEY_ORIGIN;
   const client = readClientData(clientBytes);
-  if (!client || client.type !== "webauthn.get" || client.origin !== expectedOrigin || client.crossOrigin !== false) {
+  if (!client || client.type !== "webauthn.get" || client.origin !== expectedOrigin || client.crossOrigin) {
     push(errors, "client_data");
   }
-  if (options.requireDecisionId === false) {
-    if (client && client.decisionId !== undefined && client.decisionId !== record.id) push(errors, "decision_mismatch");
-  } else if (!client || client.decisionId !== record.id) {
-    push(errors, "decision_mismatch");
-  }
   const challenge = client ? fromB64url(client.challenge) : null;
-  if (!challenge || !challengeBinds(challenge, digest.bytes)) push(errors, "challenge_mismatch");
+  const host = originHost(expectedOrigin);
+  if (!options.nonce || !challenge || !host || !challengeEquals(challenge, action, options.nonce)) {
+    push(errors, "challenge_mismatch");
+  }
   if (assertion.parametersDigest !== digest.hex) push(errors, "digest_mismatch");
-  if (assertion.rpId !== PASSKEY_RP_ID || assertion.origin !== expectedOrigin) push(errors, "origin_mismatch");
+  if (assertion.rpId !== host || assertion.origin !== expectedOrigin) push(errors, "origin_mismatch");
   const flags = authBytes[32] ?? 0;
-  if (!equalBytes(authBytes.subarray(0, 32), rpHash()) || (flags & 0x05) !== 0x05) push(errors, "authenticator_data");
+  if (!host || !equalBytes(authBytes.subarray(0, 32), sha256(utf8(host))) || (flags & 0x05) !== 0x05) {
+    push(errors, "authenticator_data");
+  }
 
   const key = keys.find((item) => item.credentialId === assertion.credentialId && item.alg === -7);
   if (!key) {
@@ -241,14 +235,13 @@ export function verifyPasskeyDecision(
   return finish(errors);
 }
 
-function clientData(challenge: string, decisionId: string): Uint8Array {
+function clientData(challenge: string, origin: string): Uint8Array {
   return utf8(
     JSON.stringify({
       type: "webauthn.get",
       challenge,
-      origin: PASSKEY_ORIGIN,
+      origin,
       crossOrigin: false,
-      decisionId,
     }),
   );
 }
@@ -319,7 +312,8 @@ function readEnvelope(value: unknown): PasskeyDecision | null {
   if (typeof assertion.credentialId !== "string" || typeof assertion.authenticatorData !== "string") return null;
   if (typeof assertion.clientDataJSON !== "string" || typeof assertion.signature !== "string") return null;
   if (typeof assertion.parametersDigest !== "string" || !/^[0-9a-f]{64}$/.test(assertion.parametersDigest)) return null;
-  if (assertion.rpId !== PASSKEY_RP_ID || typeof assertion.origin !== "string" || !localHttpOrigin(assertion.origin)) return null;
+  if (typeof assertion.rpId !== "string" || typeof assertion.origin !== "string" || !localHttpOrigin(assertion.origin)) return null;
+  if (assertion.rpId !== originHost(assertion.origin)) return null;
   return {
     v: 1,
     kind: "gatepass.passkey-decision",
@@ -330,19 +324,37 @@ function readEnvelope(value: unknown): PasskeyDecision | null {
 
 function readClientData(
   bytes: Uint8Array,
-): { type: unknown; challenge: string; origin: unknown; crossOrigin: unknown; decisionId: unknown } | null {
+): { type: unknown; challenge: string; origin: unknown; crossOrigin: boolean } | null {
   try {
     const value = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
-    if (!isRecord(value) || typeof value.challenge !== "string") return null;
+    if (!isRecord(value) || typeof value.type !== "string" || typeof value.challenge !== "string") return null;
+    if (typeof value.origin !== "string") return null;
+    if ("crossOrigin" in value && typeof value.crossOrigin !== "boolean") return null;
     return {
       type: value.type,
       challenge: value.challenge,
       origin: value.origin,
-      crossOrigin: value.crossOrigin,
-      decisionId: value.decisionId,
+      crossOrigin: value.crossOrigin === true,
     };
   } catch {
     return null;
+  }
+}
+
+function challengeEquals(challenge: Uint8Array, action: ExactAction, nonce: Uint8Array): boolean {
+  try {
+    const expected = exactActionChallenge(action, nonce);
+    return equalBytes(challenge, expected);
+  } catch {
+    return false;
+  }
+}
+
+function originHost(origin: string): string {
+  try {
+    return new URL(origin).hostname;
+  } catch {
+    return "";
   }
 }
 
@@ -360,12 +372,6 @@ function fromB64url(value: string): Uint8Array | null {
   const bytes = base64urlDecode(value);
   if (!bytes || base64url(bytes) !== value) return null;
   return bytes;
-}
-
-function challengeBinds(challenge: Uint8Array, digest: Uint8Array): boolean {
-  if (equalBytes(challenge, digest)) return true;
-  if (challenge.length < digest.length + 16) return false;
-  return equalBytes(challenge.subarray(0, digest.length), digest);
 }
 
 function localHttpOrigin(value: string): boolean {

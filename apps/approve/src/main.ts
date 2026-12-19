@@ -264,7 +264,7 @@ async function decide(item: PendingApproval, decision: "approve" | "deny"): Prom
     const bound = bindPasskeyDecision(record, signed.assertion);
     const passkey = verifyPasskeyDecision(bound, action, [signed.registration], {
       origin: location.origin,
-      requireDecisionId: false,
+      nonce,
       signatureVerified: true,
     });
     const denialSigned =
@@ -272,7 +272,7 @@ async function decide(item: PendingApproval, decision: "approve" | "deny"): Prom
       record.approverId === null &&
       passkey.errors.length === 1 &&
       passkey.errors[0] === "approver_mismatch" &&
-      challengeBinds(signed.assertion, action);
+      challengeBinds(signed.assertion, action, nonce);
     if (!passkey.ok && !denialSigned) throw new Error("The passkey does not match this exact action.");
     const verified = checkRecord(record, item.args);
     state.done[item.id] = decision;
