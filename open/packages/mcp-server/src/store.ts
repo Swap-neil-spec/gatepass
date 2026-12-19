@@ -11,6 +11,7 @@ import {
   type ExactAction,
   type Verdict,
 } from "@gatepass/receipt";
+import type { StateStore } from "@gatepass/store";
 import type { ServerConfig } from "./config.js";
 import { passkeyBinding, toB64url, verifyPasskeyAssertion, type PostedAssertion } from "./passkey.js";
 
@@ -50,7 +51,7 @@ export class ApprovalStore {
   private readonly usedRounds = new Set<string>();
   private readonly devices = new Map<string, { publicKey: string; approverId: string }>();
 
-  constructor(private readonly config: ServerConfig) {}
+  constructor(private readonly config: ServerConfig, private readonly state?: StateStore) {}
 
   begin(input: {
     tenant: string;
@@ -100,6 +101,15 @@ export class ApprovalStore {
     };
     this.byId.set(id, request);
     this.byKey.set(key, id);
+    if (this.state) {
+      void this.state.createApproval({
+        id,
+        tenant: input.tenant,
+        idempotencyKey: input.idempotencyKey,
+        status: "pending",
+        body: serializeRequest(request),
+      });
+    }
     return { kind: "created", request, token, url: this.approvalUrl(id, token) };
   }
 
@@ -217,6 +227,7 @@ export class ApprovalStore {
     const verdict = verifyDecision(record, { args: request.action.args, revokedPayloads: [...this.revoked] });
     request.verdict = verdict.status;
     request.status = verdict.status === "Rejected" ? "rejected" : input.decision === "approve" ? "approved" : "denied";
+    if (this.state) void this.state.resolveApproval(request.id, request.status, serializeRequest(request));
     this.wake(request);
     return { ok: true, request };
   }
@@ -224,11 +235,13 @@ export class ApprovalStore {
   consumeRound(jti: string): boolean {
     if (!/^[A-Za-z0-9_-]{8,80}$/.test(jti) || this.usedRounds.has(jti)) return false;
     this.usedRounds.add(jti);
+    if (this.state) void this.state.useNonce(jti);
     return true;
   }
 
   revoke(payloadHash: string): void {
     this.revoked.add(payloadHash);
+    if (this.state) void this.state.revoke(payloadHash, "revoked");
     for (const request of this.byId.values()) {
       if (request.record?.payloadHash === payloadHash && request.verdict === "Valid") request.verdict = "Revoked";
     }
@@ -270,6 +283,13 @@ export class ApprovalStore {
     this.recent.set(tenant, stamps);
     return true;
   }
+}
+
+function serializeRequest(request: ApprovalRequest): string {
+  return JSON.stringify({
+    ...request,
+    nonce: Buffer.from(request.nonce).toString("hex"),
+  });
 }
 
 function tokenMatches(expectedHash: string, token: string): boolean {

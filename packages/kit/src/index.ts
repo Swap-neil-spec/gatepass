@@ -1,5 +1,5 @@
 export { actionHash, issueApproval, verifyApproval } from "./approve.js";
-export { canonical } from "./canonical.js";
+export { canonical, legacyCanonical, parseJsonStrict, CANON_JCS, CANON_LEGACY, type CanonId } from "./canonical.js";
 export { digest, publicKeyHex, safeEqual, signText, usingNodeCrypto, verifyText } from "./crypto.js";
 export { base64url, base64urlDecode, isLoopbackOrigin, isWebAuthnProof, verifyWebAuthnAssertion, webauthnChallenge, type WebAuthnProof } from "./webauthn.js";
 export {

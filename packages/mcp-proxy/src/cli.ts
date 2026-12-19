@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { parseJsonStrict } from "@gatepass/receipt";
 import { homedir } from "node:os";
 import { basename, join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -141,7 +142,7 @@ export async function runCli(argv: string[]): Promise<number> {
 function holdFile(file: string): number {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    parsed = parseJsonStrict(readFileSync(file, "utf8")) as unknown;
   } catch {
     process.stderr.write(`Hold could not read ${file} as JSON. The record was not changed.\nNext: ${NEXT_HOLD}\n`);
     return 1;

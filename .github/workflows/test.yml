@@ -7,14 +7,40 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gatepass
+          POSTGRES_PASSWORD: gatepass
+          POSTGRES_DB: gatepass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gatepass"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      GATEPASS_POSTGRES_URL: postgresql://gatepass:gatepass@127.0.0.1:5432/gatepass
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: npm install
+      - run: python3 -m pip install claude-agent-sdk==0.2.200 crewai==1.15.54 nemoguardrails==0.25.0 nvidia-nat==1.10.0
       - run: npm test
+      - run: npm run test:adapters
+      - run: npm run trade-gate
+      - run: helm version || (curl -fsSL https://get.helm.sh/helm-v3.16.4-linux-amd64.tar.gz | tar -xz -C /tmp && sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm)
+      - run: helm lint deploy/helm/gatepass
+      - run: npm run test:multireplica
+      - run: npm run test:killswitch
       - run: npm run build
       # Production dependencies only. Vite pulls picomatch, and that advisory has no patched release. It is not on the gate runtime path.
       - run: npm audit --omit=dev --audit-level=moderate

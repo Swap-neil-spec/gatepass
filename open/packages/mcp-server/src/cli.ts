@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { publicKeyHex } from "@gatepass/receipt";
+import { strictStdinStream } from "@gatepass/receipt/stdio";
 import { createApp } from "./app.js";
 import { configFromEnv } from "./config.js";
 
@@ -19,5 +20,5 @@ if (config.transport === "http") {
   config.publicBase = `http://127.0.0.1:${port}`;
   console.error(`approval_api=http://127.0.0.1:${port}`);
   console.error(`signing_key=${publicKeyHex(config.signingKey)}`);
-  await serveStdio(() => app.createServer());
+  await serveStdio(() => app.createServer(), { transport: new StdioServerTransport(strictStdinStream()) });
 }

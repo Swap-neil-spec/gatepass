@@ -1,4 +1,5 @@
 import { actionHash, argsHash, type ExactAction } from "./action.js";
+import { canonicalBytes, parseCanon, type CanonId } from "./canon.js";
 import { digest, publicKeyHex, safeEqual, signText, verifyText } from "./crypto.js";
 import { jcs } from "./jcs.js";
 
@@ -91,6 +92,12 @@ export interface VerifyOptions {
   args?: Record<string, unknown>;
   /** Payload hashes whose authority has been withdrawn. The signature is still checked. */
   revokedPayloads?: readonly string[];
+  /**
+   * Canonical form used when the record was signed. New records use JCS.
+   * A record whose bytes differ from JCS verifies only when this is
+   * "legacy-sorted-json". There is no silent fallback.
+   */
+  canon?: CanonId;
 }
 
 export interface VerifyResult {
@@ -186,11 +193,17 @@ export function issueDecision(input: IssueDecisionInput): DecisionRecord {
 }
 
 export function verifyDecision(value: unknown, options: VerifyOptions = {}): VerifyResult {
-  const parsed = parse(value);
+  let canon: CanonId;
+  try {
+    canon = parseCanon(options.canon);
+  } catch {
+    return { status: "Tampered", signatureOk: false, errors: ["canon"], id: null };
+  }
+  const parsed = parse(value, canon);
   if (!parsed.record) return { status: "Tampered", signatureOk: false, errors: parsed.errors, id: null };
   const record = parsed.record;
   const errors: string[] = [];
-  if (options.args && !argsMatch(record, options.args)) errors.push("args_mismatch");
+  if (options.args && !argsMatch(record, options.args, canon)) errors.push("args_mismatch");
   if (record.approverId !== null && record.approverId === record.agentId) errors.push("same_party");
   const listed = options.revokedPayloads?.includes(record.payloadHash) ?? false;
   const revoked = record.revokeStatus === "revoked" || record.result === "revoked" || listed;
@@ -200,7 +213,7 @@ export function verifyDecision(value: unknown, options: VerifyOptions = {}): Ver
   return { status: "Valid", signatureOk: true, errors, id: record.id };
 }
 
-function argsMatch(record: DecisionRecord, args: Record<string, unknown>): boolean {
+function argsMatch(record: DecisionRecord, args: Record<string, unknown>, canon: CanonId): boolean {
   try {
     if (Object.hasOwn(args, "caseRef")) return false;
     const action = actionHash({
@@ -209,14 +222,14 @@ function argsMatch(record: DecisionRecord, args: Record<string, unknown>): boole
       permitId: record.permitId,
       tool: record.tool,
       args,
-    });
-    return safeEqual(argsHash(args), record.argsHash) && safeEqual(action, record.actionHash);
+    }, canon);
+    return safeEqual(argsHash(args, canon), record.argsHash) && safeEqual(action, record.actionHash);
   } catch {
     return false;
   }
 }
 
-function parse(value: unknown): { record: DecisionRecord | null; errors: string[] } {
+function parse(value: unknown, canon: CanonId): { record: DecisionRecord | null; errors: string[] } {
   if (!isPlain(value)) return { record: null, errors: ["schema_invalid"] };
   const present = Object.keys(value);
   if (present.length !== KEYS.length) return { record: null, errors: ["schema_invalid"] };
@@ -258,7 +271,7 @@ function parse(value: unknown): { record: DecisionRecord | null; errors: string[
   const { signature, payloadHash, ...body } = record;
   let payload = "";
   try {
-    payload = jcs(body);
+    payload = canonicalBytes(body, canon);
   } catch {
     return { record: null, errors: ["schema_invalid"] };
   }

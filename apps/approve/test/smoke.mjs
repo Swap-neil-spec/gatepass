@@ -165,9 +165,12 @@ try {
   await shot(broken, "approve_after_error");
 
   await browser.close();
-  mkdirSync("/opt/cursor/artifacts", { recursive: true });
+  const artifactDir = process.env.GATEPASS_APPROVE_SMOKE_OUT || process.env.GATEPASS_SMOKE_OUT || "";
   const { copyFileSync } = await import("node:fs");
-  for (const [name, file] of shots) copyFileSync(file, `/opt/cursor/artifacts/${name}.png`);
+  if (artifactDir) {
+    mkdirSync(artifactDir, { recursive: true });
+    for (const [name, file] of shots) copyFileSync(file, `${artifactDir}/${name}.png`);
+  }
   const docs = new URL("../docs/", import.meta.url);
   mkdirSync(docs, { recursive: true });
   const keep = {

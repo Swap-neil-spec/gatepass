@@ -1,0 +1,87 @@
+{
+  "measuredAt": "2026-12-19",
+  "label": "Measured",
+  "node": "v22.24.0",
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "commit": "426e1a8241a6996fd8aabe29d857ffb408407a98",
+  "command": "npm run bench:latency -- --backend noble,node-crypto --samples 100000",
+  "baseline": {
+    "label": "Measured",
+    "date": "2026-11-11",
+    "gatedNonRiskyP50Ms": "9.6 to 9.9",
+    "nobleVerifyMs": 1.549,
+    "nodeCryptoVerifyMs": 0.121
+  },
+  "target": {
+    "label": "Target",
+    "verifyOnlyP99Ms": 1,
+    "gatedAutomatedP50Ms": 9.6
+  },
+  "rows": [
+    {
+      "label": "verify-only",
+      "backend": "noble",
+      "durability": "n/a",
+      "samples": 100000,
+      "warmup": 1000,
+      "p50": 1.3082900000008522,
+      "p95": 1.7262210000044433,
+      "p99": 2.39126700000088,
+      "p999": 4.116270999991684,
+      "max": 18.018985999995493,
+      "throughput": 730.7635025299907
+    },
+    {
+      "label": "verify-only",
+      "backend": "node-crypto",
+      "durability": "n/a",
+      "samples": 100000,
+      "warmup": 1000,
+      "p50": 0.10476099999505095,
+      "p95": 0.1111609999788925,
+      "p99": 0.11811700000544079,
+      "p999": 0.19140999999945052,
+      "max": 15.125144999998156,
+      "throughput": 9301.402851083618
+    },
+    {
+      "label": "atomic-spend",
+      "backend": "sqlite",
+      "durability": "wal",
+      "samples": 5000,
+      "warmup": 1000,
+      "p50": 0.02738300000783056,
+      "p95": 0.04396999999880791,
+      "p99": 0.07085800002096221,
+      "p999": 3.61854699999094,
+      "max": 3.917846999975154,
+      "throughput": 25310.75481712604
+    },
+    {
+      "label": "gated-allow",
+      "backend": "node-crypto",
+      "durability": "memory",
+      "samples": 2000,
+      "warmup": 1000,
+      "p50": 0.631098000012571,
+      "p95": 0.8549589999893215,
+      "p99": 2.8058209999871906,
+      "p999": 3.558925999997882,
+      "max": 3.9822949999943376,
+      "throughput": 1457.3121324827239
+    },
+    {
+      "label": "gated-approved",
+      "backend": "node-crypto",
+      "durability": "memory",
+      "samples": 2000,
+      "warmup": 1000,
+      "p50": 0.8532900000282098,
+      "p95": 1.438774000009289,
+      "p99": 4.428768999991007,
+      "p999": 7.162484000000404,
+      "max": 8.69171399998595,
+      "throughput": 1017.3554123894812
+    }
+  ]
+}

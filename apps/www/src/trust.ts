@@ -12,8 +12,8 @@ app.append(
       h("h1", "display", ["What this site is, and is not."]),
       h("div", "grid-2", [
         fact(
-          "Sample Decision Records",
-          "Sample Decision Records use a public sample key. The desk in the sample is not a customer. Nothing on this site sends a wire or changes a production tool.",
+          "Fixture Decision Records",
+          "Fixture Decision Records use a public test key. The desk on this site is not a customer. Nothing on this site sends a wire or changes a production tool.",
         ),
         fact(
           "The check",
@@ -28,8 +28,8 @@ app.append(
           "The form keeps an address when this host is configured to. No count is published. If this host does not keep addresses, the page says so.",
         ),
         fact(
-          "Mars",
-          "Mars consumes a sample Decision Record. It does not issue one. A heal runs in the sample only when the record is Valid. The Mars product is not linked from this site.",
+          "Guard",
+          "Guard refuses a tool call when the receipt is missing, the arguments changed, or the receipt was already spent. A log write failure also refuses the call.",
         ),
         fact(
           "No logos yet",

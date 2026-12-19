@@ -1,18 +1,16 @@
 """Ask GatePass before an MCP tool call.
 
-This module does not implement a second JSON canonicalizer. The TypeScript
-hook canonicalizes with the shared RFC 8785 function. Pass the same argument
-object you will send to the tool.
-
-Matches mcp.client.session.ClientSession.call_tool in the Python MCP SDK 2.3,
-which accepts meta= on the call. The receipt is stored at
-meta['com.usegatepass/receipt'], the field GatePass Guard reads.
+Arguments are canonicalized with RFC 8785 before the approval request and the
+tool call. Duplicate JSON keys in a raw argument document are refused.
 """
 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from typing import Any
+
+from gatepass.jcs import jcs
+from gatepass.parse import parse_json_strict
 
 RECEIPT_META = "com.usegatepass/receipt"
 
@@ -33,12 +31,23 @@ async def call_with_exact_approval(
     idempotency_key: str,
     approver_label: str,
     needs_approval: NeedsApproval | None = None,
+    arguments_json: str | None = None,
 ) -> Any:
     """Return the tool result, or a blocked result when approval is not Valid.
 
     tool and approver are async call_tool functions. Pass
     session.call_tool and the GatePass session's call_tool.
     """
+    if arguments_json is not None:
+        parsed = parse_json_strict(arguments_json)
+        if not isinstance(parsed, dict):
+            raise ValueError("arguments")
+        arguments = parsed
+    canonical = parse_json_strict(jcs(arguments))
+    if not isinstance(canonical, dict):
+        raise ValueError("arguments")
+    arguments = canonical
+
     if needs_approval is not None and not needs_approval(name):
         return await tool(name, arguments)
 

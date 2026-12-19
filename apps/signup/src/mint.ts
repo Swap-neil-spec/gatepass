@@ -67,7 +67,7 @@ function form(): HTMLElement {
     h("h1", "", ["Issue a record in this browser."]),
     h("p", "lede", ["Receipt everything. Interrupt rarely."]),
     h("p", "honesty", [
-      "A new ed25519 keypair is created in this browser when you mint. It is a public test key for this record. GatePass does not store it and does not host production signing keys. The record is a sample: nothing was sent.",
+      "A new ed25519 keypair is created in this browser when you mint. It is a public test key for this record. GatePass does not store it and does not host production signing keys. The record is a fixture: nothing was sent.",
     ]),
     h("ol", "next-steps", [
       h("li", "", ["Name a case reference."]),
@@ -121,7 +121,7 @@ function done(): HTMLElement {
     copy.textContent = "Copied";
   });
   return h("section", "card success", [
-    h("p", "kicker", ["Sample record"]),
+    h("p", "kicker", ["Fixture record"]),
     statusChip("Valid"),
     h("h2", "", ["Your check link is ready."], { tabindex: "-1" }),
     h("p", "", ["Anyone with this link sees the same signature check. No account."]),

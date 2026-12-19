@@ -1,0 +1,30 @@
+{
+  "leaves": [
+    "022a6979e6dab7aa5ae4c3e5e45f7e977112a7e63593820dbec1ec738a24f93c",
+    "57eb35615d47f34ec714cacdf5fd74608a5e8e102724e80b24b287c0c27b6a31",
+    "597fcb31282d34654c200d3418fca5705c648ebf326ec73d8ddef11841f876d8",
+    "d070dc5b8da9aea7dc0f5ad4c29d89965200059c9a0ceca3abd5da2492dcb71d",
+    "2824a7ccda2caa720c85c9fba1e8b5b735eecfdb03878e4f8dfe6c3625030bc4"
+  ],
+  "root": "fe14a5426fbd70c0fa73f52342afed0da0bd23c4838662ccf6b88a3070ead97b",
+  "inclusion": {
+    "leafIndex": 2,
+    "treeSize": 5,
+    "siblings": [
+      "d070dc5b8da9aea7dc0f5ad4c29d89965200059c9a0ceca3abd5da2492dcb71d",
+      "b137985ff484fb600db93107c77b0365c80d78f5b429ded0fd97361d077999eb",
+      "2824a7ccda2caa720c85c9fba1e8b5b735eecfdb03878e4f8dfe6c3625030bc4"
+    ]
+  },
+  "firstRoot": "36642e73c2540ab121e3a6bf9545b0a24982cd830eb13d3cd19de3ce6c021ec1",
+  "consistency": {
+    "firstSize": 3,
+    "secondSize": 5,
+    "hashes": [
+      "597fcb31282d34654c200d3418fca5705c648ebf326ec73d8ddef11841f876d8",
+      "d070dc5b8da9aea7dc0f5ad4c29d89965200059c9a0ceca3abd5da2492dcb71d",
+      "b137985ff484fb600db93107c77b0365c80d78f5b429ded0fd97361d077999eb",
+      "2824a7ccda2caa720c85c9fba1e8b5b735eecfdb03878e4f8dfe6c3625030bc4"
+    ]
+  }
+}

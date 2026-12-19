@@ -10,6 +10,24 @@ import { run } from "../src/main.js";
 const require = createRequire(import.meta.url);
 const policy = require("@gatepass/kit/policy/tier.json") as unknown;
 
+test("duplicate keys in a record file are refused", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gatepass-dup-"));
+  const file = join(dir, "decision.json");
+  writeFileSync(file, '{"kind":"gatepass.decision","kind":"gatepass.decision"}\n');
+  const lines: string[] = [];
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    lines.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    assert.equal(await run(["verify", file]), 1);
+  } finally {
+    process.stdout.write = write;
+  }
+  assert.match(lines.join(""), /Duplicate JSON keys/);
+});
+
 test("verify names a sample key", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gatepass-sample-key-"));
   const file = join(dir, "decision.json");

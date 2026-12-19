@@ -7,9 +7,16 @@ import {
   type CallToolResult,
 } from "@modelcontextprotocol/server";
 import * as z from "zod";
-import { canonicalArgs } from "@gatepass/receipt";
+import { argsHash, canonicalArgs, readStrictJsonRequest } from "@gatepass/receipt";
+import { MemoryStore, StoreUnavailableError, type StateStore } from "@gatepass/store";
 import { authorizeCall, RECEIPT_META } from "./authorize.js";
+import { CircuitBreaker } from "./circuit-breaker.js";
 import { ruleFor, type Policy } from "./policy.js";
+import { recordDecision, recordKill, recordVerifyMs, withSpan } from "./telemetry.js";
+
+export interface DecisionLog {
+  append(line: string): void | Promise<void>;
+}
 
 export interface UpstreamTool {
   name: string;
@@ -34,19 +41,31 @@ export interface GuardOptions {
   policy: Policy;
   upstream: Upstream;
   revokedPayloads?: readonly string[];
+  store?: StateStore;
+  firmId?: string;
+  agentId?: string;
+  breaker?: CircuitBreaker;
+  log?: DecisionLog;
 }
 
 export function createGuard(options: GuardOptions) {
-  const spent = new Set<string>();
-  const handler = createMcpHandler(() => buildGuardServer(options, spent));
+  const store = options.store ?? new MemoryStore();
+  const breaker = options.breaker ?? new CircuitBreaker(store);
+  const wired = { ...options, store, breaker };
+  const handler = createMcpHandler(() => buildGuardServer(wired, store));
   return {
-    fetch: (request: Request) => handler.fetch(request),
-    spent,
-    server: () => buildGuardServer(options, spent),
+    fetch: async (request: Request) => {
+      const checked = await readStrictJsonRequest(request);
+      if (checked.error) return checked.error;
+      return handler.fetch(checked.request);
+    },
+    store,
+    server: () => buildGuardServer(wired, store),
+    ready: () => store.ping(),
   };
 }
 
-export async function buildGuardServer(options: GuardOptions, spent = new Set<string>()): Promise<McpServer> {
+export async function buildGuardServer(options: GuardOptions, store: StateStore = options.store ?? new MemoryStore()): Promise<McpServer> {
   const revoked = options.revokedPayloads ?? [];
   let tools: UpstreamTool[];
   try {
@@ -78,53 +97,109 @@ export async function buildGuardServer(options: GuardOptions, spent = new Set<st
           },
         },
         async (args, ctx) => {
-          let callArgs: Record<string, unknown>;
-          try {
-            callArgs = canonicalArgs(args ?? {});
-          } catch {
-            return {
-              isError: true,
-              content: [{ type: "text" as const, text: "The arguments could not be canonicalized. The tool was not called." }],
-              structuredContent: { status: "blocked", reason: "arguments" },
-            };
-          }
-          if (rule === "approve") {
-            const decision = authorizeCall({
-              tool: tool.name,
-              args: callArgs,
-              meta: ctx.mcpReq._meta as Record<string, unknown> | undefined,
-              revokedPayloads: revoked,
-              spent,
-            });
-            if (!decision.ok || !decision.payloadHash) {
-              return {
-                isError: true,
-                content: [{ type: "text" as const, text: blockMessage(decision.reason) }],
-                structuredContent: { status: "blocked", reason: decision.reason },
-              };
-            }
-            let result: CallToolResult;
+          return withSpan("gatepass.tool", { "gatepass.tool": tool.name }, async () => {
+            let callArgs: Record<string, unknown>;
             try {
-              result = await options.upstream.callTool(tool.name, callArgs);
+              callArgs = canonicalArgs(args ?? {});
             } catch {
-              return {
-                isError: true,
-                content: [{ type: "text" as const, text: "The upstream tool failed. The receipt was not spent." }],
-                structuredContent: { status: "blocked", reason: "upstream" },
-              };
+              recordDecision("refuse", "arguments", false);
+              return blocked("arguments", "The arguments could not be canonicalized. The tool was not called.");
             }
-            if (!result.isError) spent.add(decision.payloadHash);
-            return result;
-          }
-          try {
-            return await options.upstream.callTool(tool.name, callArgs);
-          } catch {
-            return {
-              isError: true,
-              content: [{ type: "text" as const, text: "The upstream tool failed." }],
-              structuredContent: { status: "blocked", reason: "upstream" },
-            };
-          }
+            const hashedArgs = argsHash(callArgs);
+            try {
+              await store.ping();
+            } catch (error) {
+              const reason = error instanceof StoreUnavailableError || error instanceof Error ? "store_unavailable" : "store_unavailable";
+              recordDecision("refuse", reason, false);
+              await options.breaker?.noteWriteFailure("store_error");
+              return blocked(reason, "The store is unavailable. The tool was not called.");
+            }
+            let halted = false;
+            try {
+              halted = await killActive(store, options, tool.name);
+            } catch {
+              recordDecision("refuse", "store_unavailable", false);
+              await options.breaker?.noteWriteFailure("store_error");
+              return blocked("store_unavailable", "The store is unavailable. The tool was not called.");
+            }
+            recordKill(halted ? "halted" : "running");
+            if (halted) {
+              recordDecision("refuse", "halted", false);
+              return blocked("halted", "The kill switch is halted. The tool was not called.");
+            }
+            await withSpan("gatepass.policy", { "gatepass.tool": tool.name, "gatepass.args_hash": hashedArgs }, async () => rule);
+            if (rule === "approve") {
+              const started = Date.now();
+              const decision = await withSpan("gatepass.verify", { "gatepass.tool": tool.name, "gatepass.args_hash": hashedArgs }, async () =>
+                authorizeCall({
+                  tool: tool.name,
+                  args: callArgs,
+                  meta: ctx.mcpReq._meta as Record<string, unknown> | undefined,
+                  revokedPayloads: revoked,
+                  spent: new Set(),
+                }),
+              );
+              recordVerifyMs(Date.now() - started);
+              if (!decision.ok || !decision.payloadHash) {
+                recordDecision("refuse", decision.reason, decision.reason === "replay");
+                await noteRefusal(options, decision.reason !== "receipt_required");
+                return blocked(decision.reason, blockMessage(decision.reason));
+              }
+              if (await store.isRevoked(decision.payloadHash)) {
+                recordDecision("refuse", "revoked", false);
+                await noteRefusal(options, false);
+                return blocked("revoked", blockMessage("revoked"));
+              }
+              let spent: "spent" | "already_spent";
+              try {
+                spent = await withSpan("gatepass.spend", { "gatepass.record_id": decision.payloadHash }, () =>
+                  store.spendReceipt(decision.payloadHash as string, decision.payloadHash as string),
+                );
+              } catch {
+                recordDecision("refuse", "store_unavailable", false);
+                await options.breaker?.noteWriteFailure("store_error");
+                return blocked("store_unavailable", "The store is unavailable. The tool was not called.");
+              }
+              if (spent === "already_spent") {
+                recordDecision("refuse", "replay", true);
+                await noteRefusal(options, false);
+                return blocked("replay", blockMessage("replay"));
+              }
+              const logged = await writeLog(options, { tool: tool.name, argsHash: hashedArgs, recordId: decision.payloadHash, decision: "allow" });
+              if (!logged) {
+                recordDecision("refuse", "log_unwritable", false);
+                return blocked("log_unwritable", "The decision log could not be written. The tool was not called.");
+              }
+              let result: CallToolResult;
+              try {
+                result = await withSpan("gatepass.forward", { "gatepass.tool": tool.name, "gatepass.args_hash": hashedArgs }, () =>
+                  options.upstream.callTool(tool.name, callArgs),
+                );
+              } catch {
+                recordDecision("refuse", "upstream", false);
+                await noteRefusal(options, false);
+                return blocked("upstream", "The upstream tool failed.");
+              }
+              recordDecision(result.isError ? "refuse" : "allow", result.isError ? "upstream" : "ok", false);
+              return result;
+            }
+            const logged = await writeLog(options, { tool: tool.name, argsHash: hashedArgs, recordId: null, decision: "allow" });
+            if (!logged) {
+              recordDecision("refuse", "log_unwritable", false);
+              return blocked("log_unwritable", "The decision log could not be written. The tool was not called.");
+            }
+            try {
+              const result = await withSpan("gatepass.forward", { "gatepass.tool": tool.name, "gatepass.args_hash": hashedArgs }, () =>
+                options.upstream.callTool(tool.name, callArgs),
+              );
+              recordDecision("allow", "ok", false);
+              return result;
+            } catch {
+              recordDecision("refuse", "upstream", false);
+              await noteRefusal(options, false);
+              return blocked("upstream", "The upstream tool failed.");
+            }
+          });
         },
       );
     }
@@ -159,6 +234,29 @@ export function mcpUpstream(fetchImpl: (url: string | URL, init?: RequestInit) =
   };
 }
 
+async function noteRefusal(options: GuardOptions, verifyFailure: boolean): Promise<void> {
+  await options.breaker?.noteRefusal();
+  if (verifyFailure) await options.breaker?.noteVerifyFailure();
+}
+
+async function writeLog(options: GuardOptions, entry: { tool: string; argsHash: string; recordId: string | null; decision: string }): Promise<boolean> {
+  if (!options.log) return true;
+  try {
+    await options.log.append(JSON.stringify(entry));
+    return true;
+  } catch {
+    await options.breaker?.noteWriteFailure("log_write_failure");
+    return false;
+  }
+}
+
+async function killActive(store: StateStore, options: GuardOptions, tool: string): Promise<boolean> {
+  if ((await store.getKillSwitch("global")) === "halted") return true;
+  if (options.firmId && (await store.getKillSwitch(`firm:${options.firmId}`)) === "halted") return true;
+  if (options.agentId && (await store.getKillSwitch(`agent:${options.agentId}`)) === "halted") return true;
+  return (await store.getKillSwitch(`tool:${tool}`)) === "halted";
+}
+
 function schemaFor(schema: Record<string, unknown> | undefined) {
   if (!schema) return z.object({}).passthrough();
   try {
@@ -166,6 +264,14 @@ function schemaFor(schema: Record<string, unknown> | undefined) {
   } catch {
     return z.object({}).passthrough();
   }
+}
+
+function blocked(reason: string, text: string): CallToolResult {
+  return {
+    isError: true,
+    content: [{ type: "text" as const, text }],
+    structuredContent: { status: "blocked", reason },
+  };
 }
 
 function blockMessage(reason: string): string {

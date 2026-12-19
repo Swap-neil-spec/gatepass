@@ -17,6 +17,7 @@
   "dependencies": {
     "@gatepass/decision-receipt": "*",
     "@gatepass/kit": "*",
+    "@gatepass/receipt": "*",
     "@gatepass/mcp-gatepass": "*"
   },
   "devDependencies": {

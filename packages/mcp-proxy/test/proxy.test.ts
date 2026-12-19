@@ -156,6 +156,11 @@ test("a missing upstream command fails clearly", async () => {
   transport.close();
 });
 
+test("duplicate keys in a frame are refused", () => {
+  const line = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"send_wire","arguments":{"amount":"1","amount":"2"}}}\n';
+  assert.throws(() => takeFrame(Buffer.from(line)), /Duplicate JSON keys/);
+});
+
 test("content-length frames and newline frames both parse", () => {
   const payload = { jsonrpc: "2.0", id: 1, method: "ping" };
   const body = JSON.stringify(payload);

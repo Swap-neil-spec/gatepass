@@ -1,11 +1,13 @@
 import type { Client } from "@modelcontextprotocol/client";
-import { canonicalArgs } from "@gatepass/receipt";
+import { canonicalArgs, parseJsonStrict } from "@gatepass/receipt";
 
 export const RECEIPT_META = "com.usegatepass/receipt";
 
 export interface ExactCall {
   name: string;
   arguments: Record<string, unknown>;
+  /** Raw JSON for the tool arguments. Duplicate keys are refused before canonicalization. */
+  argumentsJson?: string;
   firmId: string;
   agentId: string;
   permitId: string;
@@ -41,7 +43,11 @@ export async function callWithExactApproval(input: {
   call: ExactCall;
   needsApproval?: (name: string) => boolean;
 }): Promise<ToolResult> {
-  const args = canonicalArgs(input.call.arguments);
+  let rawArgs: unknown = input.call.arguments;
+  if (typeof input.call.argumentsJson === "string") {
+    rawArgs = parseJsonStrict(input.call.argumentsJson);
+  }
+  const args = canonicalArgs(rawArgs);
   if (input.needsApproval && !input.needsApproval(input.call.name)) {
     return input.tool.callTool({ name: input.call.name, arguments: args });
   }

@@ -1,7 +1,8 @@
 import { createServer as createHttpServer } from "node:http";
 import { McpServer, createMcpHandler, getOAuthProtectedResourceMetadataUrl, oauthMetadataResponse, requireBearerAuth, type OAuthTokenVerifier } from "@modelcontextprotocol/server";
 import { toNodeHandler } from "@modelcontextprotocol/node";
-import { publicKeyHex } from "@gatepass/receipt";
+import { parseJsonStrict, publicKeyHex, readStrictJsonRequest } from "@gatepass/receipt";
+import { openStore, type StateStore } from "@gatepass/store";
 import type { ServerConfig } from "./config.js";
 import { authorizationServerMetadata, publicKeyFromPem, verifyAccessToken } from "./oauth.js";
 import { toB64url, type PostedAssertion } from "./passkey.js";
@@ -17,8 +18,8 @@ export interface GatePassApp {
   listen: (port: number, host: string, surface?: "full" | "approval") => Promise<number>;
 }
 
-export function createApp(config: ServerConfig): GatePassApp {
-  const store = new ApprovalStore(config);
+export function createApp(config: ServerConfig, state: StateStore = openStore(process.env.GATEPASS_STORE ?? "memory")): GatePassApp {
+  const store = new ApprovalStore(config, state);
   const codec = createCodec(config);
   const publicKey = publicKeyHex(config.signingKey);
   const metadata = config.oauth === "required"
@@ -67,9 +68,20 @@ export function createApp(config: ServerConfig): GatePassApp {
     if (url.pathname === "/healthz") {
       return Response.json({ status: "ok" });
     }
+    if (url.pathname === "/readyz") {
+      try {
+        await state.ping();
+        return Response.json({ status: "ready", store: state.backend });
+      } catch {
+        return Response.json({ status: "store_unavailable" }, { status: 503 });
+      }
+    }
     const approval = url.pathname.match(/^\/v1\/approvals\/([A-Za-z0-9_-]{4,80})$/);
     if (approval?.[1]) return approvalResponse(request, store, approval[1]);
     if (url.pathname !== "/mcp") return Response.json({ error: "not_found" }, { status: 404 });
+    const checked = await readStrictJsonRequest(request);
+    if (checked.error) return checked.error;
+    request = checked.request;
     if (gate) {
       const auth = await gate(request);
       if (auth instanceof Response) return auth;
@@ -152,9 +164,10 @@ async function approvalResponse(request: Request, store: ApprovalStore, id: stri
     assertion?: PostedAssertion;
   };
   try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return Response.json({ error: "json" }, { status: 400 });
+    body = parseJsonStrict(await request.text()) as typeof body;
+  } catch (error) {
+    const duplicate = error instanceof Error && error.message === "duplicate_key";
+    return Response.json({ error: duplicate ? "duplicate_key" : "json" }, { status: 400 });
   }
   if (typeof body.token !== "string" || (body.decision !== "approve" && body.decision !== "deny")) {
     return Response.json({ error: "body" }, { status: 400 });
