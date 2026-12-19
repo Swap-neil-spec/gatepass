@@ -71,7 +71,7 @@ Guard policy defaults to approve. A `readOnlyHint` cannot skip approval. A destr
 docker compose -f deploy/compose/docker-compose.yml up --build
 ```
 
-That starts the approval server on port 8787, Guard on port 8788, and a local tool server on port 9000. See [deploy/compose/README.md](deploy/compose/README.md).
+That starts Postgres, the OpenTelemetry collector, Prometheus, Grafana, the approval server on port 8787, Guard on port 8788, and a local tool server on port 9000. See [deploy/compose/README.md](deploy/compose/README.md).
 
 ## Verify
 

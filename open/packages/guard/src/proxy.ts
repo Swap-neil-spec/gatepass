@@ -10,8 +10,13 @@ import * as z from "zod";
 import { argsHash, canonicalArgs, readStrictJsonRequest } from "@gatepass/receipt";
 import { MemoryStore, StoreUnavailableError, type StateStore } from "@gatepass/store";
 import { authorizeCall, RECEIPT_META } from "./authorize.js";
+import { CircuitBreaker } from "./circuit-breaker.js";
 import { ruleFor, type Policy } from "./policy.js";
 import { recordDecision, recordKill, recordVerifyMs, withSpan } from "./telemetry.js";
+
+export interface DecisionLog {
+  append(line: string): void | Promise<void>;
+}
 
 export interface UpstreamTool {
   name: string;
@@ -39,11 +44,15 @@ export interface GuardOptions {
   store?: StateStore;
   firmId?: string;
   agentId?: string;
+  breaker?: CircuitBreaker;
+  log?: DecisionLog;
 }
 
 export function createGuard(options: GuardOptions) {
   const store = options.store ?? new MemoryStore();
-  const handler = createMcpHandler(() => buildGuardServer(options, store));
+  const breaker = options.breaker ?? new CircuitBreaker(store);
+  const wired = { ...options, store, breaker };
+  const handler = createMcpHandler(() => buildGuardServer(wired, store));
   return {
     fetch: async (request: Request) => {
       const checked = await readStrictJsonRequest(request);
@@ -51,7 +60,7 @@ export function createGuard(options: GuardOptions) {
       return handler.fetch(checked.request);
     },
     store,
-    server: () => buildGuardServer(options, store),
+    server: () => buildGuardServer(wired, store),
     ready: () => store.ping(),
   };
 }
@@ -102,9 +111,17 @@ export async function buildGuardServer(options: GuardOptions, store: StateStore 
             } catch (error) {
               const reason = error instanceof StoreUnavailableError || error instanceof Error ? "store_unavailable" : "store_unavailable";
               recordDecision("refuse", reason, false);
+              await options.breaker?.noteWriteFailure("store_error");
               return blocked(reason, "The store is unavailable. The tool was not called.");
             }
-            const halted = await killActive(store, options, tool.name);
+            let halted = false;
+            try {
+              halted = await killActive(store, options, tool.name);
+            } catch {
+              recordDecision("refuse", "store_unavailable", false);
+              await options.breaker?.noteWriteFailure("store_error");
+              return blocked("store_unavailable", "The store is unavailable. The tool was not called.");
+            }
             recordKill(halted ? "halted" : "running");
             if (halted) {
               recordDecision("refuse", "halted", false);
@@ -125,18 +142,33 @@ export async function buildGuardServer(options: GuardOptions, store: StateStore 
               recordVerifyMs(Date.now() - started);
               if (!decision.ok || !decision.payloadHash) {
                 recordDecision("refuse", decision.reason, decision.reason === "replay");
+                await noteRefusal(options, decision.reason !== "receipt_required");
                 return blocked(decision.reason, blockMessage(decision.reason));
               }
               if (await store.isRevoked(decision.payloadHash)) {
                 recordDecision("refuse", "revoked", false);
+                await noteRefusal(options, false);
                 return blocked("revoked", blockMessage("revoked"));
               }
-              const spent = await withSpan("gatepass.spend", { "gatepass.record_id": decision.payloadHash }, () =>
-                store.spendReceipt(decision.payloadHash as string, decision.payloadHash as string),
-              );
+              let spent: "spent" | "already_spent";
+              try {
+                spent = await withSpan("gatepass.spend", { "gatepass.record_id": decision.payloadHash }, () =>
+                  store.spendReceipt(decision.payloadHash as string, decision.payloadHash as string),
+                );
+              } catch {
+                recordDecision("refuse", "store_unavailable", false);
+                await options.breaker?.noteWriteFailure("store_error");
+                return blocked("store_unavailable", "The store is unavailable. The tool was not called.");
+              }
               if (spent === "already_spent") {
                 recordDecision("refuse", "replay", true);
+                await noteRefusal(options, false);
                 return blocked("replay", blockMessage("replay"));
+              }
+              const logged = await writeLog(options, { tool: tool.name, argsHash: hashedArgs, recordId: decision.payloadHash, decision: "allow" });
+              if (!logged) {
+                recordDecision("refuse", "log_unwritable", false);
+                return blocked("log_unwritable", "The decision log could not be written. The tool was not called.");
               }
               let result: CallToolResult;
               try {
@@ -145,10 +177,16 @@ export async function buildGuardServer(options: GuardOptions, store: StateStore 
                 );
               } catch {
                 recordDecision("refuse", "upstream", false);
+                await noteRefusal(options, false);
                 return blocked("upstream", "The upstream tool failed.");
               }
               recordDecision(result.isError ? "refuse" : "allow", result.isError ? "upstream" : "ok", false);
               return result;
+            }
+            const logged = await writeLog(options, { tool: tool.name, argsHash: hashedArgs, recordId: null, decision: "allow" });
+            if (!logged) {
+              recordDecision("refuse", "log_unwritable", false);
+              return blocked("log_unwritable", "The decision log could not be written. The tool was not called.");
             }
             try {
               const result = await withSpan("gatepass.forward", { "gatepass.tool": tool.name, "gatepass.args_hash": hashedArgs }, () =>
@@ -158,6 +196,7 @@ export async function buildGuardServer(options: GuardOptions, store: StateStore 
               return result;
             } catch {
               recordDecision("refuse", "upstream", false);
+              await noteRefusal(options, false);
               return blocked("upstream", "The upstream tool failed.");
             }
           });
@@ -193,6 +232,22 @@ export function mcpUpstream(fetchImpl: (url: string | URL, init?: RequestInit) =
       return live.callTool({ name, arguments: args });
     },
   };
+}
+
+async function noteRefusal(options: GuardOptions, verifyFailure: boolean): Promise<void> {
+  await options.breaker?.noteRefusal();
+  if (verifyFailure) await options.breaker?.noteVerifyFailure();
+}
+
+async function writeLog(options: GuardOptions, entry: { tool: string; argsHash: string; recordId: string | null; decision: string }): Promise<boolean> {
+  if (!options.log) return true;
+  try {
+    await options.log.append(JSON.stringify(entry));
+    return true;
+  } catch {
+    await options.breaker?.noteWriteFailure("log_write_failure");
+    return false;
+  }
 }
 
 async function killActive(store: StateStore, options: GuardOptions, tool: string): Promise<boolean> {

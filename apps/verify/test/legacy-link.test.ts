@@ -11,7 +11,7 @@ test("an earlier shared check link still decodes and verifies", () => {
   const check = verifyDecisionRecord(JSON.parse(text));
   assert.equal(check.ok, true);
   assert.equal(check.record?.id, "dr_sample_acat");
-  assert.equal(publicSamplePolicy(check.record?.policyId ?? ""), "Sample policy");
-  assert.equal(publicSamplePlaybook(check.record?.playbookId ?? "", check.record?.playbookVersion ?? ""), "Sample 2026-10-29");
-  assert.equal(publicSampleFirm(LEGACY_SAMPLE_FIRM_LABEL), "Sample");
+  assert.equal(publicSamplePolicy(check.record?.policyId ?? ""), "Fixture policy");
+  assert.equal(publicSamplePlaybook(check.record?.playbookId ?? "", check.record?.playbookVersion ?? ""), "Fixture 2026-10-29");
+  assert.equal(publicSampleFirm(LEGACY_SAMPLE_FIRM_LABEL), "Fixture");
 });

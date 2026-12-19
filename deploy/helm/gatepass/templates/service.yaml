@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-guard
+spec:
+  selector:
+    app: {{ .Release.Name }}-guard
+  ports:
+    - port: {{ .Values.service.guardPort }}
+      targetPort: {{ .Values.service.guardPort }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-approval
+spec:
+  selector:
+    app: {{ .Release.Name }}-approval
+  ports:
+    - port: {{ .Values.service.approvalPort }}
+      targetPort: {{ .Values.service.approvalPort }}

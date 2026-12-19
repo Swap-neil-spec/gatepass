@@ -69,7 +69,7 @@ function buildAll(): Record<SampleId, MandateGraph> {
   const second = secondRevoke(acat);
   const same = buildSamePartyDecision(tierPolicy);
   return {
-    acat: retitle(chainFromRecord(acat, "Valid"), "acat", SAMPLE_LABEL.acat, "Sample case ACAT-1182. Exact args are the ones bound by the hash."),
+    acat: retitle(chainFromRecord(acat, "Valid"), "acat", SAMPLE_LABEL.acat, "Fixture case ACAT-1182. Exact args are the ones bound by the hash."),
     drop: retitle(
       chainFromRecord(drop, "Valid"),
       "drop",
@@ -108,8 +108,8 @@ function fanout(head: DecisionRecordDoc, second: DecisionRecordDoc): MandateGrap
     anchor: left.focusId ?? undefined,
     fields: [
       { label: "Effect", value: "Dependent records are Revoked." },
-      { label: "Head record", value: head.id, mono: true },
-      { label: "Also revoked", value: second.id, mono: true },
+      { label: "Head record", value: "fixture record", mono: true },
+      { label: "Also revoked", value: "fixture record", mono: true },
     ],
     search: `revoke ${head.id} ${second.id}`,
   });
@@ -147,7 +147,7 @@ function auditor(acat: DecisionRecordDoc, drop: DecisionRecordDoc, head: Decisio
   return {
     id: "auditor",
     title: SAMPLE_LABEL.auditor,
-    lede: "Three sealed records in this sample. Open one for the exact args. The link is the Valid record.",
+    lede: "Three sealed records in this fixture. Open one for the exact args. The link is the Valid record.",
     synthetic: true,
     state: "partial",
     banner: "Three sealed records. The denial has no presence on the record. Open one for the exact args.",

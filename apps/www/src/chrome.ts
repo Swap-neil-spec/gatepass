@@ -11,12 +11,11 @@ initTheme();
 export function siteHeader(current: "home" | "verify" | "mars" | "trust" | "signup"): HTMLElement {
   const links: Array<[string, string, typeof current]> = [
     ["https://verify.usegatepass.com", "Verify", "verify"],
-    ["/mars/", "Mars", "mars"],
     ["/trust/", "Trust", "trust"],
   ];
   const nav = h("nav", "site-nav", [], { "aria-label": "Primary", id: "site-nav" });
   for (const [href, label, id] of links) {
-    const anchor = h("a", id === "mars" ? "mars-link" : "", [label], { href });
+    const anchor = h("a", "", [label], { href });
     if (id === current) anchor.setAttribute("aria-current", "page");
     nav.append(anchor);
   }
@@ -47,14 +46,13 @@ export function siteFooter(): HTMLElement {
   return h("footer", "site-foot", [
     h("p", "", ["usegatepass.com"]),
     h("p", "", [
-      "This site uses sample findings and sample Decision Records. Mars consumes GatePass records; it does not issue them. No production systems are changed in the sample.",
+      "This site uses fixture Decision Records and a public test key. No production system is changed.",
     ]),
     h("p", "", [
-      "Not a certification. No user count and no waitlist count. Sample signing keys are public fixtures. Presence on the desk is a local browser check, not a passkey product.",
+      "Not a certification. No user count and no waitlist count. Signing keys on this site are public fixtures. Presence on the desk is a local browser check, not a passkey product.",
     ]),
     h("p", "foot-links", [
       h("a", "", ["Verify"], { href: "https://verify.usegatepass.com" }),
-      h("a", "", ["Mars"], { href: "/mars/" }),
       h("a", "", ["Trust"], { href: "/trust/" }),
       h("a", "", ["Spec v0.1, experimental"], { href: "/SPEC.md" }),
       h("a", "", ["Early access"], { href: "/early-access/" }),

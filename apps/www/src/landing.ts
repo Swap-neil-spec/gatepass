@@ -15,15 +15,14 @@ import { siteFooter, siteHeader } from "./chrome.js";
 import { el, h } from "./dom.js";
 import { wantsGraph } from "./mandate/model.js";
 import { mountMandate } from "./mandate/mount.js";
-import { MARS_STILLS, stillFigure } from "./stills.js";
 
 const VALID_SAMPLE_URL = GOLDEN_VERIFY_URL;
-const INSTALL_LINE = "npx gatepass-verify --sample";
+const INSTALL_LINE = "npx gatepass-verify record.json";
 
 const policy = tierPolicy as { id: string; version: string };
 const sample = buildSampleChain(tierPolicy);
 const receipt = sample.chain.find((item) => item.id === sample.focusId) ?? sample.chain[0];
-if (!receipt) throw new Error("missing sample receipt");
+if (!receipt) throw new Error("missing fixture receipt");
 
 const validRecord = issueDecisionRecord({
   id: "dr_sample_acat",
@@ -39,7 +38,7 @@ const validRecord = issueDecisionRecord({
 });
 
 const STEPS = [
-  "The agent asks to send a status. Sample case ACAT-1182.",
+  "A caller asks to send a status. Fixture case ACAT-1182.",
   "A different person approves. The same party would be Rejected.",
   "GatePass issues the signed Decision Record.",
   "The signature matches. The arguments are bound.",
@@ -64,8 +63,8 @@ app.append(
     h("section", "section band", [h("div", "wrap", [wedge(), loop()])]),
     h("section", "section", [h("div", "wrap", [gap(), how(), cadence()])]),
     h("section", "section band", [h("div", "wrap", [verifyBlock()])]),
-    h("section", "section", [h("div", "wrap", [videoBlock()])], { id: "sample" }),
-    h("section", "section band mars-band", [h("div", "wrap", [marsBlock()])], { id: "mars" }),
+    h("section", "section", [h("div", "wrap", [videoBlock()])], { id: "recording" }),
+    h("section", "section band", [h("div", "wrap", [guardBlock()])], { id: "guard" }),
     h("section", "section", [h("div", "wrap", [audiences(), openKit()])]),
     h("section", "section band", [h("div", "wrap", [pricing()])], { id: "pricing" }),
     h("section", "section", [h("div", "wrap", [finalCta()])]),
@@ -105,7 +104,7 @@ function hero(): HTMLElement {
   return h("div", "hero-first", [
     h("p", "kicker", ["GatePass"]),
     h("h1", "", ["Check the exact call before it runs."]),
-    h("p", "lede", ["One command prints a sample record and a link anyone can check. Nothing is sent. No account."]),
+    h("p", "lede", ["A signed receipt binds the exact tool call. Guard refuses the call when that receipt is missing, changed, or already spent. Anyone can check the record. No account."]),
     installLine(),
     h("p", "caption", ["Not on npm yet. The package is private. Copying the line does not install it today."]),
     h("p", "note", [
@@ -146,7 +145,7 @@ function copySampleButton(): HTMLButtonElement {
   const button = el("button", { type: "button", class: "btn btn-ghost", id: "copy-sample" });
   button.textContent = "Copy the check link";
   button.addEventListener("click", () => {
-    const line = `Valid sample Decision Record. Check the signature: ${VALID_SAMPLE_URL}`;
+    const line = `Valid fixture Decision Record. Check the signature: ${VALID_SAMPLE_URL}`;
     const clipboard = navigator.clipboard;
     if (!clipboard || typeof clipboard.writeText !== "function") {
       toast("Could not copy from this browser.");
@@ -202,11 +201,11 @@ function paintRecord(): void {
   const body = h("div", "", [], { "aria-live": "polite" });
   if (showFacts && check.record) {
     body.append(
-      h("p", "mono", [check.record.id]),
+      h("p", "mono", [check.record.id.includes("sample") ? "fixture record" : check.record.id]),
       h("p", "", [`${check.record.caseRef} · ${check.record.tool}`]),
       h("p", "mono", [`Args ${short(check.record.argsHash)}`]),
       h("p", "", [`Approver ${check.record.approverLabel ?? check.record.approverId ?? "Standing policy"}`]),
-      h("p", "", ["Sample record. Public sample key. Nothing on this page was sent."]),
+      h("p", "", ["Fixture record. Public test key. Nothing on this page was sent."]),
     );
   } else if (word === "Tampered") {
     body.append(h("p", "", ["The signature does not match. Facts withheld."]));
@@ -226,29 +225,28 @@ function paintRecord(): void {
 function wedge(): HTMLElement {
   return h("div", "", [
     h("p", "kicker", ["Two parts"]),
-    h("h2", "", ["GatePass issues the record. Mars consumes it."]),
+    h("h2", "", ["GatePass issues the record. Guard enforces it."]),
     h("div", "grid-2", [
       h("article", "card", [
         h("h3", "", ["GatePass"]),
         h("p", "", ["Permit, approve, receipt, revoke. A portable Decision Record anyone can verify."]),
       ]),
-      h("article", "card mars-card", [
-        h("h3", "", ["Mars"]),
-        h("p", "", ["Detect an unsafe belief, write a role brief, and suggest a heal that waits for Valid."]),
+      h("article", "card", [
+        h("h3", "", ["Guard"]),
+        h("p", "", ["The MCP proxy forwards a tool call only when the receipt matches the exact arguments."]),
       ]),
     ]),
-    handoff(),
   ]);
 }
 
 function loop(): HTMLElement {
   const steps: Array<[string, string]> = [
-    ["01", "Mars notices a belief an agent is about to act on. Sample findings."],
-    ["02", "Three lines for a CISO, SOC analyst, engineer, or founder. No account."],
-    ["03", "A paste still reads in Slack or X."],
-    ["04", "The same request-access form. No queue size."],
-    ["05", "A sample inbox. Local receipts only."],
-    ["06", "Missing, Tampered, or Revoked: no heal. Valid: a sample hold. No wire sent."],
+    ["01", "A caller asks to run a tool with exact arguments."],
+    ["02", "Policy returns allow, require approval, or deny."],
+    ["03", "A person approves on a separate page when the action needs one."],
+    ["04", "GatePass signs a Decision Record for those arguments."],
+    ["05", "Guard checks the receipt, spends it once, and then forwards."],
+    ["06", "Missing, Tampered, Revoked, or replayed: the tool is not called."],
   ];
   return h("div", "", [
     h("div", "loop", steps.map(([n, text]) => h("article", "", [h("span", "", [n]), h("p", "", [text])]))),
@@ -286,15 +284,15 @@ function cadence(): HTMLElement {
     ["Silent log", "Reads and drafts leave a record. They do not stop the agent."],
     ["Soft remember", "A reversible write can be confirmed once for that argument shape."],
     ["Hard gate", "Money, delete, and an external send stop for a person. The record binds the exact arguments."],
-    ["Mars", "A high-impact heal waits for Valid. Missing, Tampered, or Revoked: no heal. No wire is sent."],
+    ["Replay", "A later check walks the log, the previous hash, and the Merkle checkpoint."],
   ];
   return h("div", "", [
     h("p", "kicker", ["The rule"]),
     h("h2", "", ["Receipt everything. Interrupt rarely."]),
     h("p", "plain", [
-      "The public pages today are the signed sample, the check, and this Mars story. Silent log and soft remember are the product rule, not a count of use.",
+      "The public pages are the fixture record, the check, Guard, and replay. Silent log and soft remember are the product rule, not a count of use.",
     ]),
-    h("div", "grid-4", lanes.map(([title, body]) => h("article", title === "Mars" ? "card mars-card" : "card", [h("h3", "", [title]), h("p", "", [body])]))),
+    h("div", "grid-4", lanes.map(([title, body]) => h("article", "card", [h("h3", "", [title]), h("p", "", [body])]))),
   ]);
 }
 
@@ -304,7 +302,10 @@ function verifyBlock(): HTMLElement {
       h("p", "kicker", ["Verify anywhere"]),
       h("h2", "", ["The check runs in the browser."]),
       h("p", "plain", [
-        "Valid, Tampered, Revoked, or Rejected when the requester and the approver are the same party. No account. Not a certification.",
+        "Valid, Tampered, Revoked, or Rejected when the requester and the approver are the same party. Offline check: npx gatepass-verify. No account. Not a certification.",
+      ]),
+      h("p", "plain", [
+        "Measured Dec 19, 2026 on Node v22.24.0, Intel Xeon: node:crypto verify-only p99 is in bench/latency.md. S1 to S18 conformance is the MCP proxy suite.",
       ]),
       h("p", "note", [h("a", "", ["Open the check"], { href: VALID_SAMPLE_URL })]),
     ]),
@@ -324,7 +325,7 @@ function videoBlock(): HTMLElement {
   video.muted = true;
   video.preload = "metadata";
   video.poster = "/sample/poster.jpg";
-  video.setAttribute("aria-label", "Seventeen second sample GatePass recording");
+  video.setAttribute("aria-label", "Seventeen second fixture GatePass recording");
   const track = el("track", { kind: "captions", srclang: "en", label: "English", src: "/sample/captions.vtt" });
   track.default = true;
   video.append(track);
@@ -334,9 +335,8 @@ function videoBlock(): HTMLElement {
     h("h2", "", ["The desk, not a trailer."]),
     h("div", "video-frame", [video]),
     h("p", "caption", [
-      "Seventeen-second local recording of a sample desk. A person approves, then the page shows Valid, Tampered, and Revoked. No wire was sent. The Mars stills are a separate storyboard, not frames from this file.",
+      "Seventeen-second local recording of a fixture desk. A person approves, then the page shows Valid, Tampered, and Revoked. No wire was sent.",
     ]),
-    h("div", "stills", MARS_STILLS.map(stillFigure)),
   ]);
 }
 
@@ -355,56 +355,21 @@ async function pickClip(video: HTMLVideoElement): Promise<void> {
   video.load();
 }
 
-function marsBlock(): HTMLElement {
+function guardBlock(): HTMLElement {
   return h("div", "", [
-    h("p", "kicker mars-kicker", ["Mars"]),
-    h("h2", "", ["Role-tailored briefs. Heals that wait for Valid."]),
+    h("p", "kicker", ["Guard"]),
+    h("h2", "", ["The tool runs only after the exact receipt checks out."]),
     h("p", "lede", [
-      "Mars detects an unsafe belief, writes three lines for a CISO, SOC analyst, engineer, or founder, and suggests a heal. A high-impact hold runs in the sample only when a GatePass Decision Record is Valid. Tampered, Revoked, or missing records do not run. No wire is sent.",
+      "Guard is a fail-closed MCP proxy. A missing receipt, a changed argument, a replay, a halted kill switch, or a log write failure refuses the call. Framework adapters sit on the same check: Claude Agent SDK, Anthropic Messages, OpenAI Agents SDK, LangGraph, CrewAI, NeMo Agent Toolkit, and NeMo Guardrails.",
     ]),
-    handoff(),
     h("div", "callout", [
-      h("p", "", ["No record, no heal. Tampered or Revoked, no heal. Valid, the sample records a hold and says no wire was sent."]),
-      h("p", "note", ["GatePass issues the record. Mars consumes it. The Mars product is not linked from this site."]),
+      h("p", "", ["Passkey approval binds the person to the exact action. The caller cannot approve itself."]),
+      h("p", "note", ["Replay reconstructs who approved which call and what was sent. Not a certification."]),
     ]),
     h("div", "cta-row", [
-      copyBriefButton(),
-      h("a", "btn btn-secondary", ["See the Mars loop"], { href: "/mars/" }),
-      h("a", "", ["See how verify works"], { href: VALID_SAMPLE_URL }),
+      h("a", "btn btn-secondary", ["See how verify works"], { href: VALID_SAMPLE_URL }),
     ]),
   ]);
-}
-
-function handoff(): HTMLElement {
-  return h(
-    "div",
-    "handoff",
-    [
-      h("span", "handoff-node", ["Decision Record"]),
-      h("span", "handoff-line", [], { role: "presentation" }),
-      h("span", "handoff-node handoff-mars", ["Heal"]),
-    ],
-    { role: "group", "aria-label": "A Decision Record hands off to a heal only when Valid" },
-  );
-}
-
-function copyBriefButton(): HTMLButtonElement {
-  const button = el("button", { type: "button", class: "btn btn-secondary", id: "copy-brief" });
-  button.textContent = "Copy the sample brief";
-  button.addEventListener("click", () => {
-    const still = MARS_STILLS[0];
-    const text = still ? [still.title, ...still.body, "", "Sample record. No wire was sent."].join("\n\n") : "";
-    const clipboard = navigator.clipboard;
-    if (!clipboard || typeof clipboard.writeText !== "function") {
-      toast("Could not copy from this browser.");
-      return;
-    }
-    void clipboard.writeText(text).then(
-      () => toast("Copied. The brief still reads in a chat."),
-      () => toast("Could not copy from this browser."),
-    );
-  });
-  return button;
 }
 
 function toast(message: string): void {
@@ -419,9 +384,9 @@ function audiences(): HTMLElement {
     h("p", "kicker", ["Built for"]),
     h("h2", "", ["Three readers. No logos until there are any."]),
     h("div", "grid-3", [
-      fact("Agent builders", "An MCP gate in this repo binds approval to the exact arguments. There is no LangGraph adapter in this repo."),
+      fact("Builders", "Guard and the framework adapters bind approval to the exact arguments before the tool runs."),
       fact("Security", "Revocation stays on the record. This is not a certification and not a conformance claim."),
-      fact("Finance desks", "A portable record of who approved an agent action. The firm stays responsible. The desk in the sample is not a customer."),
+      fact("Finance desks", "A portable record of who approved an action. The firm stays responsible. The desk on this site is not a customer."),
     ]),
   ]);
 }

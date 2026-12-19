@@ -7,6 +7,11 @@ import { SqliteStore } from "@gatepass/store";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/client";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { issueDecision } from "@gatepass/receipt";
+import { loadPolicy } from "../open/packages/guard/src/policy.js";
+import { createGuard } from "../open/packages/guard/src/proxy.js";
 
 function arg(name: string, fallback: string): string {
   const index = process.argv.indexOf(name);
@@ -89,6 +94,10 @@ rows.push({
 });
 await store.close();
 
+const gatedSamples = Math.min(samples, 2000);
+rows.push(await measureGated("gated-allow", gatedSamples, false));
+rows.push(await measureGated("gated-approved", gatedSamples, true));
+
 const sha = execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
 const report = {
   measuredAt: "2026-12-19",
@@ -131,6 +140,100 @@ const md = [
 const nodeRow = rows.find((row) => row.label === "verify-only" && row.backend === "node-crypto");
 if (nodeRow && nodeRow.p99 >= 1) md.push(`Target miss: node-crypto verify-only p99 ${nodeRow.p99.toFixed(4)} ms is not under 1 ms.`);
 else if (nodeRow) md.push(`Target met: node-crypto verify-only p99 ${nodeRow.p99.toFixed(4)} ms is under 1 ms.`);
-md.push("Gated automated path p50 was not remeasured in this verify-only run against the Nov 11 in-process harness. That comparison remains the Measured Nov 11 baseline until a full gated-path run is recorded.");
+md.push(  "");
+const allowRow = rows.find((row) => row.label === "gated-allow");
+const approvedRow = rows.find((row) => row.label === "gated-approved");
+if (allowRow) {
+  const delta = allowRow.p50 - 9.6;
+  md.push(`Gated allow path p50 ${allowRow.p50.toFixed(4)} ms compared with the Nov 11 baseline of 9.6 to 9.9 ms. Difference versus 9.6 ms: ${delta.toFixed(4)} ms.`);
+  if (allowRow.p50 < 9.6) md.push(`Target met: gated allow p50 ${allowRow.p50.toFixed(4)} ms is below 9.6 ms.`);
+  else md.push(`Target miss: gated allow p50 ${allowRow.p50.toFixed(4)} ms is not below 9.6 ms.`);
+}
+if (approvedRow) md.push(`Gated approved path p50 ${approvedRow.p50.toFixed(4)} ms, p95 ${approvedRow.p95.toFixed(4)} ms, p99 ${approvedRow.p99.toFixed(4)} ms, p99.9 ${approvedRow.p999.toFixed(4)} ms. Human approval wait is not included.`);
+md.push(`Gated samples are ${gatedSamples} after ${warmup} warmup calls. Verify-only samples remain ${samples}.`);
 writeFileSync("bench/latency.md", `${md.join("\n")}\n`);
 process.stdout.write(`${JSON.stringify(report.rows)}\n`);
+
+async function measureGated(label: string, count: number, approved: boolean) {
+  const policy = loadPolicy(JSON.stringify({
+    version: "2026-12-19",
+    default: "approve",
+    whenDestructiveHint: "approve",
+    whenReadOnlyHint: "allow",
+    tools: { get_balance: "allow", send_wire: "approve" },
+  }));
+  const guard = createGuard({
+    policy,
+    upstream: {
+      async listTools() {
+        return [
+          { name: "get_balance", annotations: { readOnlyHint: true, destructiveHint: false } },
+          { name: "send_wire", annotations: { readOnlyHint: false, destructiveHint: true } },
+        ];
+      },
+      async callTool(name) {
+        return { content: [{ type: "text", text: name }] };
+      },
+    },
+  });
+  const client = new Client({ name: "bench", version: "0.1.0" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1/guard"), { fetch: (url, init) => guard.fetch(new Request(url, init)) }));
+  const tool = approved ? "send_wire" : "get_balance";
+  const callArgs = approved ? { amount: "1.00", currency: "USD" } : { account: "SYN-1" };
+  const signingKey = randomBytes(32);
+  const receipts = approved
+    ? Array.from({ length: warmup + count }, (_, index) =>
+        issueDecision({
+          id: `rec-bench-${index}`,
+          receiptId: `rcpt-bench-${index}`,
+          action: { firmId: "sample-bd", agentId: "agent-desk", permitId: "permit-wire", tool, args: callArgs },
+          caseRef: "WIRE-4401",
+          approverId: "approver-ops",
+          approverLabel: "J. Rivera",
+          decision: "approve",
+          at: "2026-12-11T16:20:00.000Z",
+          privateKey: signingKey,
+          namespaceId: "gatepass",
+          profileId: "mcp-approval",
+          playbookId: "mcp-exact",
+          playbookVersion: "2026-12-11",
+          policyId: "mcp-exact",
+          policyVersion: "2026-12-11",
+          presence: "ed25519_local",
+        }),
+      )
+    : [];
+  const once = async (index: number) => {
+    if (!approved) {
+      const result = await client.callTool({ name: tool, arguments: callArgs });
+      if (result.isError) throw new Error("gated allow failed");
+      return;
+    }
+    const result = await client.callTool({ name: tool, arguments: callArgs, _meta: { "com.usegatepass/receipt": receipts[index] } });
+    if (result.isError) throw new Error("gated approved failed");
+  };
+  for (let i = 0; i < warmup; i += 1) await once(i);
+  const times: number[] = [];
+  const started = performance.now();
+  for (let i = 0; i < count; i += 1) {
+    const t0 = performance.now();
+    await once(warmup + i);
+    times.push(performance.now() - t0);
+  }
+  const elapsed = performance.now() - started;
+  await client.close();
+  times.sort((a, b) => a - b);
+  return {
+    label,
+    backend: "node-crypto",
+    durability: "memory",
+    samples: count,
+    warmup,
+    p50: percentile(times, 50),
+    p95: percentile(times, 95),
+    p99: percentile(times, 99),
+    p999: percentile(times, 99.9),
+    max: times[times.length - 1]!,
+    throughput: count / (elapsed / 1000),
+  };
+}

@@ -145,7 +145,7 @@ test("signer copy names a pinned sample key", () => {
   assert.equal(pinned.tone, "verified");
   assert.equal(
     pinned.detail,
-    "Signature matches. The signer is the pinned sample key. This is not a live firm.",
+    "Signature matches. The signer is the pinned fixture key. This is not a live firm.",
   );
   const parsed = parsePolicy(loadPolicy());
   const permit = drafterPermit(parsed);
@@ -163,7 +163,7 @@ test("signer copy names a pinned sample key", () => {
   });
   const unknown = verifyPayload(other);
   assert.equal(unknown.tone, "unknown_issuer");
-  assert.equal(unknown.detail, "The signer is not the pinned sample key. Treat the issuer as unknown.");
+  assert.equal(unknown.detail, "The signer is not the pinned fixture key. Treat the issuer as unknown.");
   assert.equal(/\bdemo\b/i.test(`${pinned.detail}\n${unknown.detail}`), false);
   assert.equal(`${pinned.detail}\n${unknown.detail}`.includes("\u2014"), false);
 });

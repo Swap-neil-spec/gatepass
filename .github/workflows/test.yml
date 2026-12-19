@@ -30,7 +30,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm install
+      - run: python3 -m pip install claude-agent-sdk==0.2.200 crewai==1.15.54 nemoguardrails==0.25.0 nvidia-nat==1.10.0
       - run: npm test
+      - run: npm run test:adapters
+      - run: npm run trade-gate
+      - run: helm version || (curl -fsSL https://get.helm.sh/helm-v3.16.4-linux-amd64.tar.gz | tar -xz -C /tmp && sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm)
+      - run: helm lint deploy/helm/gatepass
       - run: npm run test:multireplica
       - run: npm run test:killswitch
       - run: npm run build

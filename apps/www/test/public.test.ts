@@ -10,24 +10,23 @@ function read(path: string): string {
   return readFileSync(new URL(path, root), "utf8");
 }
 
-test("the apex site publishes dist, the waitlist function, and the sample clip", () => {
+test("the apex site publishes dist, the waitlist function, and the fixture clip", () => {
   const toml = read("netlify.toml");
   assert.match(toml, /publish = "dist"/);
   assert.match(toml, /npm run build -w @gatepass\/www/);
   assert.match(toml, /\/api\/waitlist/);
-  assert.match(toml, /GATEPASS_WAITLIST_BANNER = "sample"/);
   assert.equal(/\bdemo\b/i.test(toml), false);
   assert.match(toml, /signup\/netlify\/functions/);
   const landing = read("src/landing.ts");
   assert.match(landing, /Check the exact call before it runs/);
-  assert.match(landing, /npx gatepass-verify --sample/);
+  assert.match(landing, /npx gatepass-verify record.json/);
   assert.match(landing, /text-link/);
   assert.equal(landing.split("See a real record").length - 1, 2);
   assert.match(landing, /GOLDEN_VERIFY_URL/);
   assert.match(landing, /https:\/\/signup\.usegatepass\.com/);
   assert.match(landing, /Tamper it/);
-  assert.match(landing, /gatepass-mars-sample\.mp4/);
-  assert.match(landing, /\/sample\/sample\.mp4/);
+  assert.match(landing, /Guard refuses/);
+  assert.match(landing, /Measured Dec 19, 2026/);
   assert.equal(/\bdemo\b/i.test(landing), false);
   assert.match(landing, /prefers-reduced-motion/);
   assert.equal(landing.includes("passkey_stub"), false);
@@ -39,7 +38,6 @@ test("public copy stays inside the honest claim list", () => {
   const blob = [
     "src/landing.ts",
     "src/mars.ts",
-    "src/stills.ts",
     "src/trust.ts",
     "src/chrome.ts",
     "index.html",
@@ -76,13 +74,15 @@ test("public copy stays inside the honest claim list", () => {
     assert.equal(blob.includes(banned), false, banned);
   }
   assert.equal(/\bdemo\b/.test(blob), false);
+  const visible = [...blob.matchAll(/"([^"]*)"/g)].map((match) => match[1] ?? "").filter((text) => text.includes(" ")).join("\n");
+  assert.equal(/\bmars\b/.test(visible), false);
+  assert.equal(/\bsample\b/.test(visible), false);
+  assert.equal(/\bdemo\b/.test(visible), false);
   assert.equal(/\bdemo\b/i.test(read("../../docs/SPEC.md")), false);
   assert.equal(/\barr\b/.test(blob), false);
-  const retiredHost = ["mars", "usegatepass.com"].join(".");
-  assert.equal(blob.split(retiredHost).length, 1);
+  assert.equal(blob.includes("\u2014"), false);
   assert.match(blob, /no wire/);
   assert.match(blob, /not a certification/);
-  assert.match(read("src/mars.ts"), /no heal|does not run/i);
 });
 
 test("early access prices are labeled as hypotheses", () => {
