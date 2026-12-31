@@ -87,23 +87,23 @@ try {
   await page.getByText("You're on the list", { exact: true }).waitFor({ timeout: 8000 });
   await text(page, "This page is your confirmation.");
   await text(page, "No mail provider is configured.");
-  const marsEmail = `mars-${Date.now()}@firm.example`;
+  const guardEmail = `guard-${Date.now()}@firm.example`;
   const posted = await fetch("http://127.0.0.1:4175/api/waitlist", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: marsEmail, product: "mars", role: "builder", agentStack: "MCP", actionsPerDay: "under_10" }),
+    body: JSON.stringify({ email: guardEmail, product: "guard", role: "builder", agentStack: "MCP", actionsPerDay: "under_10" }),
   });
   const postedBody = await posted.json();
-  if (!posted.ok || postedBody.product !== "mars" || postedBody.retention !== "kept") {
-    fail(`mars product was not kept: ${posted.status} ${JSON.stringify(postedBody)}`);
+  if (!posted.ok || postedBody.product !== "guard" || postedBody.retention !== "kept") {
+    fail(`guard product was not kept: ${posted.status} ${JSON.stringify(postedBody)}`);
   }
   const stored = readFileSync(new URL("../../apps/signup/data/waitlist.jsonl", import.meta.url), "utf8");
-  const marsRow = stored
+  const guardRow = stored
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line))
-    .find((row) => row.email === marsEmail);
-  if (!marsRow || marsRow.product !== "mars") fail(`product was not stored for ${marsEmail}`);
+    .find((row) => row.email === guardEmail);
+  if (!guardRow || guardRow.product !== "guard") fail(`product was not stored for ${guardEmail}`);
 
   await page.goto("http://127.0.0.1:4175/mint/", { waitUntil: "networkidle" });
   await page.locator("#case-ref").fill("X");

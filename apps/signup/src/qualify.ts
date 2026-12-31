@@ -1,7 +1,7 @@
 import { clipText } from "./email.js";
 
 /** Products the waitlist will store. Anything else is saved as gatepass. */
-export const PRODUCT_ALLOWLIST = ["gatepass", "mars"] as const;
+export const PRODUCT_ALLOWLIST = ["gatepass", "guard"] as const;
 
 export type Product = (typeof PRODUCT_ALLOWLIST)[number];
 

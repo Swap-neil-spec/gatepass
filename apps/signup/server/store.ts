@@ -14,7 +14,7 @@ import {
 // store named gatepass-waitlist. Functions do not receive NETLIFY=true.
 // netlifyFunctionEnv sets it when SITE_ID or AWS_LAMBDA_FUNCTION_NAME is set.
 // Production addresses are not kept in process memory.
-// Dedup is email + product so one person can join GatePass and Mars.
+// Dedup is email + product so one person can join GatePass and Guard.
 
 export interface SignupRow {
   email: string;

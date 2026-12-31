@@ -16,7 +16,8 @@ test("the apex site publishes dist, the waitlist function, and the fixture clip"
   assert.match(toml, /npm run build -w @gatepass\/www/);
   assert.match(toml, /\/api\/waitlist/);
   assert.equal(/\bdemo\b/i.test(toml), false);
-  assert.match(toml, /signup\/netlify\/functions/);
+  assert.match(toml, /\[functions\]\n  directory = "netlify\/functions"/);
+  assert.match(read("netlify/functions/waitlist.ts"), /export \{ handler \} from "\.\.\/\.\.\/\.\.\/signup\/netlify\/functions\/waitlist\.js"/);
   const landing = read("src/landing.ts");
   assert.match(landing, /Check the exact call before it runs/);
   assert.match(landing, /npx gatepass-verify record.json/);
@@ -82,7 +83,7 @@ test("public copy stays inside the honest claim list", () => {
   }
   assert.equal(/\bdemo\b/.test(blob), false);
   const visible = [...blob.matchAll(/"([^"]*)"/g)].map((match) => match[1] ?? "").filter((text) => text.includes(" ")).join("\n");
-  assert.equal(/\bmars\b/.test(visible), false);
+  assert.equal(/\b\u006d\u0061\u0072\u0073\b/i.test(visible), false);
   assert.equal(/\bsample\b/.test(visible), false);
   assert.equal(/\bdemo\b/.test(visible), false);
   assert.equal(/\bdemo\b/i.test(read("../../docs/SPEC.md")), false);

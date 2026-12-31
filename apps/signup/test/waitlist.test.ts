@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { readFileSync as readSource } from "node:fs";
 import { isEmail, normalizeRole } from "../src/email.js";
-import { normalizeActionsPerDay, normalizeProduct } from "../src/qualify.js";
+import { normalizeActionsPerDay, normalizeProduct, waitlistSlot } from "../src/qualify.js";
 import { queueWaitlistConfirm } from "../server/confirm.js";
 import { handler } from "../netlify/functions/waitlist.js";
 import { handleWaitlist, originAllowed } from "../server/handle.js";
@@ -195,7 +195,7 @@ test("the waitlist function calls connectLambda and marks the Netlify runtime", 
 
 test("product is stored with the row and the same address can join both lists", () => {
   assert.equal(normalizeProduct(undefined), "gatepass");
-  assert.equal(normalizeProduct(" MARS "), "mars");
+  assert.equal(normalizeProduct(" GUARD "), "guard");
   assert.equal(normalizeProduct("orgviz"), "gatepass");
   assert.equal(normalizeActionsPerDay("10 to 100"), "10_100");
   assert.equal(normalizeActionsPerDay("nope"), null);
@@ -204,14 +204,14 @@ test("product is stored with the row and the same address can join both lists", 
   const at = "2026-10-30T18:00:00.000Z";
   assert.equal(
     addSignup(file, "Ada@Firm.com", "builder", at, {
-      product: "mars",
+      product: "guard",
       agentStack: "  MCP desk  ",
       actionsPerDay: "10_100",
     }),
     "added",
   );
   assert.equal(addSignup(file, "ada@firm.com", "ops", at, { product: "gatepass" }), "added");
-  assert.equal(addSignup(file, "ada@firm.com", "builder", at, { product: "mars" }), "duplicate");
+  assert.equal(addSignup(file, "ada@firm.com", "builder", at, { product: "guard" }), "duplicate");
   assert.equal(addSignup(file, "ada@firm.com", "builder", at, { product: "nope" }), "duplicate");
   const lines = readFileSync(file, "utf8")
     .trim()
@@ -220,7 +220,7 @@ test("product is stored with the row and the same address can join both lists", 
   assert.equal(lines.length, 2);
   assert.deepEqual(
     lines.map((row) => row.product),
-    ["mars", "gatepass"],
+    ["guard", "gatepass"],
   );
   assert.equal(lines[0]?.agentStack, "MCP desk");
   assert.equal(lines[0]?.actionsPerDay, "10_100");
@@ -231,7 +231,7 @@ test("a legacy file row without product counts as gatepass", () => {
   const at = "2026-10-30T18:00:00.000Z";
   appendLegacy(file, { email: "old@firm.example", role: "ops", at });
   assert.equal(addSignup(file, "old@firm.example", "ops", at, { product: "gatepass" }), "duplicate");
-  assert.equal(addSignup(file, "old@firm.example", "ops", at, { product: "mars" }), "added");
+  assert.equal(addSignup(file, "old@firm.example", "ops", at, { product: "guard" }), "added");
 });
 
 test("blob JSON keeps product on the email plus product key", async () => {
@@ -246,28 +246,28 @@ test("blob JSON keeps product on the email plus product key", async () => {
   };
   const at = "2026-10-30T18:00:00.000Z";
   assert.equal(
-    await rememberBlob("Mars@Firm.example", at, { role: "builder", product: "mars", agentStack: "MCP", actionsPerDay: "under_10" }, bucket),
+    await rememberBlob("Guard@Firm.example", at, { role: "builder", product: "guard", agentStack: "MCP", actionsPerDay: "under_10" }, bucket),
     "added",
   );
-  assert.equal(await rememberBlob("mars@firm.example", at, { role: "ops", product: "gatepass" }, bucket), "added");
-  assert.equal(await rememberBlob("mars@firm.example", at, { product: "mars" }, bucket), "duplicate");
-  const mars = JSON.parse(saved.get("mars:mars@firm.example") ?? "null") as { product: string; agentStack: string; actionsPerDay: string };
-  assert.equal(mars.product, "mars");
-  assert.equal(mars.agentStack, "MCP");
-  assert.equal(mars.actionsPerDay, "under_10");
-  const gatepass = JSON.parse(saved.get("gatepass:mars@firm.example") ?? "null") as { product: string };
+  assert.equal(await rememberBlob("guard@firm.example", at, { role: "ops", product: "gatepass" }, bucket), "added");
+  assert.equal(await rememberBlob("guard@firm.example", at, { product: "guard" }, bucket), "duplicate");
+  const guard = JSON.parse(saved.get("guard:guard@firm.example") ?? "null") as { product: string; agentStack: string; actionsPerDay: string };
+  assert.equal(guard.product, "guard");
+  assert.equal(guard.agentStack, "MCP");
+  assert.equal(guard.actionsPerDay, "under_10");
+  const gatepass = JSON.parse(saved.get("gatepass:guard@firm.example") ?? "null") as { product: string };
   assert.equal(gatepass.product, "gatepass");
 });
 
-test("the waitlist handler keeps a mars product and confirms in the page", async () => {
-  const file = join(mkdtempSync(join(tmpdir(), "gatepass-mars-post-")), "list.jsonl");
+test("the waitlist handler keeps a guard product and confirms in the page", async () => {
+  const file = join(mkdtempSync(join(tmpdir(), "gatepass-guard-post-")), "list.jsonl");
   const first = await handleWaitlist({
     method: "POST",
     ip: "10.2.0.1",
     body: {
-      email: "Mars@Firm.example",
+      email: "Guard@Firm.example",
       role: "builder",
-      product: "mars",
+      product: "guard",
       agentStack: " MCP ",
       actionsPerDay: "10 to 100",
     },
@@ -279,7 +279,7 @@ test("the waitlist handler keeps a mars product and confirms in the page", async
   const second = await handleWaitlist({
     method: "POST",
     ip: "10.2.0.2",
-    body: { email: "mars@firm.example", product: "gatepass", role: "ops" },
+    body: { email: "guard@firm.example", product: "gatepass", role: "ops" },
     env: { WAITLIST_STORE: "file" },
     file,
     now: 21,
@@ -296,7 +296,7 @@ test("the waitlist handler keeps a mars product and confirms in the page", async
   });
   assert.equal(first.status, 200);
   assert.equal(first.body.retention, "kept");
-  assert.equal(first.body.product, "mars");
+  assert.equal(first.body.product, "guard");
   assert.equal(first.body.confirm, "in_app");
   assert.equal(second.status, 200);
   assert.equal(second.body.product, "gatepass");
@@ -306,18 +306,18 @@ test("the waitlist handler keeps a mars product and confirms in the page", async
     .split("\n")
     .map((line) => JSON.parse(line) as { product: string; agentStack?: string; actionsPerDay?: string });
   assert.equal(lines.length, 3);
-  assert.equal(lines[0]?.product, "mars");
+  assert.equal(lines[0]?.product, "guard");
   assert.equal(lines[0]?.agentStack, "MCP");
   assert.equal(lines[0]?.actionsPerDay, "10_100");
-  assert.equal(queueWaitlistConfirm({ email: "a@b.co", product: "mars" }).sent, false);
-  assert.equal(queueWaitlistConfirm({ email: "a@b.co", product: "mars" }).reason, "mail_provider_unconfigured");
+  assert.equal(queueWaitlistConfirm({ email: "a@b.co", product: "guard" }).sent, false);
+  assert.equal(queueWaitlistConfirm({ email: "a@b.co", product: "guard" }).reason, "mail_provider_unconfigured");
 });
 
-test("ops notes name the blob store and the mars filter", () => {
-  const doc = readSource(new URL("../../../docs/private/WAITLIST_BLOBS.md", import.meta.url), "utf8");
-  assert.match(doc, /gatepass-waitlist/);
-  assert.match(doc, /product === "mars"/);
-  assert.match(doc, /email \+ product/);
+test("waitlist store names the blob store and keys entries by email and product", () => {
+  const store = readSource(new URL("../server/store.ts", import.meta.url), "utf8");
+  assert.match(store, /gatepass-waitlist/);
+  assert.match(store, /waitlistSlot\(row.email, row.product\)/);
+  assert.equal(waitlistSlot("ada@firm.example", "guard"), "guard:ada@firm.example");
   const confirm = readSource(new URL("../server/confirm.ts", import.meta.url), "utf8");
   assert.equal(confirm.toLowerCase().includes("resend"), false);
   assert.match(confirm, /mail_provider_unconfigured/);

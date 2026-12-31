@@ -11,7 +11,7 @@
   GATEPASS_WAITLIST_BANNER = "sample"
 
 [functions]
-  directory = "../signup/netlify/functions"
+  directory = "netlify/functions"
 
 [[redirects]]
   from = "/api/waitlist"
@@ -31,16 +31,6 @@
 
 [[redirects]]
   from = "/guard"
-  to = "/guard/"
-  status = 301
-
-[[redirects]]
-  from = "/mars"
-  to = "/guard/"
-  status = 301
-
-[[redirects]]
-  from = "/mars/*"
   to = "/guard/"
   status = 301
 
