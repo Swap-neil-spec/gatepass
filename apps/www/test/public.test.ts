@@ -44,11 +44,11 @@ test("the apex site publishes dist, the waitlist function, and the fixture clip"
 test("public copy stays inside the honest claim list", () => {
   const blob = [
     "src/landing.ts",
-    "src/mars.ts",
+    "src/guard.ts",
     "src/trust.ts",
     "src/chrome.ts",
     "index.html",
-    "mars/index.html",
+    "guard/index.html",
     "trust/index.html",
     "public/sample/captions.vtt",
     "../verify/src/main.ts",

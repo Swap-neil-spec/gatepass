@@ -49,12 +49,14 @@ export default defineConfig({
     },
   },
   build: {
+    // Keep fonts as files so the CSP font-src 'self' policy allows them.
+    assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
     rollupOptions: {
       input: {
         main: path.resolve(root, "index.html"),
         verify: path.resolve(root, "verify/index.html"),
         signup: path.resolve(root, "signup/index.html"),
-        mars: path.resolve(root, "mars/index.html"),
+        guard: path.resolve(root, "guard/index.html"),
         trust: path.resolve(root, "trust/index.html"),
         earlyAccess: path.resolve(root, "early-access/index.html"),
       },

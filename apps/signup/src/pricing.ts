@@ -22,5 +22,5 @@ export const EARLY_ACCESS = {
   ],
   partner: "Design-partner hypothesis: no charge for 90 days, then a founder price. This page does not sign anyone.",
   recordkeeping: "Hosted retention is designed to support recordkeeping. Not a certification.",
-  placeholder: "The design partner link is a placeholder. It does not book a time.",
+  placeholder: "Design partner requests go through the access form. We reply by email.",
 } as const;

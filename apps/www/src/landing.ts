@@ -331,7 +331,7 @@ function videoBlock(): HTMLElement {
   const track = el("track", { kind: "captions", srclang: "en", label: "English", src: "/sample/captions.vtt" });
   track.default = true;
   video.append(track);
-  void pickClip(video);
+  pickClip(video);
   return h("div", "", [
     h("p", "kicker", ["Recording"]),
     h("h2", "", ["The desk, not a trailer."]),
@@ -342,19 +342,11 @@ function videoBlock(): HTMLElement {
   ]);
 }
 
-async function pickClip(video: HTMLVideoElement): Promise<void> {
-  let src = "/sample/gatepass-mars-sample.mp4";
-  try {
-    const response = await fetch("/sample/sample.mp4", { method: "HEAD" });
-    if (response.ok) src = "/sample/sample.mp4";
-  } catch {
-    src = "/sample/gatepass-mars-sample.mp4";
-  }
+function pickClip(video: HTMLVideoElement): void {
   const source = document.createElement("source");
-  source.src = src;
+  source.src = "/sample/gatepass-desk-sample.mp4";
   source.type = "video/mp4";
   video.prepend(source);
-  video.load();
 }
 
 function guardBlock(): HTMLElement {

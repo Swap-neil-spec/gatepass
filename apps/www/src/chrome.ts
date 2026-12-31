@@ -10,7 +10,7 @@ import { h } from "./dom.js";
 initTheme();
 queueMicrotask(() => mountSpotlight());
 
-export function siteHeader(current: "home" | "verify" | "mars" | "trust" | "signup" | "approve"): HTMLElement {
+export function siteHeader(current: "home" | "verify" | "guard" | "trust" | "signup" | "approve"): HTMLElement {
   const links: Array<[string, string, typeof current]> = [
     ["/approve/", "Approve", "approve"],
     ["https://verify.usegatepass.com", "Verify", "verify"],

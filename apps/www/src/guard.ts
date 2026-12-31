@@ -6,7 +6,7 @@ const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app root");
 
 app.append(
-  siteHeader("mars"),
+  siteHeader("guard"),
   h("main", "", [
     h("div", "wrap section", [
       h("p", "kicker", ["Guard"]),

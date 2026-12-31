@@ -30,8 +30,18 @@
   status = 301
 
 [[redirects]]
+  from = "/guard"
+  to = "/guard/"
+  status = 301
+
+[[redirects]]
   from = "/mars"
-  to = "/mars/"
+  to = "/guard/"
+  status = 301
+
+[[redirects]]
+  from = "/mars/*"
+  to = "/guard/"
   status = 301
 
 [[redirects]]

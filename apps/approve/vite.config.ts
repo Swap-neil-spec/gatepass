@@ -14,6 +14,10 @@ export default defineConfig({
     port: 4177,
     strictPort: true,
   },
+  build: {
+    // Keep fonts as files so the CSP font-src 'self' policy allows them.
+    assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
+  },
   preview: {
     host: "127.0.0.1",
     port: 4177,

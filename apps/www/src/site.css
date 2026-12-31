@@ -26,8 +26,8 @@ header.site-header {
   color: var(--text);
 }
 
-.site-nav a.mars-link {
-  color: var(--mars);
+.site-nav a.guard-link {
+  color: var(--guard-accent);
 }
 
 .header-actions {
@@ -140,7 +140,7 @@ header.site-header {
 .sibling {
   margin: 16px 0 0;
   max-width: 42ch;
-  color: var(--mars);
+  color: var(--guard-accent);
   font-size: 15px;
 }
 
@@ -267,15 +267,15 @@ header.site-header {
   color: var(--text-muted);
 }
 
-.mars-card {
-  background: var(--mars-soft);
-  border-color: color-mix(in srgb, var(--mars) 25%, var(--border));
+.guard-card {
+  background: var(--guard-accent-soft);
+  border-color: color-mix(in srgb, var(--guard-accent) 25%, var(--border));
 }
 
-.mars-card h3,
-.mars-kicker,
-.mars-page .kicker {
-  color: var(--mars);
+.guard-card h3,
+.guard-kicker,
+.guard-page .kicker {
+  color: var(--guard-accent);
 }
 
 .loop {
@@ -295,7 +295,7 @@ header.site-header {
   margin-bottom: 8px;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--text-subtle);
+  color: var(--text-muted);
 }
 
 .code {
@@ -395,9 +395,9 @@ header.site-header {
 }
 
 .heal-actions button[aria-pressed="true"] {
-  background: var(--mars);
+  background: var(--guard-accent);
   color: #fafaf7;
-  border-color: var(--mars);
+  border-color: var(--guard-accent);
 }
 
 html[data-theme="dark"] .heal-actions button[aria-pressed="true"] {
@@ -543,10 +543,10 @@ a.brand {
   white-space: nowrap;
 }
 
-.handoff-mars {
-  color: var(--mars);
-  background: var(--mars-soft);
-  border-color: color-mix(in srgb, var(--mars) 35%, var(--border));
+.handoff-guard {
+  color: var(--guard-accent);
+  background: var(--guard-accent-soft);
+  border-color: color-mix(in srgb, var(--guard-accent) 35%, var(--border));
 }
 
 .handoff .handoff-line {
@@ -559,39 +559,39 @@ html[data-theme="dark"] .handoff .handoff-line {
   background: linear-gradient(90deg, #38bdf8, #0ea5e9);
 }
 
-.mars-band .btn-primary,
-.mars-page .btn-primary {
-  background: var(--mars);
+.guard-band .btn-primary,
+.guard-page .btn-primary {
+  background: var(--guard-accent);
   color: #fafaf7;
 }
 
-.mars-band .btn-primary:hover:not(:disabled),
-.mars-page .btn-primary:hover:not(:disabled) {
+.guard-band .btn-primary:hover:not(:disabled),
+.guard-page .btn-primary:hover:not(:disabled) {
   background: #4a3cab;
 }
 
-html[data-theme="dark"] .mars-band .btn-primary,
-html[data-theme="dark"] .mars-page .btn-primary {
+html[data-theme="dark"] .guard-band .btn-primary,
+html[data-theme="dark"] .guard-page .btn-primary {
   color: #161226;
 }
 
-html[data-theme="dark"] .mars-band .btn-primary:hover:not(:disabled),
-html[data-theme="dark"] .mars-page .btn-primary:hover:not(:disabled) {
+html[data-theme="dark"] .guard-band .btn-primary:hover:not(:disabled),
+html[data-theme="dark"] .guard-page .btn-primary:hover:not(:disabled) {
   background: #c4b8ff;
 }
 
-.mars-band a:not(.btn),
-.mars-page a:not(.btn) {
-  color: var(--mars);
+.guard-band a:not(.btn),
+.guard-page a:not(.btn) {
+  color: var(--guard-accent);
 }
 
-.mars-band :focus-visible,
-.mars-page :focus-visible {
+.guard-band :focus-visible,
+.guard-page :focus-visible {
   box-shadow: 0 0 0 3px rgba(91, 75, 196, 0.35);
 }
 
-html[data-theme="dark"] .mars-band :focus-visible,
-html[data-theme="dark"] .mars-page :focus-visible {
+html[data-theme="dark"] .guard-band :focus-visible,
+html[data-theme="dark"] .guard-page :focus-visible {
   box-shadow: 0 0 0 3px rgba(169, 155, 255, 0.45);
 }
 
@@ -599,9 +599,9 @@ html[data-theme="dark"] .mars-page :focus-visible {
   min-height: 40px;
   padding: 0 12px;
   border-radius: var(--r-pill);
-  border: 1px solid color-mix(in srgb, var(--mars) 35%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--guard-accent) 35%, var(--border));
   background: var(--surface);
-  color: var(--mars);
+  color: var(--guard-accent);
 }
 
 .toast {

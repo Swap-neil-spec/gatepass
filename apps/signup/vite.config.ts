@@ -16,6 +16,8 @@ export default defineConfig({
     },
   },
   build: {
+    // Keep fonts as files so the CSP font-src 'self' policy allows them.
+    assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
     rollupOptions: {
       input: {
         main: path.resolve(root, "index.html"),
