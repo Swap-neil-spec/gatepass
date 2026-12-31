@@ -15,7 +15,6 @@ import { bindSpotlight } from "../../../packages/ui/src/spotlight.js";
 import { siteFooter, siteHeader } from "./chrome.js";
 import { el, h } from "./dom.js";
 import { wantsGraph } from "./mandate/model.js";
-import { mountMandate } from "./mandate/mount.js";
 
 const VALID_SAMPLE_URL = GOLDEN_VERIFY_URL;
 const INSTALL_LINE = "npx gatepass-verify record.json";
@@ -58,7 +57,13 @@ if (!app) throw new Error("missing app root");
 app.append(
   siteHeader("home"),
   h("main", "", [
-    h("div", "wrap", [h("div", "hero-grid", [hero(), recordHost])]),
+    h("section", "hero-stage", [
+      h("div", "wrap", [
+        hero(),
+        h("div", "hero-mock", [h("div", "hero-mock-grid", [approvalPhone(), recordHost])]),
+      ]),
+    ]),
+    worksWith(),
     mandateSection(),
     h("section", "section band", [h("div", "wrap", [wedge(), loop()])]),
     h("section", "section", [h("div", "wrap", [gap(), how(), cadence()])]),
@@ -92,18 +97,32 @@ function mandateSection(): HTMLElement {
   const section = h("section", "section", [], { id: "mandate", "aria-label": "Mandate chain" });
   const wrap = h("div", "wrap");
   section.append(wrap);
-  mountMandate(wrap, {
-    context: "apex",
-    shareOrigin: "https://verify.usegatepass.com",
-    sharePath: "/",
-  });
+  const start = () => {
+    void import("./mandate/mount.js").then(({ mountMandate }) => {
+      mountMandate(wrap, {
+        context: "apex",
+        shareOrigin: "https://verify.usegatepass.com",
+        sharePath: "/",
+      });
+    });
+  };
+  if (wantsGraph(new URLSearchParams(location.search).get("view")) || !("IntersectionObserver" in window)) {
+    start();
+  } else {
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      start();
+    }, { rootMargin: "600px 0px" });
+    observer.observe(section);
+  }
   return section;
 }
 
 function hero(): HTMLElement {
   return h("div", "hero-copy", [
     h("p", "eyebrow-pill", ["Precision cryptographic instrument"]),
-    h("h1", "", ["Check the exact call before it runs."]),
+    h("h1", "", ["Check the exact call before it runs."], { id: "hero-title" }),
     h("p", "lede", ["A signed receipt binds the exact tool call. Guard refuses the call when that receipt is missing, changed, or already spent. Anyone can check the record. No account."]),
     installLine(),
     h("p", "caption", ["npx gatepass-verify (0.2.0) is live on npm and checks Decision Records immediately. The runtime MCP server (gatepass-mcp) is in private early access."]),
@@ -224,6 +243,64 @@ function paintRecord(): void {
   if (record) bindSpotlight(record);
 }
 
+
+function worksWith(): HTMLElement {
+  const names = ["MCP", "Claude", "Cursor", "LangChain and LangGraph", "OpenAI Agents SDK", "CrewAI"];
+  return h("section", "works-with", [
+    h("div", "wrap", [
+      h("p", "", ["Guard and the framework adapters sit with"]),
+      h("ul", "", names.map((name) => h("li", "", [name]))),
+    ]),
+  ], { "aria-label": "Integrations in this repository" });
+}
+
+function approvalPhone(): HTMLElement {
+  const check = verifyDecisionRecord(validRecord);
+  const rec = check.record;
+  const rows: Array<[string, string]> = [
+    ["Tool", receipt.action],
+    ["caseRef", receipt.caseRef],
+    ["template", "pending_at_clearing"],
+    ["Args hash", rec ? short(rec.argsHash) : short(receipt.argsHash)],
+    ["Approver", rec?.approverLabel ?? receipt.approverLabel ?? "J. Rivera, Ops"],
+  ];
+  const mark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  mark.setAttribute("viewBox", "0 0 24 24");
+  mark.setAttribute("aria-hidden", "true");
+  mark.innerHTML =
+    '<path d="M5 12.5 10 17.5 19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>';
+  return h("div", "mock-phone", [
+    h("div", "mock-screen", [
+      h("div", "mock-notch", [], { "aria-hidden": "true" }),
+      h("p", "mock-kicker", ["Approval request"]),
+      h("p", "mock-title", ["An agent wants to run a tool"]),
+      h("dl", "mock-args", rows.map(([k, v]) => h("div", "", [h("dt", "", [k]), h("dd", "", [v])]))),
+      h("div", "mock-approve", [
+        h("div", "mock-btn approve", ["Approve these exact arguments"], { "aria-hidden": "true" }),
+        h("div", "mock-btn deny", ["Deny"], { "aria-hidden": "true" }),
+        h("p", "mock-passkey", ["The caller cannot approve itself."]),
+      ]),
+      h("div", "mock-approved", [h("div", "mock-check", [mark]), h("p", "", ["Approved"])], { "aria-hidden": "true" }),
+    ]),
+  ], { role: "img", "aria-label": "Approver screen showing the exact tool call and arguments to approve" });
+}
+
+function howSteps(): HTMLElement {
+  const steps: Array<[string, string, string, Array<[string, string]>]> = [
+    ["1", "Ask", "A caller asks to run a tool with exact arguments.", [["tool", "send_status"], ["case", "ACAT-1182"], ["args", "bound"]]],
+    ["2", "Approve", "A person approves on a separate page when the action needs one.", [["approver", "J. Rivera, Ops"], ["page", "separate"], ["caller", "cannot approve"]]],
+    ["3", "Check", "Guard checks the receipt, spends it once, and then forwards.", [["signature", "Valid"], ["arguments", "match"], ["replay", "refused"]]],
+  ];
+  return h("div", "how-steps", steps.map(([n, title, body, rows]) =>
+    h("article", "how-step", [
+      h("div", "step-visual", rows.map(([k, v]) => h("div", "mini-card", [h("span", "", [k]), h("code", v === "Valid" ? "ok" : "", [v])])), { "aria-hidden": "true" }),
+      h("span", "step-num", [n]),
+      h("h3", "", [title]),
+      h("p", "", [body]),
+    ]),
+  ));
+}
+
 function wedge(): HTMLElement {
   return h("div", "", [
     h("p", "kicker", ["Two parts"]),
@@ -277,6 +354,7 @@ function how(): HTMLElement {
   return h("div", "", [
     h("p", "kicker", ["How it works"]),
     h("h2", "", ["Four steps. Then anyone can check."]),
+    howSteps(),
     h("div", "grid-4", rows.map(([title, body]) => h("article", "card", [h("h3", "", [title]), h("p", "", [body])]))),
   ]);
 }
@@ -425,7 +503,7 @@ function priceCard(name: string, price: string, detail: string): HTMLElement {
 }
 
 function finalCta(): HTMLElement {
-  return h("div", "", [
+  return h("div", "cta-panel", [
     h("h2", "", ["Check a record, or ask for access."]),
     h("div", "cta-row", [
       h("a", "btn btn-secondary", ["Request access"], { href: "https://signup.usegatepass.com" }),

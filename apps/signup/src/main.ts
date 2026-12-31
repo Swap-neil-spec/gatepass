@@ -2,6 +2,7 @@ import "../../../packages/ui/src/tokens.css";
 import "../../../packages/ui/src/brand.css";
 import "../../../packages/ui/src/components.css";
 import "./styles.css";
+import "../../../packages/ui/src/redesign.css";
 import { GOLDEN_VERIFY_URL } from "../../verify/src/golden-url.js";
 import { isEmail, type Role } from "./email.js";
 import { VERIFY_PROD, resolvePublicUrl } from "./links.js";

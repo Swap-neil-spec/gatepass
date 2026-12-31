@@ -76,7 +76,7 @@ function cardPng(word: string, lines: readonly string[], accent: string): Buffer
 
 function pageHtml(slug: string, title: string, description: string): string {
   return `<!doctype html>
-<html lang="en" data-theme-default="dark" data-theme="dark">
+<html lang="en" data-theme-default="light" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
