@@ -13,6 +13,7 @@ An awesome-list style index of the examples in this repository. Each one runs lo
 ### Verification
 
 - [Verify a sample record](../gatepass-verify/README.md): Valid, Tampered, Revoked, and Unverifiable verdicts, with exit codes.
+- [Copy the verifier command](verify.md): the `npx gatepass-verify --sample` command and its expected output.
 - [Conformance vectors](../spec/vectors): canonical bytes and signatures that an independent implementation can check.
 
 ### Agent integrations
