@@ -13,6 +13,13 @@
 [functions]
   directory = "netlify/functions"
 
+# verify.usegatepass.com and signup.usegatepass.com are aliases of this site.
+# The edge router rewrites those hosts onto /_hosts/verify and /_hosts/signup
+# so existing subdomain URLs keep working, including share pages and /mint/.
+[[edge_functions]]
+  path = "/*"
+  function = "host-router"
+
 [[redirects]]
   from = "/api/waitlist"
   to = "/.netlify/functions/waitlist"
@@ -48,6 +55,29 @@
   from = "/approve"
   to = "/approve/"
   status = 301
+
+
+# Domain-scoped rewrites. The edge router handles SPA fallback and keeps
+# internal /_hosts paths out of public redirects. These rules map the same
+# hosts if a request reaches the redirect engine. force overrides apex files
+# that share a path, such as /assets.
+[[redirects]]
+  from = "https://verify.usegatepass.com/*"
+  to = "/_hosts/verify/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "https://signup.usegatepass.com/api/waitlist"
+  to = "/.netlify/functions/waitlist"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "https://signup.usegatepass.com/*"
+  to = "/_hosts/signup/:splat"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/*"

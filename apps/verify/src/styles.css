@@ -515,3 +515,31 @@ pre, pre.code, .code { max-width: 100%; }
     font-size: 16px !important;
   }
 }
+
+.product-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  width: min(100% - 32px, 1120px);
+  margin: 12px auto 0;
+}
+.product-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text, #111827);
+  text-decoration: none;
+  font-size: 16px;
+}
+.product-nav a[aria-current="page"] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.product-foot {
+  width: min(100% - 32px, 1120px);
+  margin: 28px auto 32px;
+  color: var(--text-muted, #4b5563);
+}
+.product-foot .product-nav { width: 100%; margin: 0; }

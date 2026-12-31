@@ -17,7 +17,7 @@ import { el, h } from "./dom.js";
 import { wantsGraph } from "./mandate/model.js";
 
 const VALID_SAMPLE_URL = GOLDEN_VERIFY_URL;
-const INSTALL_LINE = "npx gatepass-verify record.json";
+const INSTALL_LINE = "npx gatepass-verify --sample";
 
 const policy = tierPolicy as { id: string; version: string };
 const sample = buildSampleChain(tierPolicy);

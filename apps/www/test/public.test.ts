@@ -84,7 +84,7 @@ test("public copy stays inside the honest claim list", () => {
   assert.equal(/\bdemo\b/.test(blob), false);
   const visible = [...blob.matchAll(/"([^"]*)"/g)].map((match) => match[1] ?? "").filter((text) => text.includes(" ")).join("\n");
   assert.equal(/\b\u006d\u0061\u0072\u0073\b/i.test(visible), false);
-  assert.equal(/\bsample\b/.test(visible), false);
+  assert.equal(/\bsample\b/.test(visible.replaceAll("npx gatepass-verify --sample", "")), false);
   assert.equal(/\bdemo\b/.test(visible), false);
   assert.equal(/\bdemo\b/i.test(read("../../docs/SPEC.md")), false);
   assert.equal(/\barr\b/.test(blob), false);

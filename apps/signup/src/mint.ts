@@ -56,6 +56,7 @@ function render(): void {
         h("span", "status-glance", [state.result ? "Record minted." : "Issue in this browser."], { id: "glance-status" }),
       ]),
     ]),
+    productNav(),
     h("main", "mint-page", [state.result ? done() : form()]),
   );
 }
@@ -242,4 +243,22 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
   return node;
+}
+
+function productNav(): HTMLElement {
+  const nav = h("nav", "product-nav");
+  nav.setAttribute("aria-label", "Product");
+  const links: Array<[string, string]> = [
+    ["Home", "https://usegatepass.com/"],
+    ["Approve", "https://usegatepass.com/approve/"],
+    ["Verify", "https://verify.usegatepass.com/"],
+    ["Guard", "https://usegatepass.com/guard/"],
+    ["Trust", "https://usegatepass.com/trust/"],
+    ["GitHub", "https://github.com/Swap-neil-spec/gatepass"],
+    ["Request access", "https://signup.usegatepass.com/"],
+  ];
+  for (const [label, href] of links) {
+    nav.append(h("a", "", [label], { href }));
+  }
+  return nav;
 }
