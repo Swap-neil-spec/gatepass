@@ -23,17 +23,17 @@ The command does not use the network. It reads the file you pass and prints a ve
 
 ## Exit codes
 
-| Code | When |
-| --- | --- |
-| 0 | Every record is valid. |
-| 1 | The file was rejected before verification (missing file, bad flag, empty input, or over the 1 MiB limit). |
-| 2 | A record is tampered. |
-| 3 | A record is revoked. |
-| 4 | A record is widened beyond mandate. |
-| 5 | A record is expired. |
-| 6 | A record is malformed, or the format is unsupported. |
+| Code | Verdict | When | Sample command |
+| --- | --- | --- | --- |
+| 0 | `valid` | Every record is valid. | `npx gatepass-verify fixtures/keel/narrow.json --now 2026-06-01T00:00:00Z` |
+| 1 | (input error) | The file was rejected before verification (missing file, bad flag, empty input, or over the 1 MiB limit). | `npx gatepass-verify fixtures/keel/does-not-exist.json` |
+| 2 | `tampered` | A record is tampered. | `npx gatepass-verify fixtures/keel/tampered-binding.json --now 2026-06-01T00:00:00Z` |
+| 3 | `revoked` | A record is revoked. | `npx gatepass-verify fixtures/keel/revoked-parent.json --now 2026-06-01T00:00:00Z` |
+| 4 | `widened` | A record is widened beyond mandate. | `npx gatepass-verify fixtures/keel/widened.json --now 2026-06-01T00:00:00Z` |
+| 5 | `expired` | A record is expired. | `npx gatepass-verify fixtures/keel/expired.json --now 2026-06-01T00:00:00Z` |
+| 6 | `malformed` | A record is malformed, no records were parsed, or the format is unsupported. | `npx gatepass-verify fixtures/keel/malformed.json --now 2026-06-01T00:00:00Z` |
 
-When several records fail, the exit code is the first match in this order: tampered, widened, revoked, expired, malformed.
+When several records fail, the exit code is the first match in this order: `tampered`, `widened`, `revoked`, `expired`, `malformed`.
 
 ## Formats
 
