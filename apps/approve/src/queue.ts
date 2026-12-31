@@ -17,7 +17,7 @@ export interface PendingApproval {
 }
 
 export const FIRM_ID = "firm_synthetic_bd";
-export const FIRM_LABEL = "Synthetic Demo BD";
+export const FIRM_LABEL = "Example desk";
 export const PERMIT_ISSUED = "2026-01-01T00:00:00.000Z";
 export const PERMIT_EXPIRES = "2027-12-31T22:00:00.000Z";
 

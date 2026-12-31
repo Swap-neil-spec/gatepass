@@ -6,9 +6,11 @@ import { verifyDecisionRecord, type DecisionRecordDoc } from "../src/decision-re
 import { createGateway } from "../src/gateway.js";
 import { DEMO_APPROVER_ID } from "../src/keys.js";
 import {
+  PASSKEY_PRODUCTION_RP_ID,
   actionParametersDigest,
   bindPasskeyDecision,
   createSoftwarePasskey,
+  passkeyContext,
   exactActionChallenge,
   verifyPasskeyDecision,
   type ExactAction,
@@ -196,4 +198,27 @@ test("a revoked approver passkey fails", async () => {
   const revoked = verifyPasskeyDecision(bound, action, [{ ...passkey.registration, revoked: true }], { nonce: NONCE });
   assert.equal(revoked.ok, false);
   assert.deepEqual(revoked.errors, ["revoked_key"]);
+});
+
+test("the production host is the only relying party besides localhost", async () => {
+  assert.equal(passkeyContext({ hostname: "localhost", origin: "http://localhost:4177" })?.rpId, "localhost");
+  assert.equal(passkeyContext({ hostname: "usegatepass.com", origin: "https://usegatepass.com" })?.rpId, PASSKEY_PRODUCTION_RP_ID);
+  assert.equal(passkeyContext({ hostname: "www.usegatepass.com", origin: "https://www.usegatepass.com" })?.origin, "https://www.usegatepass.com");
+  assert.equal(passkeyContext({ hostname: "preview.netlify.app", origin: "https://preview.netlify.app" }), null);
+  assert.equal(passkeyContext({ hostname: "usegatepass.com.evil", origin: "https://usegatepass.com.evil" }), null);
+  const record = await approved("submit_vendor_payment", PAYMENT, "2026-12-10T15:02:00.000Z");
+  const action = actionFor(record, PAYMENT);
+  const passkey = createSoftwarePasskey(DEMO_APPROVER_ID);
+  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, NONCE));
+  bound.assertion.origin = "https://usegatepass.com";
+  bound.assertion.rpId = PASSKEY_PRODUCTION_RP_ID;
+  const moved = verifyPasskeyDecision(bound, action, [passkey.registration], {
+    origin: "https://usegatepass.com",
+    rpId: PASSKEY_PRODUCTION_RP_ID,
+  });
+  assert.equal(moved.errors.includes("schema_invalid"), false);
+  assert.ok(moved.errors.includes("authenticator_data"));
+  bound.assertion.origin = "https://usegatepass.com.evil";
+  const rejected = verifyPasskeyDecision(bound, action, [passkey.registration]);
+  assert.ok(rejected.errors.includes("schema_invalid"));
 });

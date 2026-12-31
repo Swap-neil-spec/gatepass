@@ -14,6 +14,7 @@ test("each public app ships the same Cloudflare header policy", () => {
     assert.match(text, /X-Content-Type-Options: nosniff/);
     assert.match(text, /Referrer-Policy: no-referrer/);
     assert.match(text, /Permissions-Policy:/);
+    assert.match(text, /publickey-credentials=\(self\)/);
     assert.equal(text.includes("unsafe-inline"), false);
   }
 });

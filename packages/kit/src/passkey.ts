@@ -8,6 +8,7 @@ import { base64url, base64urlDecode } from "./webauthn.js";
 
 export const PASSKEY_RP_ID = "localhost";
 export const PASSKEY_ORIGIN = "http://localhost:4174";
+export const PASSKEY_PRODUCTION_RP_ID = "usegatepass.com";
 
 export interface ExactAction {
   firmId: string;
@@ -33,15 +34,30 @@ export interface PasskeyAssertion {
   clientDataJSON: string;
   signature: string;
   parametersDigest: string;
-  rpId: typeof PASSKEY_RP_ID;
+  rpId: string;
+  origin: string;
+}
+
+export interface PasskeyPage {
+  hostname: string;
   origin: string;
 }
 
 export interface PasskeyVerifyOptions {
   origin?: string;
+  rpId?: string;
   nonce?: Uint8Array;
   /** Set only after WebCrypto has checked the ES256 signature. Ignored when Node crypto is present. */
   signatureVerified?: boolean;
+}
+
+export function passkeyContext(page: PasskeyPage): { rpId: string; origin: string } | null {
+  if (page.hostname === "localhost") {
+    if (!localHttpOrigin(page.origin)) return null;
+    return { rpId: PASSKEY_RP_ID, origin: page.origin };
+  }
+  if (!productionOrigin(page.origin, page.hostname)) return null;
+  return { rpId: PASSKEY_PRODUCTION_RP_ID, origin: page.origin };
 }
 
 export interface PasskeyDecision {
@@ -146,6 +162,7 @@ export function passkeyAssertionFromBrowser(input: {
   signature: Uint8Array;
   parametersDigest: string;
   origin: string;
+  rpId?: string;
 }): PasskeyAssertion {
   return {
     v: 1,
@@ -155,7 +172,7 @@ export function passkeyAssertionFromBrowser(input: {
     clientDataJSON: base64url(input.clientDataJSON),
     signature: base64url(input.signature),
     parametersDigest: input.parametersDigest,
-    rpId: PASSKEY_RP_ID,
+    rpId: input.rpId ?? PASSKEY_RP_ID,
     origin: input.origin,
   };
 }
@@ -201,6 +218,7 @@ export function verifyPasskeyDecision(
     return finish(errors);
   }
   const expectedOrigin = options.origin ?? PASSKEY_ORIGIN;
+  const expectedRpId = options.rpId ?? (originHost(expectedOrigin) === "www.usegatepass.com" ? PASSKEY_PRODUCTION_RP_ID : originHost(expectedOrigin) || PASSKEY_RP_ID);
   const client = readClientData(clientBytes);
   if (!client || client.type !== "webauthn.get" || client.origin !== expectedOrigin || client.crossOrigin) {
     push(errors, "client_data");
@@ -211,11 +229,9 @@ export function verifyPasskeyDecision(
     push(errors, "challenge_mismatch");
   }
   if (assertion.parametersDigest !== digest.hex) push(errors, "digest_mismatch");
-  if (assertion.rpId !== host || assertion.origin !== expectedOrigin) push(errors, "origin_mismatch");
+  if (assertion.rpId !== expectedRpId || assertion.origin !== expectedOrigin) push(errors, "origin_mismatch");
   const flags = authBytes[32] ?? 0;
-  if (!host || !equalBytes(authBytes.subarray(0, 32), sha256(utf8(host))) || (flags & 0x05) !== 0x05) {
-    push(errors, "authenticator_data");
-  }
+  if (!equalBytes(authBytes.subarray(0, 32), rpHashFor(expectedRpId)) || (flags & 0x05) !== 0x05) push(errors, "authenticator_data");
 
   const key = keys.find((item) => item.credentialId === assertion.credentialId && item.alg === -7);
   if (!key) {
@@ -312,8 +328,7 @@ function readEnvelope(value: unknown): PasskeyDecision | null {
   if (typeof assertion.credentialId !== "string" || typeof assertion.authenticatorData !== "string") return null;
   if (typeof assertion.clientDataJSON !== "string" || typeof assertion.signature !== "string") return null;
   if (typeof assertion.parametersDigest !== "string" || !/^[0-9a-f]{64}$/.test(assertion.parametersDigest)) return null;
-  if (typeof assertion.rpId !== "string" || typeof assertion.origin !== "string" || !localHttpOrigin(assertion.origin)) return null;
-  if (assertion.rpId !== originHost(assertion.origin)) return null;
+  if (typeof assertion.rpId !== "string" || typeof assertion.origin !== "string" || !acceptedPage(assertion.origin, assertion.rpId)) return null;
   return {
     v: 1,
     kind: "gatepass.passkey-decision",
@@ -374,6 +389,40 @@ function fromB64url(value: string): Uint8Array | null {
   return bytes;
 }
 
+function challengeBinds(challenge: Uint8Array, digest: Uint8Array): boolean {
+  if (equalBytes(challenge, digest)) return true;
+  if (challenge.length < digest.length + 16) return false;
+  return equalBytes(challenge.subarray(0, digest.length), digest);
+}
+
+function acceptedPage(origin: string, rpId: string): boolean {
+  if (rpId === PASSKEY_RP_ID && localHttpOrigin(origin)) return true;
+  if (rpId !== PASSKEY_PRODUCTION_RP_ID) return false;
+  try {
+    return productionOrigin(origin, new URL(origin).hostname);
+  } catch {
+    return false;
+  }
+}
+
+function productionOrigin(origin: string, hostname: string): boolean {
+  if (hostname !== "usegatepass.com" && hostname !== "www.usegatepass.com") return false;
+  try {
+    const url = new URL(origin);
+    return (
+      url.protocol === "https:" &&
+      url.hostname === hostname &&
+      url.username === "" &&
+      url.password === "" &&
+      url.pathname === "/" &&
+      url.search === "" &&
+      url.hash === ""
+    );
+  } catch {
+    return false;
+  }
+}
+
 function localHttpOrigin(value: string): boolean {
   try {
     const url = new URL(value);
@@ -414,8 +463,14 @@ function nodeCrypto(): NodeCrypto | null {
 }
 
 function rpHash(): Uint8Array {
-  if (!rpIdHash) rpIdHash = sha256(utf8(PASSKEY_RP_ID));
-  return rpIdHash;
+  return rpHashFor(PASSKEY_RP_ID);
+}
+
+function rpHashFor(rpId: string): Uint8Array {
+  if (rpId === PASSKEY_RP_ID && rpIdHash) return rpIdHash;
+  const hash = sha256(utf8(rpId));
+  if (rpId === PASSKEY_RP_ID) rpIdHash = hash;
+  return hash;
 }
 
 function bytesOf(value: Uint8Array): Uint8Array {

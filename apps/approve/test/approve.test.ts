@@ -94,6 +94,8 @@ test("the service worker caches the shell that holds the verifier", () => {
     display: string;
     icons: { sizes: string }[];
   };
+  assert.match(worker, /const VERSION = "3"/);
+  assert.match(worker, /SKIP_WAITING/);
   assert.match(worker, /new URL\(/);
   assert.equal(worker.includes(".includes("), false);
   for (const path of ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"]) {

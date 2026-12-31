@@ -180,6 +180,19 @@ try {
     approve_after_receipt: "receipt.png",
   };
   for (const [name, file] of Object.entries(keep)) copyFileSync(shots.get(name), new URL(file, docs));
+  try {
+    mkdirSync("/opt/cursor/artifacts", { recursive: true });
+    for (const [name, file] of shots) {
+      const dest = `/opt/cursor/artifacts/${name}_production.png`;
+      try {
+        copyFileSync(file, dest);
+      } catch {
+        /* An earlier artifact with this name can be immutable. */
+      }
+    }
+  } catch {
+    /* Local smoke still passes when the artifact folder cannot be written. */
+  }
   console.log(`smoke ok ${[...shots.keys()].join(" ")}`);
 } finally {
   preview.kill("SIGTERM");

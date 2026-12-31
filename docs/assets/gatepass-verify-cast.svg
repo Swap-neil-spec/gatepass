@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="472" viewBox="0 0 900 472" role="img" aria-label="Terminal recording of npx gatepass-verify: the sample is Valid, a matching ACTION-v1 receipt is Valid, and a receipt whose arguments changed is Tampered.">
+  <rect width="900" height="472" rx="14" fill="#0A0E17" stroke="#232C3D"/>
+  <circle cx="26" cy="24" r="6" fill="#334056"/><circle cx="46" cy="24" r="6" fill="#334056"/><circle cx="66" cy="24" r="6" fill="#334056"/>
+  <text x="450.0" y="29" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" fill="#6B7489">gatepass-verify</text>
+  <line x1="0" y1="44" x2="900" y2="44" stroke="#232C3D"/>
+  <g font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace" font-size="14">
+  <g opacity="1">
+<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.3332;0.3333;1" dur="18.0s" repeatCount="indefinite" calcMode="discrete"/>
+<text x="28" y="64" fill="#2EC4CF" font-weight="600">$</text><text x="48" y="64" fill="#E8EAF0">npx gatepass-verify --sample</text>
+<text x="28" y="85" fill="#B8C0D0" xml:space="preserve">fixtures/keel/narrow.json</text>
+<text x="28" y="106" fill="#3DD68C" xml:space="preserve">[1] Valid  keel-permit  22222222-2222-4222-8222-222222222222</text>
+<text x="28" y="127" fill="#B8C0D0" xml:space="preserve">    Permit decision allow passed the checks that were supplied.</text>
+<text x="28" y="148" fill="#B8C0D0" xml:space="preserve">    pass  fields  permit-v1 required fields are present</text>
+<text x="28" y="169" fill="#B8C0D0" xml:space="preserve">    pass  binding_request_hash  request bytes match binding_request_hash</text>
+<text x="28" y="190" fill="#B8C0D0" xml:space="preserve">    pass  expiry  expires at 2026-12-31T00:00:00Z</text>
+<text x="28" y="211" fill="#B8C0D0" xml:space="preserve">    pass  attenuation  root permit. No parent to compare.</text>
+<text x="28" y="232" fill="#B8C0D0" xml:space="preserve">    pass  revocation  no revocation event for this permit or its parents</text>
+<text x="28" y="253" fill="#3DD68C" xml:space="preserve">[2] Valid  keel-permit  33333333-3333-4333-8333-333333333333</text>
+<text x="28" y="274" fill="#B8C0D0" xml:space="preserve">    Permit decision allow passed the checks that were supplied.</text>
+<text x="28" y="295" fill="#B8C0D0" xml:space="preserve">    pass  fields  permit-v1 required fields are present</text>
+<text x="28" y="316" fill="#B8C0D0" xml:space="preserve">    pass  binding_request_hash  request bytes match binding_request_hash</text>
+<text x="28" y="337" fill="#B8C0D0" xml:space="preserve">    pass  expiry  expires at 2026-12-31T00:00:00Z</text>
+<text x="28" y="358" fill="#B8C0D0" xml:space="preserve">    pass  attenuation  child authority is narrower than the parent under authority-envelope.v0</text>
+<text x="28" y="379" fill="#B8C0D0" xml:space="preserve">    pass  revocation  no revocation event for this permit or its parents</text>
+<text x="28" y="400" fill="#B8C0D0" xml:space="preserve">2 records, 2 valid</text>
+<text x="28" y="421" fill="#3DD68C" font-weight="600">exit 0</text>
+</g><g opacity="0">
+<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.3332;0.3333;0.6388;0.6389;1" dur="18.0s" repeatCount="indefinite" calcMode="discrete"/>
+<text x="28" y="64" fill="#2EC4CF" font-weight="600">$</text><text x="48" y="64" fill="#E8EAF0">npx gatepass-verify fixtures/action/args-match.json</text>
+<text x="28" y="85" fill="#B8C0D0" xml:space="preserve">fixtures/action/args-match.json</text>
+<text x="28" y="106" fill="#3DD68C" xml:space="preserve">[1] Valid  action-v1  55555555-5555-4555-8555-555555555555</text>
+<text x="28" y="127" fill="#B8C0D0" xml:space="preserve">    github.merge_pull_request ALLOWED. Integrity only: the signature matches the embedded key. An issuer pin is a separate check.</text>
+<text x="28" y="148" fill="#B8C0D0" xml:space="preserve">    pass  fields  version action-1 field set</text>
+<text x="28" y="169" fill="#B8C0D0" xml:space="preserve">    pass  outcome  ALLOWED. This is the recorded decision, not a statement that the action ran.</text>
+<text x="28" y="190" fill="#B8C0D0" xml:space="preserve">    pass  policy_applied  1 policy ids</text>
+<text x="28" y="211" fill="#B8C0D0" xml:space="preserve">    pass  signature  Ed25519 signature matches the embedded public key. This is the integrity check. It does not pin an issuer.</text>
+<text x="28" y="232" fill="#B8C0D0" xml:space="preserve">    skip  pinned_key  no pinned issuer key supplied. The embedded-key check does not identify the issuer.</text>
+<text x="28" y="253" fill="#B8C0D0" xml:space="preserve">    pass  args_hash  supplied arguments match args_hash</text>
+<text x="28" y="274" fill="#B8C0D0" xml:space="preserve">1 records, 1 valid</text>
+<text x="28" y="295" fill="#3DD68C" font-weight="600">exit 0</text>
+</g><g opacity="0">
+<animate attributeName="opacity" values="0;0;1;1;1;1" keyTimes="0;0.6388;0.6389;0.9999;1.0000;1" dur="18.0s" repeatCount="indefinite" calcMode="discrete"/>
+<text x="28" y="64" fill="#2EC4CF" font-weight="600">$</text><text x="48" y="64" fill="#E8EAF0">npx gatepass-verify fixtures/action/args-mismatch.json</text>
+<text x="28" y="85" fill="#B8C0D0" xml:space="preserve">fixtures/action/args-mismatch.json</text>
+<text x="28" y="106" fill="#FF8A4C" xml:space="preserve">[1] Tampered  action-v1  55555555-5555-4555-8555-555555555555</text>
+<text x="28" y="127" fill="#B8C0D0" xml:space="preserve">    ACTION-v1 signature or argument binding failed.</text>
+<text x="28" y="148" fill="#B8C0D0" xml:space="preserve">    pass  fields  version action-1 field set</text>
+<text x="28" y="169" fill="#B8C0D0" xml:space="preserve">    pass  outcome  ALLOWED. This is the recorded decision, not a statement that the action ran.</text>
+<text x="28" y="190" fill="#B8C0D0" xml:space="preserve">    pass  policy_applied  1 policy ids</text>
+<text x="28" y="211" fill="#B8C0D0" xml:space="preserve">    pass  signature  Ed25519 signature matches the embedded public key. This is the integrity check. It does not pin an issuer.</text>
+<text x="28" y="232" fill="#B8C0D0" xml:space="preserve">    skip  pinned_key  no pinned issuer key supplied. The embedded-key check does not identify the issuer.</text>
+<text x="28" y="253" fill="#B8C0D0" xml:space="preserve">    fail  args_hash  supplied arguments do not match args_hash</text>
+<text x="28" y="274" fill="#B8C0D0" xml:space="preserve">1 records, 0 valid</text>
+<text x="28" y="295" fill="#FF8A4C" font-weight="600">exit 2</text>
+</g>
+  </g>
+</svg>

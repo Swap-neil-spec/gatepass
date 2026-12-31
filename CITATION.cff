@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use GatePass, please cite the software and the paper below."
+type: software
+title: GatePass
+abstract: "Fail-closed approval and verifiable Decision Records for AI agent actions that move money or change records. A human approves the exact arguments with a passkey, and anyone can verify the signed record offline."
+license: MIT
+repository-code: "https://github.com/Swap-neil-spec/gatepass"
+url: "https://usegatepass.com"
+authors:
+  - family-names: Gaikwad
+    given-names: "Swapnil Rajkumar"
+    alias: Neil
+    orcid: "https://orcid.org/0009-0003-8694-2786"
+preferred-citation:
+  type: conference-paper
+  title: "Measuring Human Oversight in Agent Tool Use"
+  authors:
+    - family-names: Gaikwad
+      given-names: "Swapnil Rajkumar"
+      alias: Neil
+      orcid: "https://orcid.org/0009-0003-8694-2786"
+  collection-title: "AAAI 2027 workshop"
+  year: 2027
+  url: "https://openreview.net/forum?id=9F5VHfJVPD"

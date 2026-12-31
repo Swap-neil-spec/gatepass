@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4176 --strictPort",
-    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "build": "tsc -p tsconfig.json --noEmit && vite build && GATEPASS_APPROVE_BASE=/approve/ npm run build -w @gatepass/approve && node scripts/stage-approve.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4176 --strictPort",
     "test": "node --import tsx --test test/*.test.ts"
   },

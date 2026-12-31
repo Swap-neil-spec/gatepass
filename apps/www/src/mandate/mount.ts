@@ -430,7 +430,6 @@ export function mountMandate(
       if (node.status) button.dataset.status = node.status;
       if (node.status === "Tampered" && motion === "full") button.classList.add("is-cut");
       if (selectedId === node.id) button.setAttribute("aria-current", "true");
-      button.setAttribute("aria-label", ariaNode(node));
       button.append(
         h("span", "mandate-kicker", [kindLabel(node.kind)]),
         h("span", "mandate-title", [node.title]),
@@ -488,7 +487,6 @@ export function mountMandate(
       button.dataset.kind = node.kind;
       if (node.status) button.dataset.status = node.status;
       if (selectedId === node.id) button.setAttribute("aria-current", "true");
-      button.setAttribute("aria-label", ariaNode(node));
       button.append(
         h("span", "mandate-kicker", [kindLabel(node.kind)]),
         h("span", "mandate-title", [node.title]),
@@ -696,11 +694,6 @@ function nodeMatches(node: MandateNode, query: string): boolean {
   if (!query) return true;
   const hay = `${node.search} ${node.title} ${node.subtitle} ${node.fields.map((field) => `${field.label} ${field.value}`).join(" ")}`.toLowerCase();
   return hay.includes(query);
-}
-
-function ariaNode(node: MandateNode): string {
-  const status = node.status ? `, ${node.status}` : "";
-  return `${kindLabel(node.kind)} ${node.title}, ${node.subtitle}${status}`;
 }
 
 function readStored(): string | null {
