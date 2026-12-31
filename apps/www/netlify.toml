@@ -57,27 +57,11 @@
   status = 301
 
 
-# Domain-scoped rewrites. The edge router handles SPA fallback and keeps
-# internal /_hosts paths out of public redirects. These rules map the same
-# hosts if a request reaches the redirect engine. force overrides apex files
-# that share a path, such as /assets.
-[[redirects]]
-  from = "https://verify.usegatepass.com/*"
-  to = "/_hosts/verify/:splat"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "https://signup.usegatepass.com/api/waitlist"
-  to = "/.netlify/functions/waitlist"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "https://signup.usegatepass.com/*"
-  to = "/_hosts/signup/:splat"
-  status = 200
-  force = true
+# Host routing is done only by the edge router. Domain-scoped redirects
+# rewrote an already rewritten /_hosts path a second time, so
+# verify.usegatepass.com returned the apex 404 after the alias moved.
+# The signup waitlist path is left to the edge router skip, which lets
+# /api/waitlist reach the apex function.
 
 [[redirects]]
   from = "/*"
