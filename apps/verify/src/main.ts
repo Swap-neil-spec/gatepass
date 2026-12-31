@@ -83,7 +83,7 @@ if (!app) throw new Error("missing app root");
 loadShared();
 let mandate: MandateHandle | null = null;
 const shell = document.createElement("div");
-shell.append(topbar(), stage());
+shell.append(topbar(), productNav(), stage());
 app.replaceChildren(shell);
 if (!location.hash.startsWith("#gp=")) {
   const routed = modeFromPath();
@@ -1001,4 +1001,24 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
   return node;
+}
+
+function productNav(): HTMLElement {
+  const nav = h("nav", "product-nav");
+  nav.setAttribute("aria-label", "Product");
+  const links: Array<[string, string, string]> = [
+    ["Home", "https://usegatepass.com/", "home"],
+    ["Approve", "https://usegatepass.com/approve/", "approve"],
+    ["Verify", "https://verify.usegatepass.com/", "verify"],
+    ["Guard", "https://usegatepass.com/guard/", "guard"],
+    ["Trust", "https://usegatepass.com/trust/", "trust"],
+    ["GitHub", "https://github.com/Swap-neil-spec/gatepass", "github"],
+    ["Request access", "https://signup.usegatepass.com/", "signup"],
+  ];
+  for (const [label, href, id] of links) {
+    const a = h("a", "", [label], { href });
+    if (id === "verify") a.setAttribute("aria-current", "page");
+    nav.append(a);
+  }
+  return nav;
 }

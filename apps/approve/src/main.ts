@@ -12,6 +12,7 @@ import { signExactAction } from "./ceremony.js";
 import { GUIDE } from "./demo-copy.js";
 import { challengeBinds, verifyBrowserSignature } from "./signature.js";
 import { checkRecord, issueDeskRecord, verdictSamples, type VerdictSample } from "./decide.js";
+import { shareUrl } from "../../verify/src/share.js";
 import {
   PENDING,
   POLICY_LINE,
@@ -99,10 +100,42 @@ function openFromHash(): void {
 
 function render(): void {
   const selected = state.selected ? pendingById(state.selected) : null;
-  const parts: Node[] = [header(), main(selected)];
+  const parts: Node[] = [header(), productNav(), main(selected), productFooter()];
   if (state.guideStep) parts.push(guideDialog(state.guideStep));
   app?.replaceChildren(...parts);
   if (state.guideStep) document.getElementById("guide-next")?.focus();
+}
+
+
+function productNav(): HTMLElement {
+  const nav = el("nav", "product-nav");
+  nav.setAttribute("aria-label", "Product");
+  const links: Array<[string, string]> = [
+    ["Home", "https://usegatepass.com/"],
+    ["Approve", "/approve/"],
+    ["Verify", "https://verify.usegatepass.com/"],
+    ["Guard", "https://usegatepass.com/guard/"],
+    ["Trust", "https://usegatepass.com/trust/"],
+    ["GitHub", "https://github.com/Swap-neil-spec/gatepass"],
+    ["Request access", "https://signup.usegatepass.com/"],
+  ];
+  for (const [label, href] of links) {
+    const a = el<HTMLAnchorElement>("a", "");
+    a.href = href;
+    a.textContent = label;
+    if (label === "Approve") a.setAttribute("aria-current", "page");
+    nav.append(a);
+  }
+  return nav;
+}
+
+function productFooter(): HTMLElement {
+  const foot = el("footer", "product-foot");
+  foot.append(productNav());
+  const note = el("p", "");
+  note.textContent = "Example requests only. Nothing is sent.";
+  foot.append(note);
+  return foot;
 }
 
 function header(): HTMLElement {
@@ -330,6 +363,10 @@ function receiptView(receipt: ReceiptView): HTMLElement {
   }
   node.append(list);
   if (state.offline) node.append(note("Checked offline. The verifier is cached on this phone."));
+  const open = el<HTMLAnchorElement>("a", "btn btn-primary");
+  open.href = shareUrl("https://verify.usegatepass.com", "/", JSON.stringify(receipt.record));
+  open.textContent = "Open in verify";
+  node.append(open);
   const back = el<HTMLButtonElement>("button", "btn btn-secondary");
   back.type = "button";
   back.textContent = "Back to the queue";

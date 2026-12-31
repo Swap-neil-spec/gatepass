@@ -17,7 +17,7 @@ import { el, h } from "./dom.js";
 import { wantsGraph } from "./mandate/model.js";
 
 const VALID_SAMPLE_URL = GOLDEN_VERIFY_URL;
-const INSTALL_LINE = "npx gatepass-verify record.json";
+const INSTALL_LINE = "npx gatepass-verify --sample";
 
 const policy = tierPolicy as { id: string; version: string };
 const sample = buildSampleChain(tierPolicy);
@@ -129,7 +129,7 @@ function hero(): HTMLElement {
     h("h1", "", ["Check the exact call before it runs."], { id: "hero-title" }),
     h("p", "lede", ["A signed receipt binds the exact tool call. Guard refuses the call when that receipt is missing, changed, or already spent. Anyone can check the record. No account."]),
     installLine(),
-    h("p", "caption", ["npx gatepass-verify (0.2.0) is live on npm and checks Decision Records offline. The source is public on GitHub. The npm package gatepass-mcp is not published yet, so run the proxy from the repository."]),
+    h("p", "caption", ["npx gatepass-verify (0.2.0) is live on npm and checks Decision Records offline. The source is public on GitHub. The npm package gatepass-mcp 0.1.0 is published, and npx gatepass-mcp runs the proxy."]),
     h("div", "cta-row", [
       h("a", "btn btn-primary", ["See a real record"], { href: VALID_SAMPLE_URL }),
       h("a", "btn btn-secondary", ["Approve an example request"], { href: "/approve/" }),
@@ -397,7 +397,7 @@ function verifyBlock(): HTMLElement {
     h("div", "", [
       h("pre", "code", ["npx gatepass-verify record.json"]),
       h("p", "caption", [
-        "npx gatepass-verify (0.2.0) is live on npm. The source is public on GitHub. The npm package gatepass-mcp is not published yet. The spec is experimental v0.1, not an IETF standard. Hosted signing is not for sale on this page.",
+        "npx gatepass-verify (0.2.0) is live on npm. The source is public on GitHub. The npm package gatepass-mcp 0.1.0 is published. The spec is experimental v0.1, not an IETF standard. Hosted signing is not for sale on this page.",
       ]),
     ]),
   ]);
@@ -473,7 +473,7 @@ function openKit(): HTMLElement {
     h("p", "kicker", ["Open by default"]),
     h("h2", "", ["The spec is experimental."]),
     h("p", "plain", [
-      "npx gatepass-verify (0.2.0) is live on npm. The source is public on GitHub. The npm package gatepass-mcp is not published yet. The spec is experimental v0.1, not an IETF standard. Hosted signing is not for sale on this page.",
+      "npx gatepass-verify (0.2.0) is live on npm. The source is public on GitHub. The npm package gatepass-mcp 0.1.0 is published. The spec is experimental v0.1, not an IETF standard. Hosted signing is not for sale on this page.",
     ]),
   ]);
 }
@@ -520,17 +520,16 @@ function finalCta(): HTMLElement {
 
 function quickstart(): HTMLElement {
   const lines = [
-    "git clone https://github.com/Swap-neil-spec/gatepass.git && cd gatepass && npm install",
-    "npm run mcp-proxy -- -- node your-mcp-server.js",
+    "npx gatepass-mcp -- node your-mcp-server.js",
   ];
   return h("section", "section", [
     h("div", "wrap", [
       h("p", "kicker", ["Quickstart"]),
-      h("h2", "", ["Add GatePass in 3 lines"]),
-      h("p", "plain", ["From a checkout of this repository, put the GatePass MCP proxy in front of an MCP server:"]),
+      h("h2", "", ["Add GatePass in one command"]),
+      h("p", "plain", ["Put the GatePass MCP proxy in front of an MCP server:"]),
       h("pre", "code", [lines.join("\n")]),
       h("p", "plain", [
-        "Replace node your-mcp-server.js with the server you already run. A person approves on the page printed to the terminal. The npm package gatepass-mcp is not published, so run the proxy from this repository.",
+        "Replace node your-mcp-server.js with the server you already run. A person approves on the page printed to the terminal. The npm package is gatepass-mcp 0.1.0.",
       ]),
       h("p", "note", [
         h("a", "", ["Client config for Claude Desktop and Cursor"], { href: "https://github.com/Swap-neil-spec/gatepass/blob/main/docs/quickstarts/mcp-clients.md" }),
@@ -585,7 +584,6 @@ function contribute(): HTMLElement {
 
 function comingNext(): HTMLElement {
   const items = [
-    "Publish gatepass-mcp so the proxy can run with npx.",
     "More framework adapters, driven by integration requests.",
     "Passkey approver improvements on mobile.",
     "More receipt and permit formats in the verifier.",

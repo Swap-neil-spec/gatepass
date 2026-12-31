@@ -50,7 +50,7 @@ These words are the check, not fields inside the file.
 
 A chain is valid when each `prevHash` is the previous `payloadHash`.
 
-The embeddable checker is [packages/verifier](../packages/verifier/README.md), package name `@gatepass/verifier`. The page is already named `@gatepass/verify`. The standalone verifier `gatepass-verify` 0.2.0 is published to npm. The runtime MCP server `gatepass-mcp` is in private early access.
+The embeddable checker is [packages/verifier](../packages/verifier/README.md), package name `@gatepass/verifier`. The page is already named `@gatepass/verify`. The standalone verifier `gatepass-verify` 0.2.0 is published to npm. The runtime MCP server `gatepass-mcp` 0.1.0 is published to npm.
 
 ## Composition
 

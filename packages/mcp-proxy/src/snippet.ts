@@ -71,7 +71,7 @@ export function passkeyOnlyConfig(): unknown {
 
 export function configText(): string {
   return [
-    `Package name ${PACKAGE_NAME} is not published. The package is private. Replace node and your-mcp-server.js with the MCP server you already run.`,
+    `Package name ${PACKAGE_NAME}. Replace node and your-mcp-server.js with the MCP server you already run.`,
     "Money-moving teams should add --passkey-only so only a passkey can approve. The key file cannot approve in that mode. The key file stays the default, so the first command stays one step.",
     JSON.stringify(passkeyOnlyConfig(), null, 2),
     "",

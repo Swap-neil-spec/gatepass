@@ -185,7 +185,7 @@ test("config and usage are explicit, and hold refuses a bad file", async () => {
   const text = configText();
   assert.match(text, /gatepass-mcp/);
   assert.doesNotMatch(text, /@gatepass\/mcp-proxy/);
-  assert.match(text, /not published/);
+  assert.match(text, /gatepass-mcp/);
   assert.match(text, /claude_desktop_config\.json/);
   assert.match(text, /\.cursor\/mcp\.json/);
   assert.match(text, /\.vscode\/mcp\.json/);

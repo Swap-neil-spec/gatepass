@@ -181,7 +181,7 @@ function usage(): string {
     "  npx gatepass-mcp config",
     "  npx gatepass-mcp -- node server.js",
     "",
-    `The npm name ${PACKAGE_NAME} is not published. The package is private.`,
+    `The npm name ${PACKAGE_NAME} is published. Run npx gatepass-mcp.`,
     `Default risky tools: ${DEFAULT_RISKY_TOOLS.join(", ")}.`,
     "A tool is also held when its input schema or its arguments move money.",
     "A read is not held. A GET, a list, a retrieve, or a readOnlyHint is a read.",

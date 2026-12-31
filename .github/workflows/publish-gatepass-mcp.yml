@@ -1,0 +1,59 @@
+# Publishes gatepass-mcp to npm when a gatepass-mcp-v* tag is pushed,
+# or when this workflow is started by hand.
+#
+# Authentication is npm trusted publishing (OIDC). No npm token is stored.
+# Trusted publisher on npmjs.com: owner Swap-neil-spec, repository gatepass,
+# workflow publish-gatepass-mcp.yml, no environment.
+# This workflow publishes only packages/mcp-proxy (gatepass-mcp).
+
+name: publish-gatepass-mcp
+
+on:
+  push:
+    tags: ["gatepass-mcp-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-gatepass-mcp
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/mcp-proxy
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm install -g npm@latest
+      - run: node --version && npm --version
+      - name: Check package and tag
+        run: |
+          name="$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          if [ "$name" != "gatepass-mcp" ]; then
+            echo "Refusing to publish $name" >&2
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_NAME" != "gatepass-mcp-v$version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package version $version" >&2
+            exit 1
+          fi
+          if npm view "gatepass-mcp@$version" version >/dev/null 2>&1; then
+            echo "gatepass-mcp@$version is already on npm. Refusing to publish it again." >&2
+            exit 1
+          fi
+      - run: npm ci
+        working-directory: .
+      - run: npm run build
+      - run: npm test
+      - run: npm publish --provenance --access public
