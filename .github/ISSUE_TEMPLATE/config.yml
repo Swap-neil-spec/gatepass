@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question or idea
+    url: https://github.com/Swap-neil-spec/gatepass/discussions
+    about: Ask a question, propose an idea, or share what you built.
+  - name: Security report
+    url: https://github.com/Swap-neil-spec/gatepass/security/advisories/new
+    about: Report a vulnerability privately. Do not open a public issue.

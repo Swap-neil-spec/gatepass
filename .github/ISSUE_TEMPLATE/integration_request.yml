@@ -1,0 +1,28 @@
+name: Integration request
+description: Ask for GatePass support in an agent framework, SDK, or MCP client.
+title: "integration: "
+labels: ["enhancement", "area/integrations"]
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Framework, SDK, or client
+      placeholder: "For example: LangChain Python, Vercel AI SDK, an MCP client"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version you use
+  - type: textarea
+    id: hook
+    attributes:
+      label: Where should GatePass hook in?
+      description: Name the interception point if you know it, such as a before-tool callback or middleware.
+  - type: textarea
+    id: usecase
+    attributes:
+      label: What action needs approval?
+      description: For example, a payment, a database write, or an account change.
+    validations:
+      required: true
