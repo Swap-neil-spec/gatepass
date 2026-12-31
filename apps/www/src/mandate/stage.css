@@ -658,3 +658,26 @@
   .mandate-picks button,
   .mandate-actions .btn { min-height: 44px; }
 }
+
+@media (max-width: 1024px) {
+  .mandate button,
+  .mandate input,
+  .mandate-picks button,
+  .mandate-find input,
+  .view-switch button,
+  .record-actions .btn,
+  .steps button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+  p, li, .caption, .lede, .plain, .note, .site-foot, .site-foot p, .foot-links, label,
+  .paste-hint, .footnote, .works-with p, .works-with li, .status-glance, .glance-note,
+  .mint-jump, .aside-note, .queue-item {
+    font-size: 16px !important;
+  }
+  button, .btn, a.btn, .text-link, .foot-links a, .nav-toggle, .theme-toggle, .header-access {
+    min-height: 44px;
+  }
+}

@@ -39,6 +39,7 @@ export function siteHeader(current: "home" | "verify" | "guard" | "trust" | "sig
     ["/approve/", "Approve", "approve"],
     ["https://verify.usegatepass.com", "Verify", "verify"],
     ["/trust/", "Trust", "trust"],
+    ["https://github.com/Swap-neil-spec/gatepass", "GitHub", "github" as "home"],
   ];
   const nav = h("nav", "site-nav", [], { "aria-label": "Primary", id: "site-nav" });
   for (const [href, label, id] of links) {
@@ -84,6 +85,7 @@ export function siteFooter(): HTMLElement {
       h("a", "", ["Trust"], { href: "/trust/" }),
       h("a", "", ["Spec v0.1, experimental"], { href: "/SPEC.md" }),
       h("a", "", ["Early access"], { href: "/early-access/" }),
+      h("a", "", ["GitHub"], { href: "https://github.com/Swap-neil-spec/gatepass" }),
       h("a", "", ["Request access"], { href: "https://signup.usegatepass.com" }),
     ]),
   ]);

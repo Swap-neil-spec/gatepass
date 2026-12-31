@@ -1,17 +1,18 @@
 {
   "name": "gatepass-mcp",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Drop-in MCP approval gate that signs a Decision Record. The npm name is gatepass-mcp. This package is private. Do not publish.",
+  "description": "Drop-in MCP approval gate that signs a Decision Record for the exact arguments.",
   "bin": {
     "gatepass-mcp": "./bin/gatepass-mcp.js"
   },
   "files": [
     "bin",
     "dist",
-    "README.md"
+    "policy",
+    "README.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
@@ -20,7 +21,7 @@
     }
   },
   "publishConfig": {
-    "access": "restricted",
+    "access": "public",
     "provenance": true
   },
   "engines": {
@@ -28,7 +29,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --emitDeclarationOnly && node scripts/bundle.mjs",
-    "test": "node --import tsx --test test/*.test.ts"
+    "test": "node --import tsx --test test/*.test.ts",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@noble/ed25519": "2.2.3",
@@ -40,5 +42,22 @@
     "esbuild": "0.28.2",
     "tsx": "4.23.16",
     "typescript": "5.9.2"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Swap-neil-spec/gatepass.git",
+    "directory": "packages/mcp-proxy"
+  },
+  "homepage": "https://usegatepass.com",
+  "bugs": {
+    "url": "https://github.com/Swap-neil-spec/gatepass/issues"
+  },
+  "keywords": [
+    "mcp",
+    "gatepass",
+    "approval",
+    "passkey",
+    "decision-record",
+    "proxy"
+  ]
 }
