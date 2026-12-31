@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
-import { readFileSync, existsSync, statSync } from "node:fs";
-import { extname, join, normalize, resolve, sep } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -21,24 +21,30 @@ const types = {
   ".md": "text/markdown; charset=utf-8",
 };
 
-function insideDist(candidate) {
-  const resolved = resolve(candidate);
-  const base = resolve(dist);
-  return resolved === base || resolved.startsWith(base + sep) ? resolved : null;
+function listFiles(dir, prefix = "") {
+  const files = new Map();
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? prefix + "/" + entry.name : entry.name;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      for (const [key, value] of listFiles(full, rel)) files.set(key, value);
+    } else if (entry.isFile()) {
+      files.set("/" + rel, full);
+    }
+  }
+  return files;
 }
 
+const published = listFiles(dist);
+
 function fileFor(urlPath) {
-  const clean = decodeURIComponent(urlPath.split("?")[0].split("#")[0]);
-  let rel = normalize(clean).replace(/^\.\.+/, "");
-  if (rel.includes("..")) return null;
-  if (rel.endsWith("/")) rel += "index.html";
-  const candidate = insideDist(join(dist, rel));
-  if (!candidate) return null;
-  if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
-  const html = insideDist(candidate + ".html");
-  if (html && existsSync(html)) return html;
-  const index = insideDist(join(candidate, "index.html"));
-  if (index && existsSync(index)) return index;
+  let clean = decodeURIComponent(urlPath.split("?")[0].split("#")[0]);
+  if (!clean.startsWith("/")) clean = "/" + clean;
+  if (clean.includes("..")) return null;
+  if (clean.endsWith("/")) clean += "index.html";
+  if (published.has(clean)) return published.get(clean);
+  if (published.has(clean + ".html")) return published.get(clean + ".html");
+  if (published.has(clean + "/index.html")) return published.get(clean + "/index.html");
   return null;
 }
 
