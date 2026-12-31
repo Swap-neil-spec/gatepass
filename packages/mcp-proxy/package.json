@@ -5,7 +5,7 @@
   "license": "MIT",
   "description": "Drop-in MCP approval gate that signs a Decision Record for the exact arguments.",
   "bin": {
-    "gatepass-mcp": "./bin/gatepass-mcp.js"
+    "gatepass-mcp": "bin/gatepass-mcp.js"
   },
   "files": [
     "bin",
