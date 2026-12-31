@@ -44,7 +44,7 @@
     "@gatepass/kit": "*",
     "@modelcontextprotocol/client": "2.5.0",
     "@types/node": "22.15.30",
-    "tsx": "4.20.5",
+    "tsx": "4.23.16",
     "typescript": "5.9.2"
   }
 }
