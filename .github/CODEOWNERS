@@ -41,5 +41,4 @@
 # Testing and security
 /.github/ @Swap-neil-spec
 
-# Agent Payments and On-chain
-/spec/ @Swap-neil-spec
+# Agent Payments and On-chain uses /spec/, already listed above.
