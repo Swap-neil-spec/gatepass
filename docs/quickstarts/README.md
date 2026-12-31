@@ -14,4 +14,4 @@ The shared call is [examples/quickstarts/gate-call.ts](../../examples/quickstart
 | [Vercel AI SDK](vercel-ai-sdk.md) | ai-sdk.dev tool approval docs | The `ai` package was not installed |
 | [CrewAI](crewai.md) | docs.crewai.com tool hooks and tasks | CrewAI was not installed |
 
-The npm name is `gatepass-mcp`. The package is private and is not published.
+The npm name is `gatepass-mcp`. Install it with `npx gatepass-mcp`.

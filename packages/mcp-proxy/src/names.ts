@@ -1,4 +1,4 @@
-/** Public npm name. The package is private and is not published. */
+/** Public npm name. */
 export const PACKAGE_NAME = "gatepass-mcp";
 
 export const PACKAGE_NAME_STATUS = "private" as const;

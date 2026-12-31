@@ -1,14 +1,14 @@
 # MCP clients
 
-Checked 9 Nov 2026 against [Cursor MCP](https://cursor.com/docs/mcp), [Cursor help](https://cursor.com/help/customization/mcp), and the Claude Desktop config notes summarized from the app's Developer settings path. No client was launched. The npm name is `gatepass-mcp`. The package is private and is not on npm.
+Checked 9 Nov 2026 against [Cursor MCP](https://cursor.com/docs/mcp), [Cursor help](https://cursor.com/help/customization/mcp), and the Claude Desktop config notes summarized from the app's Developer settings path. No client was launched. The npm name is `gatepass-mcp`. Install it with `npx gatepass-mcp`.
 
-From this repo, print the same JSON with:
+Print the same JSON with:
 
 ```bash
-npm run mcp-proxy -- config
+npx gatepass-mcp config
 ```
 
-The install line, once the package is published:
+The install line:
 
 ```bash
 npx gatepass-mcp -- node your-mcp-server.js

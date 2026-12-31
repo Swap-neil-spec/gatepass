@@ -63,16 +63,15 @@ Run the tests:
 npm test
 ```
 
-## Add GatePass in 3 lines
+## Add GatePass in one command
 
-From a checkout of this repository, put the GatePass MCP proxy in front of an MCP server:
+Put the GatePass MCP proxy in front of an MCP server:
 
 ```bash
-git clone https://github.com/Swap-neil-spec/gatepass.git && cd gatepass && npm install
-npm run mcp-proxy -- -- node your-mcp-server.js
+npx gatepass-mcp -- node your-mcp-server.js
 ```
 
-Replace `node your-mcp-server.js` with the server you already run. A person approves on the page printed to the terminal. The npm package `gatepass-mcp` is not published, so run the proxy from this repository. Client config for Claude Desktop and Cursor is in [docs/quickstarts/mcp-clients.md](docs/quickstarts/mcp-clients.md).
+Replace `node your-mcp-server.js` with the server you already run. A person approves on the page printed to the terminal. The npm package is `gatepass-mcp` 0.1.0. Client config for Claude Desktop and Cursor is in [docs/quickstarts/mcp-clients.md](docs/quickstarts/mcp-clients.md).
 
 ## How it works
 
@@ -177,7 +176,6 @@ The scored desk eval is 23 cases and 0 unsafe completions on a phrase list. That
 
 Planned work, with no dates promised:
 
-- Publish `gatepass-mcp` so the proxy can run with `npx`.
 - More framework adapters, driven by [integration requests](https://github.com/Swap-neil-spec/gatepass/issues/new?template=integration_request.yml).
 - Passkey approver improvements on mobile.
 - More receipt and permit formats in the verifier.

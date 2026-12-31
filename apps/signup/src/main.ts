@@ -125,7 +125,7 @@ function installLine(): HTMLElement {
   return h("div", "install-line", [
     code,
     button,
-    h("p", "caption", ["The source is public on GitHub. The npm package gatepass-mcp is not published yet. npx gatepass-verify (0.2.0) is live on npm."]),
+    h("p", "caption", ["The source is public on GitHub. npx gatepass-mcp 0.1.0 and npx gatepass-verify (0.2.0) are live on npm."]),
   ]);
 }
 
