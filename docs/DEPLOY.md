@@ -15,6 +15,21 @@ npm run build -w @gatepass/www
 
 That typechecks the site, builds it, builds Approve for `/approve/`, and stages `apps/www/dist/approve`.
 
+The apex bundles the shared waitlist function through `apps/www/netlify/functions/waitlist.ts`, which re-exports `apps/signup/netlify/functions/waitlist.ts`. This keeps the functions directory inside `apps/www`, as the Netlify CLI requires.
+
+From `apps/www`, check the local build without deploying:
+
+```bash
+netlify build --offline
+netlify functions:build --src netlify/functions --functions /tmp/gatepass-functions
+```
+
+Manual production deploys run from `apps/www` only after approval, using the prebuilt site:
+
+```bash
+netlify deploy --prod --no-build --dir dist --functions netlify/functions --skip-functions-cache --site fb244c21-771d-4134-8d11-b632f950fac2
+```
+
 `apps/www/netlify.toml` sets `GATEPASS_WAITLIST_BANNER=sample` for that build. The page says the address is not kept. The signup host `signup.usegatepass.com` is separate. Leave `WAITLIST_STORE=blob` on the signup site, as below. Do not set that banner on the signup host if addresses should be kept.
 
 Local Approve, for the passkey on this computer, stays at `http://localhost:4177`:
