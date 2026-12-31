@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
@@ -33,6 +33,12 @@ function listFiles(dir, prefix = "") {
     }
   }
   return files;
+}
+
+if (!existsSync(dist)) {
+  const { spawnSync } = await import("node:child_process");
+  const built = spawnSync("npm", ["run", "build"], { cwd: root, stdio: "inherit" });
+  if (built.status !== 0) throw new Error("www build failed before journeys");
 }
 
 const published = listFiles(dist);
