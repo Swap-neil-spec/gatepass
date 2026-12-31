@@ -91,16 +91,14 @@ try {
 
   await page.goto(`${origin}/`, { waitUntil: "networkidle" });
   await page.locator("[data-approval='payee-4408']").click();
-  await page.getByRole("button", { name: "Deny this request" }).click();
-  await page.locator("[data-screen='receipt'][data-decision='deny']").waitFor({ timeout: 15000 });
+  await finishCeremony(page, "Deny this request", "[data-screen='receipt'][data-decision='deny']");
   await page.getByRole("heading", { name: "Denied" }).waitFor();
   await shot(page, "approve_after_denied");
   await page.locator(".brand").click();
   await page.locator("[data-approval='payee-4408'][data-decision='deny']").waitFor();
 
   await page.locator("[data-approval='wire-4401']").click();
-  await page.getByRole("button", { name: "Approve this request" }).click();
-  await page.locator("[data-screen='receipt']").waitFor({ timeout: 15000 });
+  await finishCeremony(page, "Approve this request", "[data-screen='receipt'][data-decision='approve']");
   await page.locator("[data-decision='approve']").waitFor();
   await page.locator("[data-status='Valid']").waitFor();
   await page.locator("[data-status='Tampered']").waitFor();
@@ -133,8 +131,7 @@ try {
   await shot(page, "approve_offline");
   await shot(page, "approve_after_offline");
   await page.locator("[data-approval='wire-4401']").click();
-  await page.getByRole("button", { name: "Approve this request" }).click();
-  await page.locator("[data-screen='receipt'][data-decision='approve']").waitFor({ timeout: 15000 });
+  await finishCeremony(page, "Approve this request", "[data-screen='receipt'][data-decision='approve']");
   await page.locator("[data-status='Valid']").waitFor();
   await page.getByText("Checked offline.").waitFor();
   await shot(page, "approve_offline_receipt");
@@ -168,7 +165,12 @@ try {
   await shot(broken, "approve_after_error");
 
   await browser.close();
+  const artifactDir = process.env.GATEPASS_APPROVE_SMOKE_OUT || process.env.GATEPASS_SMOKE_OUT || "";
   const { copyFileSync } = await import("node:fs");
+  if (artifactDir) {
+    mkdirSync(artifactDir, { recursive: true });
+    for (const [name, file] of shots) copyFileSync(file, `${artifactDir}/${name}.png`);
+  }
   const docs = new URL("../docs/", import.meta.url);
   mkdirSync(docs, { recursive: true });
   const keep = {
@@ -219,6 +221,27 @@ async function shot(page, name) {
   const file = `/tmp/${name}.png`;
   await page.screenshot({ path: file, fullPage: true });
   shots.set(name, file);
+}
+
+async function finishCeremony(page, buttonName, selector) {
+  const button = page.getByRole("button", { name: buttonName });
+  let last = "";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await button.click();
+    const receipt = page.locator(selector);
+    const alert = page.locator("[role='alert']");
+    const result = await Promise.race([
+      receipt.waitFor({ timeout: 20000 }).then(() => "receipt"),
+      alert.waitFor({ timeout: 20000 }).then(async () => `alert:${await alert.innerText()}`),
+    ]).catch(async (error) => {
+      const text = await page.locator("body").innerText();
+      return `timeout:${error.message}\n${text.slice(0, 500)}`;
+    });
+    if (result === "receipt") return;
+    last = result;
+    if (String(result).startsWith("alert:")) break;
+  }
+  throw new Error(last);
 }
 
 async function waitFor(url) {

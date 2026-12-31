@@ -17,15 +17,21 @@ import {
 } from "@gatepass/kit";
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusIcon } from "../../../packages/ui/src/status.js";
+import { bindSpotlight, mountSpotlight } from "../../../packages/ui/src/spotlight.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 import { sampleDecisionJson, sharedRevokedDecision, sharedSampleChain, sharedSampleDecision, sharedTamperedDecision } from "./sample.js";
 import { OG_CARDS, verdictSlugFromWord, type OgSlug } from "./og-copy.js";
 import { payloadFromHash, shareUrl } from "./share.js";
 import { signupHref } from "./signup-url.js";
+
+function displayRecordId(id: string): string {
+  return id.includes("sample") ? "fixture record" : id;
+}
 import { mountMandate, type MandateHandle } from "../../www/src/mandate/mount.js";
 import { emptyGraph, errorGraph, graphFromCheck, graphFromVerification, loadingGraph, publicPolicyName, wantsGraph } from "../../www/src/mandate/model.js";
 
 initTheme();
+queueMicrotask(() => mountSpotlight());
 
 const sample = sharedSampleChain();
 const sampleDecision = sharedSampleDecision();
@@ -36,7 +42,7 @@ const sameParty = buildSamePartyDecision(tierPolicy);
 type Mode = "sample" | "tampered" | "decision" | "revoked" | "rejected" | "paste";
 
 const MODES: Array<[string, Mode]> = [
-  ["Sample", "decision"],
+  ["Fixture", "decision"],
   ["Tampered", "tampered"],
   ["Revoked", "revoked"],
   ["Rejected", "rejected"],
@@ -105,7 +111,7 @@ function topbar(): HTMLElement {
     href: home,
   });
   brand.setAttribute("aria-label", "GatePass home");
-  const right = h("div", "top-actions", [h("span", "sample-label", ["Sample"])]);
+  const right = h("div", "top-actions", [h("span", "sample-label", ["Fixture"])]);
   right.append(themeToggle(), copyLinkButton());
   const share = shareButton();
   if (share) right.append(share);
@@ -176,16 +182,16 @@ function shareLine(url: string): string {
   const word = state.decision ? verdictWord(state.decision) : state.view ? (state.view.tone === "verified" ? "Verified" : "Invalid") : "Record";
   const id = state.decision?.record?.id;
   const synthetic = state.decision?.record?.synthetic === true;
-  return `${word} Decision Record${id ? ` ${id}` : ""}.${synthetic ? " Sample record." : ""} Check the signature: ${url}`;
+  return `${word} Decision Record${id ? ` ${displayRecordId(id)}` : ""}.${synthetic ? " Fixture record." : ""} Check the signature: ${url}`;
 }
 
 function stage(): HTMLElement {
   const node = h("main", "stage", [
     linkNote(),
     h("section", "hero", [
-      h("p", "kicker", ["Check"]),
-      h("h1", "", ["Check a link."]),
-      h("p", "lede", ["Paste a GatePass link. This page says whether the signature matches. No account. Not a certification."]),
+      h("p", "eyebrow-pill", ["Cryptographic verifier"]),
+      h("h1", "", ["Check a Decision Record."]),
+      h("p", "lede", ["Paste a GatePass link. This page reports Valid, Tampered, Revoked, or Rejected from the signature. No account. Not a certification."]),
       statusLegend(),
       h("p", "status-glance", [verdictLine()], { id: "glance-status" }),
     ]),
@@ -215,7 +221,7 @@ function linkNote(): HTMLElement {
   });
   if (state.linkBroken) {
     const open = el("button", { type: "button", class: "btn btn-secondary btn-sm" });
-    open.textContent = "Open the sample";
+    open.textContent = "Open the fixture";
     open.addEventListener("click", () => {
       box.remove();
       selectMode("decision");
@@ -435,7 +441,7 @@ function currentMandateGraph() {
 function sampleFoot(): HTMLElement {
   const text = state.mode === "paste"
     ? "A match is a signature check. Not a certification."
-    : "Sample receipts use a public test key. A match is a signature check.";
+    : "Fixture receipts use a public test key. A match is a signature check.";
   return h("p", "footnote", [text]);
 }
 
@@ -455,7 +461,7 @@ function resultActions(issue: boolean): HTMLElement {
 
 function recover(): HTMLElement {
   const open = el("button", { type: "button", class: "btn btn-secondary" });
-  open.textContent = "Open the sample";
+  open.textContent = "Open the fixture";
   open.addEventListener("click", () => selectMode("decision"));
   return h("div", "cta-row", [open]);
 }
@@ -516,10 +522,10 @@ function issueCta(): HTMLElement {
 
 function statusLegend(): HTMLElement {
   const rows: Array<[string, string]> = [
-    ["Valid", "The signature matches and this record still stands. If it says Sample, the public sample key signed it."],
-    ["Invalid", "The signature does not match, the link cannot be read, or the record is past its time. Facts stay hidden when the signature fails."],
-    ["Held", "A person held a record that checked as Valid. The next check says Revoked."],
+    ["Valid", "The signature matches and this record still stands. If it says Fixture, the public test key signed it."],
+    ["Tampered", "The signature does not match, or the arguments changed after signing. Facts stay hidden."],
     ["Revoked", "The signature still matches. The authority does not stand."],
+    ["Rejected", "The requester and the approver are the same party. A matching signature does not make that approval valid."],
   ];
   const list = h("dl", "status-words");
   for (const [word, text] of rows) list.append(h("div", "", [h("dt", "", [word]), h("dd", "", [text])]));
@@ -532,7 +538,7 @@ function checkOptions(): { mode: "sample"; now: string } {
 
 function emptyPaste(): HTMLElement {
   return h("section", "card empty", [
-    h("h2", "", ["Paste a link, or try the sample."]),
+    h("h2", "", ["Paste a link, or try the fixture."]),
     h("p", "", ["Paste a verify link or the record JSON in the box above. The #gp= part stays in this browser. Nothing is sent to a server."]),
     recover(),
   ]);
@@ -594,7 +600,9 @@ function decisionCard(check: DecisionCheck): HTMLElement {
   const word = verdictWord(check);
   const record = check.record;
   const showFacts = Boolean(record) && (check.ok || check.errors.includes("same_party"));
-  card.append(verdictGlance(word, decisionWhy(check), showFacts && record ? record.id : undefined));
+  card.append(verdictGlance(word, decisionWhy(check), showFacts && record ? displayRecordId(record.id) : undefined));
+  card.classList.add("spotlight", "sheen");
+  bindSpotlight(card);
   if (!showFacts || !record) return card;
   const approver = record.approverId ? `${record.approverLabel ?? record.approverId} · ${record.approverId}` : "Standing policy";
   const rows: Array<[string, string]> = [
@@ -612,14 +620,29 @@ function decisionCard(check: DecisionCheck): HTMLElement {
   const list = h("dl", "fields");
   for (const [label, value] of rows) list.append(h("div", "field", [h("dt", "", [label]), h("dd", "", [value])]));
   card.append(list);
+  card.append(decisionHashes(record));
   return card;
+}
+
+function decisionHashes(record: DecisionRecordDoc): HTMLElement {
+  const block = h("div", "instrument-hash hashes");
+  block.append(
+    hashRow("Args", record.argsHash),
+    hashRow("Action", record.actionHash),
+    hashRow("Payload", record.payloadHash),
+    hashRow("Ed25519", record.signature),
+    hashRow("Signer", record.publicKey),
+  );
+  if (record.prevHash) block.append(hashRow("Prev", record.prevHash));
+  return block;
 }
 
 function receiptCard(view: VerificationView): HTMLElement {
   const focus = view.receipts.find((receipt) => receipt.id === state.focusId) ?? view.receipts.at(-1) ?? null;
-  const card = h("article", `card receipt ${state.motion}`.trim());
+  const card = h("article", `card receipt spotlight sheen ${state.motion}`.trim());
   card.setAttribute("aria-live", "polite");
   card.append(glance(view, focus?.id ?? ""));
+  bindSpotlight(card);
   if ((view.tone === "verified" || view.tone === "unknown_issuer") && focus) {
     card.append(fields(focus));
     card.append(hashes(focus));
@@ -723,7 +746,7 @@ function verdictLine(): string {
   if (state.linkBroken) return "This link does not contain a record this page can read.";
   if (state.decision) return decisionWhy(state.decision);
   if (state.view) return plainReason(state.view);
-  if (state.mode === "paste" && !state.submitted) return "Paste a link, or try the sample.";
+  if (state.mode === "paste" && !state.submitted) return "Paste a link, or try the fixture.";
   return "Checking the signature.";
 }
 
@@ -737,7 +760,7 @@ function verdictWord(check: DecisionCheck): "Valid" | "Invalid" | "Tampered" | "
 }
 
 function decisionWhy(check: DecisionCheck): string {
-  if (check.errors.includes("sample_key")) return "Invalid. The sample key is not a production signer.";
+  if (check.errors.includes("sample_key")) return "Invalid. The fixture key is not a production signer.";
   if (check.errors.includes("expired")) return "Invalid. This record is outside its time window. It is not Valid.";
   if (check.errors.includes("haps_only")) {
     return "This file is not a GatePass record. The page cannot check permission or revoke from it.";
@@ -752,10 +775,10 @@ function decisionWhy(check: DecisionCheck): string {
     return "Tampered. The signature does not match. Facts withheld.";
   }
   if (check.record.revokeStatus === "revoked" || check.record.result === "revoked") {
-    const sample = check.record.synthetic ? " Sample. The public sample key signed it." : "";
+    const sample = check.record.synthetic ? " Fixture. The public test key signed it." : "";
     return `Revoked. The signature still matches. This authority no longer stands.${sample}`;
   }
-  const sample = check.record.synthetic ? " Sample. The public sample key signed it." : "";
+  const sample = check.record.synthetic ? " Fixture. The public test key signed it." : "";
   return `Valid. Arguments bound. Not revoked.${sample} Send the link. The other person sees this same check.`;
 }
 
@@ -767,7 +790,7 @@ function plainReason(view: VerificationView): string {
   }
   if (view.tone === "unknown_issuer") return "The signature is valid. This build does not recognize the signer.";
   if (view.errors.includes("expired")) return "Invalid. The signature matches. This permit has expired, so it is not Valid.";
-  if (view.errors.includes("sample_key")) return "Invalid. The sample key is not a production signer.";
+  if (view.errors.includes("sample_key")) return "Invalid. The fixture key is not a production signer.";
   if (view.errors.includes("not_json") || view.errors.includes("schema_invalid")) return "This is not a record this page can check. Facts are withheld.";
   if (view.errors.includes("payload_too_large")) return "That payload is too large to check here.";
   if (view.errors.includes("chain_broken")) return "These receipts do not link. A middle entry was changed, so the facts are withheld.";

@@ -1,0 +1,775 @@
+{
+  "generated": "2026-12-19",
+  "environment": "Node 22, private integration branch, RFC 8785 JCS vs legacy sorted-key form from main",
+  "legacy": {
+    "name": "legacy-sorted-json",
+    "depthLimit": 8,
+    "loneSurrogates": "accepted"
+  },
+  "jcs": {
+    "name": "jcs",
+    "depthLimit": 64,
+    "loneSurrogates": "rejected"
+  },
+  "counts": {
+    "identical": 179,
+    "different": 0,
+    "jcs_only": 3,
+    "legacy_only": 1,
+    "rejected_by_both": 2,
+    "skipped": 1
+  },
+  "rows": [
+    {
+      "path": "apps/approve/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/approve/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/gates/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/gates/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/gates/tsconfig.test.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/signup/data/waitlist.jsonl#0",
+      "class": "identical"
+    },
+    {
+      "path": "apps/signup/data/waitlist.jsonl#1",
+      "class": "identical"
+    },
+    {
+      "path": "apps/signup/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/signup/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/signup/vercel.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/tier-demo/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/tier-demo/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/tier-demo/vercel.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/verify/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/verify/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/verify/vercel.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/www/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "apps/www/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "examples/quickstarts/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/action/args-match.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/action/args-mismatch.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/action/published/001-allowed.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/action/published/001-tampered-signature.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/action/published/002-blocked.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/action/published/002-tampered-outcome.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/action/published/004-missing-field.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/action/published/005-unknown-field.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/broken.jsonl",
+      "class": "skipped",
+      "detail": "not JSON"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#0",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#1",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#2",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#3",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#4",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#5",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#6",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#7",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#8",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#9",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#10",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#11",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#12",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#13",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#14",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight-tampered.jsonl#15",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#0",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#1",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#2",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#3",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#4",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#5",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#6",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#7",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#8",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#9",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#10",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#11",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#12",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#13",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#14",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/afr/published/flight.jsonl#15",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/expected.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/haps/expired.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/haps/malformed.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/haps/published/action-intent.payment.transfer.sample.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/haps/published/canonicalization-edge-cases.sample.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/haps/published/consent-credential.webauthn-uv.sample.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/haps/published/signing-view.payment.transfer.sample.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/haps/tampered-args.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/haps/valid.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/keel/denied.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/keel/equal.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/keel/expired.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/keel/malformed.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/keel/narrow.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/keel/pending.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/keel/revoked-parent.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/keel/tampered-binding.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/fixtures/keel/widened.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "gatepass-verify/schema/result.v1.json",
+      "class": "jcs_only",
+      "detail": "too_deep"
+    },
+    {
+      "path": "gatepass-verify/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "open/packages/guard/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "open/packages/guard/policy/default.json",
+      "class": "identical"
+    },
+    {
+      "path": "open/packages/guard/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "open/packages/mcp-server/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "open/packages/mcp-server/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "open/packages/receipt/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "open/packages/receipt/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "open/packages/sdk/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "open/packages/sdk/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aap-adapter/fixtures/approved-request.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aap-adapter/fixtures/mandate.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aap-adapter/fixtures/same-party-mandate.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aap-adapter/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aap-adapter/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aer1/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aer1/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aqta-action/fixtures/public/001-allowed.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aqta-action/fixtures/public/002-blocked.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aqta-action/fixtures/public/002-tampered-outcome.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aqta-action/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/aqta-action/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/cli/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/cli/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/fixtures/vectors/trust-policy.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/fixtures/vectors/v1-approval-bad.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/fixtures/vectors/v1-approval-good.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/fixtures/vectors/v1-approval-record.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/fixtures/vectors/v2-declined-bad.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/fixtures/vectors/v2-declined-good.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/fixtures/vectors/v2-num.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/fixtures/vectors/v3-decision.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/fixtures/vectors/v3-effect.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/fixtures/vectors/v3-outcome-bad.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/fixtures/vectors/v3-outcome-good.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/decision-receipt/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/activity.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/agent.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/finra-columns.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/manifest.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/owner.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/receipts/dr_13.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/receipts/dr_2.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/receipts/dr_5.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/receipts/dr_9.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/receipts/oc_sample01.dsse.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/regulator-columns.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/revocations.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/fixtures/sample-bundle/scope.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/evidence/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/chain-leaf.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/chain-root-revoked.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/chain-root.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/chain-sub-active.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/chain-sub-revoked.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/child-amount-narrower.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/child-amount-wider.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/child-destination-wider.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/child-equal-scope.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/child-exact.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/child-same-cap.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/child-tool-wider.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/denial-child.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/denial-parent.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/draft-appendix-a1.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/equal-parent.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/playbook-mandate-revoked.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/fixtures/playbook-mandate.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/keel-permit-map/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/kit/fixtures/sample-chain.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/kit/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/kit/policy/default.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/kit/policy/playbook-restricted.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/kit/policy/playbook-tier.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/kit/policy/restricted.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/kit/policy/tier.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/kit/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/mcp-gatepass/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/mcp-gatepass/prototype/samples/consent-close.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/mcp-gatepass/prototype/samples/consent-decline.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/mcp-gatepass/prototype/samples/consent-drift.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/mcp-gatepass/prototype/samples/send-status.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/mcp-gatepass/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/mcp-proxy/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/mcp-proxy/policy/default.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/mcp-proxy/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/stripe-treasury/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/stripe-treasury/policy/playbook.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/stripe-treasury/policy/treasury.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/stripe-treasury/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/ui/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/ui/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/ui/tsconfig.test.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/verifier/package.json",
+      "class": "identical"
+    },
+    {
+      "path": "packages/verifier/tsconfig.json",
+      "class": "identical"
+    },
+    {
+      "path": "spec/vectors/canonical.json",
+      "class": "rejected_by_both",
+      "detail": "bad_key; bad_key"
+    },
+    {
+      "path": "edge/depth-8",
+      "class": "identical"
+    },
+    {
+      "path": "edge/depth-9",
+      "class": "jcs_only",
+      "detail": "too_deep"
+    },
+    {
+      "path": "edge/depth-64",
+      "class": "jcs_only",
+      "detail": "too_deep"
+    },
+    {
+      "path": "edge/depth-65",
+      "class": "rejected_by_both",
+      "detail": "too_deep; too_deep"
+    },
+    {
+      "path": "edge/lone-surrogate",
+      "class": "legacy_only",
+      "detail": "lone_surrogate"
+    },
+    {
+      "path": "edge/unicode-key",
+      "class": "identical"
+    }
+  ]
+}

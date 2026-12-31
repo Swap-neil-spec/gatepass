@@ -14,13 +14,13 @@
   --s-6: 48px;
   --s-8: 64px;
 
-  --bg: #f4f1eb;
-  --surface: #fbfaf7;
-  --ink: #1c1915;
-  --muted: #5c564e;
-  --faint: #7a7268;
-  --line: #e6dfd4;
-  --line-strong: #d4cbbd;
+  --bg: #07090d;
+  --surface: #0e1218;
+  --ink: #f4f6f9;
+  --muted: #94a3b8;
+  --faint: #64748b;
+  --line: rgba(148, 163, 184, 0.14);
+  --line-strong: rgba(148, 163, 184, 0.28);
 
   --primary: #1c1915;
   --primary-ink: #fbfaf7;

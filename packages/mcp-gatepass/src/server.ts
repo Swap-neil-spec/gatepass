@@ -1,4 +1,4 @@
-import type { Gateway } from "@gatepass/kit";
+import { parseJsonStrict, type Gateway } from "@gatepass/kit";
 import { handleTasksGet, handleToolsCall } from "./sep2643.js";
 import { ACTIONABLE_DENIALS_EXTENSION, TOOL_APPROVAL_EXTENSION } from "./sep2848.js";
 import { callDemoTool, createDemoSession, toolList } from "./session.js";
@@ -55,7 +55,7 @@ export function takeFrame(buffer: Buffer): { message: unknown; rest: Buffer } | 
     if (newline === -1) return null;
     const line = buffer.subarray(0, newline).toString("utf8").trim();
     if (!line) return { message: null, rest: Buffer.from(buffer.subarray(newline + 1)) };
-    return { message: JSON.parse(line) as unknown, rest: Buffer.from(buffer.subarray(newline + 1)) };
+    return { message: parseJsonStrict(line) as unknown, rest: Buffer.from(buffer.subarray(newline + 1)) };
   }
   const match = /Content-Length:\s*(\d+)/i.exec(buffer.subarray(0, headerEnd).toString("utf8"));
   if (!match) return null;
@@ -63,7 +63,7 @@ export function takeFrame(buffer: Buffer): { message: unknown; rest: Buffer } | 
   const start = headerEnd + 4;
   if (buffer.length < start + length) return null;
   const body = buffer.subarray(start, start + length).toString("utf8");
-  return { message: JSON.parse(body) as unknown, rest: Buffer.from(buffer.subarray(start + length)) };
+  return { message: parseJsonStrict(body) as unknown, rest: Buffer.from(buffer.subarray(start + length)) };
 }
 
 function ok(id: unknown, result: Record<string, unknown>): Record<string, unknown> {

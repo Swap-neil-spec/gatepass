@@ -34,6 +34,10 @@ export function publicPolicyName(id: string): string {
   return publicSamplePolicy(id) ?? id;
 }
 
+function displayRecordId(id: string): string {
+  return id.includes("sample") ? "fixture record" : id;
+}
+
 export const THEME_NAME: Record<ThemeId, string> = {
   letter: "Sealed Letter",
   rail: "Circuit Rail",
@@ -555,7 +559,7 @@ export function chainFromRecord(
   nodes.push({
     id: recordId,
     kind: "record",
-    title: record.id,
+    title: displayRecordId(record.id),
     subtitle: status,
     status,
     tone: status === "Valid" ? "proof" : "risk",
@@ -563,7 +567,7 @@ export function chainFromRecord(
     order: base + 3,
     fields: [
       { label: "Status", value: status },
-      { label: "Record", value: record.id, mono: true },
+      { label: "Record", value: displayRecordId(record.id), mono: true },
       { label: "Result", value: humanResult(record.result) },
       { label: "Policy", value: `${publicPolicyName(record.policyId)} ${record.policyVersion}`, mono: true },
       { label: "Presence", value: presence },
@@ -586,7 +590,7 @@ export function chainFromRecord(
       anchor: recordId,
       fields: [
         { label: "Effect", value: "This authority no longer stands." },
-        { label: "Record", value: record.id, mono: true },
+        { label: "Record", value: displayRecordId(record.id), mono: true },
         ...(record.prevHash ? [{ label: "Prior hash", value: record.prevHash, mono: true }] : []),
       ],
       search: `revoke ${record.id}`,
@@ -801,14 +805,14 @@ function chainFromReceipt(receipt: Receipt, view: VerificationView): MandateGrap
   nodes.push({
     id: recordId,
     kind: "record",
-    title: receipt.id,
+    title: displayRecordId(receipt.id),
     subtitle: status ?? "Signer not recognized",
     status,
     tone: status === "Valid" ? "proof" : status ? "risk" : "mute",
     lane: "main",
     order: 3,
     fields: [
-      { label: "Receipt", value: receipt.id, mono: true },
+      { label: "Receipt", value: displayRecordId(receipt.id), mono: true },
       { label: "Result", value: humanResult(receipt.result) },
       { label: "Args hash", value: receipt.argsHash, mono: true },
       { label: "Action hash", value: receipt.actionHash, mono: true },

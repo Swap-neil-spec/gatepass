@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { exportDecision, exportOutcome, jcsPlain, sha256, verifyExportedDecision, verifyExportedOutcome } from "@gatepass/decision-receipt";
 import { toolsInRestrictedClass, verifyDecisionChain, verifyPermit, verifyRevocation } from "@gatepass/kit";
+import { inclusionProof, leafHash, merkleRoot, verifyInclusion } from "@gatepass/receipt";
 import { verifyOutcomeEntry } from "@gatepass/mcp-gatepass/sep2848";
 import { checkFinra2027Bundle, finra2027Files } from "./finra2027.js";
 import { FINRA_COLUMNS, REGULATOR_COLUMNS } from "./maps.js";
@@ -94,6 +95,17 @@ export function writeEvidence(query: EvidenceQuery): { manifestHash: string; fil
       outcomes,
     }),
   );
+  const leaves = decisions.map((row) => leafHash(row.record.payloadHash));
+  const rootHash = merkleRoot(leaves);
+  put(
+    "checkpoint.json",
+    json({
+      treeSize: leaves.length,
+      rootHash,
+      timestamp: `${query.to}T00:00:00.000Z`,
+      proofs: leaves.map((_, index) => inclusionProof(leaves, index)),
+    }),
+  );
   put("finra-columns.json", json(FINRA_COLUMNS));
   put("regulator-columns.json", json(REGULATOR_COLUMNS));
   if (query.profile === "finra-2027") {
@@ -165,6 +177,20 @@ export function verifyEvidence(dir: string): { ok: boolean; errors: string[]; ma
   if (activity.decisions.length > 0) {
     const chain = verifyDecisionChain(activity.decisions.map((row) => row.record));
     if (!chain.ok) errors.push(...chain.errors.map((error) => `chain:${error}`));
+  }
+  try {
+    const checkpoint = JSON.parse(readFileSync(join(dir, "checkpoint.json"), "utf8")) as {
+      treeSize: number;
+      rootHash: string;
+      proofs: Array<{ leafIndex: number; treeSize: number; siblings: string[] }>;
+    };
+    const leaves = activity.decisions.map((row) => leafHash(String((row.record as { payloadHash?: string }).payloadHash ?? "")));
+    if (checkpoint.treeSize !== leaves.length || checkpoint.rootHash !== merkleRoot(leaves)) errors.push("checkpoint");
+    checkpoint.proofs.forEach((proof, index) => {
+      if (!verifyInclusion(leaves[index]!, proof, checkpoint.rootHash)) errors.push(`inclusion:${index}`);
+    });
+  } catch {
+    errors.push("checkpoint");
   }
   for (const row of activity.decisions) {
     const record = row.record as { id?: string; at?: string };

@@ -11,6 +11,7 @@ import {
   bindPasskeyDecision,
   createSoftwarePasskey,
   passkeyContext,
+  exactActionChallenge,
   verifyPasskeyDecision,
   type ExactAction,
 } from "../src/passkey.js";
@@ -18,6 +19,7 @@ import {
 const policyJson = JSON.parse(readFileSync(new URL("../policy/restricted.json", import.meta.url), "utf8")) as unknown;
 const playbookJson = JSON.parse(readFileSync(new URL("../policy/playbook-restricted.json", import.meta.url), "utf8")) as unknown;
 
+const NONCE = new Uint8Array(16).fill(9);
 const ISSUED = "2026-12-10T14:00:00.000Z";
 const EXPIRES = "2026-12-17T22:00:00.000Z";
 const PAYMENT = {
@@ -78,8 +80,8 @@ test("a passkey approval of the exact payment arguments verifies", async () => {
   const digest = actionParametersDigest(action);
   assert.equal(`sha256:${digest.hex}`, actionHash(action));
   assert.equal(record.actionHash, actionHash(action));
-  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, record.id));
-  const check = verifyPasskeyDecision(bound, action, [passkey.registration]);
+  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, NONCE));
+  const check = verifyPasskeyDecision(bound, action, [passkey.registration], { nonce: NONCE });
   assert.deepEqual(check.errors, []);
   assert.equal(check.ok, true);
   assert.equal(bound.record.presence, "webauthn_local");
@@ -91,10 +93,10 @@ test("a one cent drift in the payment amount fails the passkey check", async () 
   const record = await approved("submit_vendor_payment", PAYMENT, "2026-12-10T15:02:00.000Z");
   const action = actionFor(record, PAYMENT);
   const passkey = createSoftwarePasskey(DEMO_APPROVER_ID);
-  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, record.id));
+  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, NONCE));
   const drifted = actionFor(record, { ...PAYMENT, amount: "250.01" });
   assert.notEqual(actionParametersDigest(action).hex, actionParametersDigest(drifted).hex);
-  const check = verifyPasskeyDecision(bound, drifted, [passkey.registration]);
+  const check = verifyPasskeyDecision(bound, drifted, [passkey.registration], { nonce: NONCE });
   assert.equal(check.ok, false);
   assert.ok(check.errors.includes("args_mismatch"));
   assert.ok(check.errors.includes("challenge_mismatch"));
@@ -143,33 +145,44 @@ test("a passkey assertion replayed for a different action fails", async () => {
   const paymentAction = actionFor(payment, PAYMENT);
   const orderAction = actionFor(order, ORDER);
   const passkey = createSoftwarePasskey(DEMO_APPROVER_ID);
-  const paymentBound = bindPasskeyDecision(payment, passkey.assertExactAction(paymentAction, payment.id));
+  const paymentBound = bindPasskeyDecision(payment, passkey.assertExactAction(paymentAction, NONCE));
   assert.equal(verifyDecisionRecord(order, { args: ORDER }).ok, true);
   const replayed = bindPasskeyDecision(order, paymentBound.assertion);
-  const check = verifyPasskeyDecision(replayed, orderAction, [passkey.registration]);
+  const check = verifyPasskeyDecision(replayed, orderAction, [passkey.registration], { nonce: NONCE });
   assert.equal(check.ok, false);
   assert.ok(check.errors.includes("challenge_mismatch"));
-  assert.ok(check.errors.includes("decision_mismatch"));
   assert.equal(check.errors.includes("signature_mismatch"), false);
 });
 
-test("a nonce after the action hash still binds the exact payment", async () => {
+test("the passkey challenge is the action digest scoped to a mandatory nonce", async () => {
   const record = await approved("submit_vendor_payment", PAYMENT, "2026-12-10T15:02:00.000Z");
   const action = actionFor(record, PAYMENT);
-  const nonce = new Uint8Array(16).fill(9);
-  const challenge = actionParametersDigest(action).bytes;
   const passkey = createSoftwarePasskey(DEMO_APPROVER_ID);
-  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, record.id, nonce));
+  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, NONCE));
   const signed = Buffer.from(bound.assertion.clientDataJSON, "base64url");
-  const client = JSON.parse(signed.toString("utf8")) as { challenge: string };
-  const raw = Buffer.from(client.challenge, "base64url");
-  assert.equal(raw.length, challenge.length + nonce.length);
-  assert.equal(Buffer.compare(raw.subarray(0, challenge.length), Buffer.from(challenge)), 0);
-  assert.equal(Buffer.compare(raw.subarray(challenge.length), Buffer.from(nonce)), 0);
-  const check = verifyPasskeyDecision(bound, action, [passkey.registration]);
+  const client = JSON.parse(signed.toString("utf8")) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(client).sort(), ["challenge", "crossOrigin", "origin", "type"]);
+  const raw = Buffer.from(String(client.challenge), "base64url");
+  assert.equal(raw.length, 32);
+  assert.equal(Buffer.compare(raw, Buffer.from(exactActionChallenge(action, NONCE))), 0);
+  const bare = actionParametersDigest(action).bytes;
+  assert.notEqual(Buffer.compare(raw, Buffer.from(bare)), 0);
+  const check = verifyPasskeyDecision(bound, action, [passkey.registration], { nonce: NONCE });
   assert.deepEqual(check.errors, []);
+  const extraClient = { ...client, other_keys_can_be_added_here: "do not compare clientDataJSON against a template. See https://goo.gl/yabPex" };
+  const extra = bindPasskeyDecision(record, {
+    ...bound.assertion,
+    clientDataJSON: Buffer.from(JSON.stringify(extraClient)).toString("base64url"),
+  });
+  const tolerated = verifyPasskeyDecision(extra, action, [passkey.registration], { nonce: NONCE });
+  assert.equal(tolerated.errors.includes("client_data"), false);
+  assert.equal(tolerated.errors.includes("challenge_mismatch"), false);
+  assert.ok(tolerated.errors.includes("signature_mismatch"));
+  const withoutNonce = verifyPasskeyDecision(bound, action, [passkey.registration]);
+  assert.equal(withoutNonce.ok, false);
+  assert.ok(withoutNonce.errors.includes("challenge_mismatch"));
   const drifted = actionFor(record, { ...PAYMENT, amount: "250.01" });
-  const moved = verifyPasskeyDecision(bound, drifted, [passkey.registration]);
+  const moved = verifyPasskeyDecision(bound, drifted, [passkey.registration], { nonce: NONCE });
   assert.equal(moved.ok, false);
   assert.ok(moved.errors.includes("challenge_mismatch"));
   assert.ok(moved.errors.includes("args_mismatch"));
@@ -179,10 +192,10 @@ test("a revoked approver passkey fails", async () => {
   const record = await approved("submit_vendor_payment", PAYMENT, "2026-12-10T15:02:00.000Z");
   const action = actionFor(record, PAYMENT);
   const passkey = createSoftwarePasskey(DEMO_APPROVER_ID);
-  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, record.id));
-  const active = verifyPasskeyDecision(bound, action, [passkey.registration]);
+  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, NONCE));
+  const active = verifyPasskeyDecision(bound, action, [passkey.registration], { nonce: NONCE });
   assert.equal(active.ok, true);
-  const revoked = verifyPasskeyDecision(bound, action, [{ ...passkey.registration, revoked: true }]);
+  const revoked = verifyPasskeyDecision(bound, action, [{ ...passkey.registration, revoked: true }], { nonce: NONCE });
   assert.equal(revoked.ok, false);
   assert.deepEqual(revoked.errors, ["revoked_key"]);
 });
@@ -196,7 +209,7 @@ test("the production host is the only relying party besides localhost", async ()
   const record = await approved("submit_vendor_payment", PAYMENT, "2026-12-10T15:02:00.000Z");
   const action = actionFor(record, PAYMENT);
   const passkey = createSoftwarePasskey(DEMO_APPROVER_ID);
-  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, record.id));
+  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, NONCE));
   bound.assertion.origin = "https://usegatepass.com";
   bound.assertion.rpId = PASSKEY_PRODUCTION_RP_ID;
   const moved = verifyPasskeyDecision(bound, action, [passkey.registration], {

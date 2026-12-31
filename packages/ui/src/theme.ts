@@ -1,7 +1,7 @@
 export const THEME_KEY = "gp-theme";
 
 export function pageDefault(): "light" | "dark" {
-  return document.documentElement.getAttribute("data-theme-default") === "dark" ? "dark" : "light";
+  return document.documentElement.getAttribute("data-theme-default") === "light" ? "light" : "dark";
 }
 
 export function resolveTheme(): "light" | "dark" {
@@ -12,7 +12,6 @@ export function resolveTheme(): "light" | "dark" {
     stored = null;
   }
   if (stored === "light" || stored === "dark") return stored;
-  if (window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
   return pageDefault();
 }
 
