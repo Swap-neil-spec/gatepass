@@ -24,6 +24,8 @@ export default defineConfig({
   envPrefix: ["VITE_", "GATEPASS_"],
   plugins: [specFile()],
   build: {
+    // Keep fonts as files so the CSP font-src 'self' policy allows them.
+    assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, "index.html"),

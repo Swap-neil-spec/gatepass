@@ -1,5 +1,5 @@
 export { actionHash, issueApproval, verifyApproval } from "./approve.js";
-export { canonical } from "./canonical.js";
+export { canonical, legacyCanonical, parseJsonStrict, CANON_JCS, CANON_LEGACY, type CanonId } from "./canonical.js";
 export { digest, publicKeyHex, safeEqual, signText, usingNodeCrypto, verifyText } from "./crypto.js";
 export { base64url, base64urlDecode, isLoopbackOrigin, isWebAuthnProof, verifyWebAuthnAssertion, webauthnChallenge, type WebAuthnProof } from "./webauthn.js";
 export {
@@ -33,12 +33,14 @@ export {
 } from "./keys.js";
 export {
   PASSKEY_ORIGIN,
+  PASSKEY_PRODUCTION_RP_ID,
   PASSKEY_RP_ID,
   actionParametersDigest,
   bindPasskeyDecision,
   createSoftwarePasskey,
   exactActionChallenge,
   passkeyAssertionFromBrowser,
+  passkeyContext,
   verifyPasskeyDecision,
 } from "./passkey.js";
 export { issuePermit, permitDigest, verifyPermit } from "./permit.js";
@@ -84,7 +86,7 @@ export {
   type WitnessProof,
 } from "./integrity.js";
 export type { HapsFixture } from "./haps.js";
-export type { ApproverPasskey, ExactAction, PasskeyAssertion, PasskeyCheck, PasskeyDecision, PasskeyVerifyOptions, SoftwarePasskey } from "./passkey.js";
+export type { ApproverPasskey, ExactAction, PasskeyAssertion, PasskeyCheck, PasskeyDecision, PasskeyPage, PasskeyVerifyOptions, SoftwarePasskey } from "./passkey.js";
 export type { Playbook, PlaybookTool, ToolRisk, ToolScope } from "./playbook.js";
 export type { RestrictedSystemClass } from "./restricted.js";
 export type { SampleChain } from "./demo.js";

@@ -4,6 +4,7 @@ import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 import {
   DEMO_APPROVER_LABEL,
   bindPasskeyDecision,
+  passkeyContext,
   verifyPasskeyDecision,
   type DecisionRecordDoc,
 } from "@gatepass/kit";
@@ -121,7 +122,7 @@ function header(): HTMLElement {
     offline.dataset.net = "offline";
     tools.append(offline);
   }
-  tools.append(el("span", "sample-pill", ["SYNTHETIC"]), themeToggle());
+    tools.append(el("span", "sample-pill", ["Example"]), themeToggle());
   const bar = el("header", "topbar");
   bar.append(brand, tools);
   return bar;
@@ -147,7 +148,7 @@ function queueView(): HTMLElement {
   node.append(
     el("p", "kicker", ["Pending"]),
     el("h1", "", ["Approvals waiting on you"]),
-    el("p", "lede", ["Three synthetic requests. Amount, payee, and expiry are the action. Nothing is sent."]),
+    el("p", "lede", ["Three example requests. The amount, the payee, and the expiry are the action. Nothing is sent."]),
   );
   if (state.error) {
     const problem = alert(state.error);
@@ -166,19 +167,17 @@ function queueView(): HTMLElement {
     empty.dataset.state = "empty";
     empty.append(
       el("h2", "", ["Nothing is waiting"]),
-      el("p", "", ["You answered the sample requests. Nothing was sent."]),
+      el("p", "", ["You answered the example requests. Nothing was sent."]),
     );
     node.append(empty);
   } else {
-    const list = el("div", "queue");
-    list.setAttribute("role", "list");
+    const list = el("ul", "queue");
     for (const item of waiting) list.append(queueCard(item));
     node.append(list);
   }
   if (finished.length > 0) {
     node.append(el("h2", "section-title", ["Answered"]));
-    const doneList = el("div", "queue");
-    doneList.setAttribute("role", "list");
+    const doneList = el("ul", "queue");
     for (const item of finished) doneList.append(queueCard(item));
     node.append(doneList);
   }
@@ -186,10 +185,10 @@ function queueView(): HTMLElement {
 }
 
 function queueCard(item: PendingApproval): HTMLElement {
+  const itemHost = el("li", "queue-item");
   const button = el<HTMLButtonElement>("button", "card queue-card");
   button.type = "button";
   button.dataset.approval = item.id;
-  button.setAttribute("role", "listitem");
   const decision = state.done[item.id];
   if (decision) button.dataset.decision = decision;
   button.append(
@@ -206,7 +205,8 @@ function queueCard(item: PendingApproval): HTMLElement {
     history.replaceState(null, "", `${location.pathname}#approval=${item.id}`);
     render();
   });
-  return button;
+  itemHost.append(button);
+  return itemHost;
 }
 
 function detailView(item: PendingApproval): HTMLElement {
@@ -257,14 +257,17 @@ async function decide(item: PendingApproval, decision: "approve" | "deny"): Prom
   try {
     const nonce = crypto.getRandomValues(new Uint8Array(16));
     const action = exactAction(item);
+    const place = passkeyContext({ hostname: location.hostname, origin: location.origin });
+    if (!place) throw new Error("This address cannot host the passkey. Open https://usegatepass.com/approve or http://localhost:4177.");
     const signed = await signExactAction(action, nonce);
     const record = issueDeskRecord(item, decision, now);
     const signatureOk = await verifyBrowserSignature(signed.assertion, signed.registration.publicKey);
     if (!signatureOk) throw new Error("The passkey signature does not match.");
     const bound = bindPasskeyDecision(record, signed.assertion);
     const passkey = verifyPasskeyDecision(bound, action, [signed.registration], {
-      origin: location.origin,
-      requireDecisionId: false,
+      origin: place.origin,
+      rpId: place.rpId,
+      nonce,
       signatureVerified: true,
     });
     const denialSigned =
@@ -272,8 +275,10 @@ async function decide(item: PendingApproval, decision: "approve" | "deny"): Prom
       record.approverId === null &&
       passkey.errors.length === 1 &&
       passkey.errors[0] === "approver_mismatch" &&
-      challengeBinds(signed.assertion, action);
-    if (!passkey.ok && !denialSigned) throw new Error("The passkey does not match this exact action.");
+      challengeBinds(signed.assertion, action, nonce);
+    if (!passkey.ok && !denialSigned) {
+      throw new Error(`The passkey does not match this exact action. ${passkey.errors.join(", ")}`);
+    }
     const verified = checkRecord(record, item.args);
     state.done[item.id] = decision;
     writeDone(state.done);
@@ -463,7 +468,10 @@ function writeDone(done: Record<string, DeskDecision>): void {
 async function registerWorker(): Promise<void> {
   if (!("serviceWorker" in navigator)) return;
   try {
-    await navigator.serviceWorker.register("/sw.js");
+    const base = import.meta.env.BASE_URL;
+    const registration = await navigator.serviceWorker.register(`${base}sw.js`, { scope: base });
+    const worker = registration.waiting ?? registration.installing;
+    if (worker && !navigator.serviceWorker.controller) worker.postMessage({ type: "SKIP_WAITING" });
   } catch {
     // The page still approves online when the worker cannot register.
   }

@@ -1,5 +1,6 @@
 import { actionHash } from "./approve.js";
 import { canonical } from "./canonical.js";
+import { canonicalBytes, parseCanon, type CanonId } from "@gatepass/receipt";
 import { digest, publicKeyHex, safeEqual, signText, verifyText } from "./crypto.js";
 import { integrityShape, toolDefinitionHash, verifyMandate, type OutsideSigner, type RecordIntegrity, type ResolvedTarget, type ToolDefinitionInput } from "./integrity.js";
 import { DEMO_AUDITOR_PUBLIC_KEY } from "./keys.js";
@@ -331,14 +332,21 @@ export function verifyDecisionRecord(
     resolvedTargets?: readonly ResolvedTarget[];
     tool?: ToolDefinitionInput;
     mandate?: unknown;
+    canon?: CanonId;
   } = {},
 ): DecisionCheck {
-  const parsed = parseDoc(value);
+  let canon: CanonId;
+  try {
+    canon = parseCanon(options.canon);
+  } catch {
+    return { ok: false, record: null, errors: ["canon"], callable: false };
+  }
+  const parsed = parseDoc(value, canon);
   if (!parsed.record) return { ok: false, record: null, errors: parsed.errors, callable: false };
   const record = parsed.record;
   const errors = [...parsed.errors];
   if (options.namespaceId && options.namespaceId !== record.namespaceId) errors.push("namespace_mismatch");
-  if (options.args && !argsBound(record, options.args)) errors.push("args_mismatch");
+  if (options.args && !argsBound(record, options.args, canon)) errors.push("args_mismatch");
   if (options.resolvedTargets) {
     if (record.v !== 3 || !record.targetHash) errors.push("target_unbound");
     else {
@@ -520,9 +528,9 @@ function signDoc(input: {
 
 const OPTIONAL_KEYS = new Set(["signer", "proof"]);
 
-function parseDoc(value: unknown): { record: DecisionRecordDoc | null; errors: string[] } {
+function parseDoc(value: unknown, canon: CanonId = "jcs"): { record: DecisionRecordDoc | null; errors: string[] } {
   if (!isPlainObject(value)) return { record: null, errors: ["schema_invalid"] };
-  if (value.v === 2 || value.v === 3) return parseV2(value);
+  if (value.v === 2 || value.v === 3) return parseV2(value, canon);
   const present = Object.keys(value);
   if (present.length < KEYS.length || present.length > KEYS.length + OPTIONAL_KEYS.size) {
     return { record: null, errors: ["schema_invalid"] };
@@ -582,7 +590,7 @@ function parseDoc(value: unknown): { record: DecisionRecordDoc | null; errors: s
   const { signature, payloadHash, ...body } = record;
   let payload = "";
   try {
-    payload = canonical(body);
+    payload = canonicalBytes(body, canon);
   } catch {
     return { record: null, errors: ["schema_invalid"] };
   }
@@ -637,28 +645,28 @@ function nullableDigest(value: unknown): boolean {
   return value === null || (typeof value === "string" && DIGEST.test(value));
 }
 
-function argsBound(record: DecisionRecordDoc, args: Record<string, unknown>): boolean {
-  if (pairMatches(record, args)) return true;
+function argsBound(record: DecisionRecordDoc, args: Record<string, unknown>, canon: CanonId = "jcs"): boolean {
+  if (pairMatches(record, args, canon)) return true;
   if (record.v === 2 || record.v === 3) {
     if (args.caseRef !== record.caseRef) return false;
     const rest = { ...args };
     delete rest.caseRef;
-    return pairMatches(record, rest);
+    return pairMatches(record, rest, canon);
   }
   if (typeof args.caseRef === "string") return false;
-  return pairMatches(record, { ...args, caseRef: record.caseRef });
+  return pairMatches(record, { ...args, caseRef: record.caseRef }, canon);
 }
 
-function pairMatches(record: DecisionRecordDoc, args: Record<string, unknown>): boolean {
+function pairMatches(record: DecisionRecordDoc, args: Record<string, unknown>, canon: CanonId = "jcs"): boolean {
   try {
-    const argsHash = digest(canonical(args));
+    const argsHash = digest(canonicalBytes(args, canon));
     const action = actionHash({
       firmId: record.firmId,
       agentId: record.agentId,
       permitId: record.permitId,
       tool: record.tool,
       args,
-    });
+    }, canon);
     const expected = (record.v === 2 || record.v === 3) && record.rawArgsHash ? record.rawArgsHash : record.argsHash;
     return safeEqual(argsHash, expected) && safeEqual(action, record.actionHash);
   } catch {
@@ -666,7 +674,7 @@ function pairMatches(record: DecisionRecordDoc, args: Record<string, unknown>): 
   }
 }
 
-function parseV2(value: Record<string, unknown>): { record: DecisionRecordDoc | null; errors: string[] } {
+function parseV2(value: Record<string, unknown>, canon: CanonId = "jcs"): { record: DecisionRecordDoc | null; errors: string[] } {
   const version3 = value.v === 3;
   const present = Object.keys(value);
   const bound = version3 ? [...V2_KEYS, ...V3_KEYS] : [...V2_KEYS];
@@ -742,7 +750,7 @@ function parseV2(value: Record<string, unknown>): { record: DecisionRecordDoc | 
   const { signature, payloadHash, ...body } = record;
   let payload = "";
   try {
-    payload = canonical(body);
+    payload = canonicalBytes(body, canon);
   } catch {
     return { record: null, errors: ["schema_invalid"] };
   }

@@ -211,8 +211,8 @@ export function verifyPayload(input: unknown, options: { now?: string; mode?: "s
   if (options.mode === "production" && checked.some((receipt) => receipt.publicKey === DEMO_AUDITOR_PUBLIC_KEY)) {
     return {
       tone: "rejected",
-      title: "Sample key",
-      detail: "The sample key is not a production signer. This page will not call the record Valid.",
+      title: "Fixture key",
+      detail: "The fixture key is not a production signer. This page will not call the record Valid.",
       errors: ["sample_key"],
       chain: chainState,
       receipts: [],
@@ -241,7 +241,7 @@ export function verifyPayload(input: unknown, options: { now?: string; mode?: "s
     return {
       tone: "unknown_issuer",
       title: "Signature valid",
-      detail: "The signer is not the pinned sample key. Treat the issuer as unknown.",
+      detail: "The signer is not the pinned fixture key. Treat the issuer as unknown.",
       errors: [],
       chain: chainState,
       receipts: checked,
@@ -252,8 +252,8 @@ export function verifyPayload(input: unknown, options: { now?: string; mode?: "s
     tone: "verified",
     title: "Verified",
     detail: synthetic
-      ? "Signature matches. The signer is the pinned sample key. This is not a live firm."
-      : "Signature matches the public sample key. A sample key cannot make this a live firm record.",
+      ? "Signature matches. The signer is the pinned fixture key. This is not a live firm."
+      : "Signature matches the public fixture key. A fixture key cannot make this a live firm record.",
     errors: [],
     chain: chainState,
     receipts: checked,

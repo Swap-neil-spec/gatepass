@@ -133,7 +133,7 @@ export function mountMandate(
   }
 
   function header(graph: MandateGraph): HTMLElement {
-    const badge = graph.synthetic ? h("p", "mandate-badge", ["Sample"]) : h("p", "");
+    const badge = graph.synthetic ? h("p", "mandate-badge", ["Fixture"]) : h("p", "");
     return h("div", "mandate-head", [
       h("p", "kicker", [THEME_NAME[prefs.theme]]),
       h("h2", "", ["Agent, then action, then approval, then the record."], { id: "mandate-title", tabindex: "-1" }),
@@ -153,7 +153,7 @@ export function mountMandate(
       render();
     }));
     if (options.context === "apex") {
-      bar.append(choice("Sample", "sample", SAMPLE_IDS.map((id) => [SAMPLE_LABEL[id], id]), payloadMode ? "" : sampleId, (value) => {
+      bar.append(choice("Fixture", "fixture", SAMPLE_IDS.map((id) => [SAMPLE_LABEL[id], id]), payloadMode ? "" : sampleId, (value) => {
         sampleId = value as SampleId;
         payloadMode = false;
         incoming = null;
@@ -334,7 +334,7 @@ export function mountMandate(
 
   function emptyPanel(graph: MandateGraph): HTMLElement {
     const open = el("button", { type: "button", class: "btn btn-primary" });
-    open.textContent = "Open the sample";
+    open.textContent = "Open the fixture";
     open.addEventListener("click", () => {
       if (options.onOpenSample) {
         options.onOpenSample();
@@ -430,7 +430,6 @@ export function mountMandate(
       if (node.status) button.dataset.status = node.status;
       if (node.status === "Tampered" && motion === "full") button.classList.add("is-cut");
       if (selectedId === node.id) button.setAttribute("aria-current", "true");
-      button.setAttribute("aria-label", ariaNode(node));
       button.append(
         h("span", "mandate-kicker", [kindLabel(node.kind)]),
         h("span", "mandate-title", [node.title]),
@@ -488,7 +487,6 @@ export function mountMandate(
       button.dataset.kind = node.kind;
       if (node.status) button.dataset.status = node.status;
       if (selectedId === node.id) button.setAttribute("aria-current", "true");
-      button.setAttribute("aria-label", ariaNode(node));
       button.append(
         h("span", "mandate-kicker", [kindLabel(node.kind)]),
         h("span", "mandate-title", [node.title]),
@@ -696,11 +694,6 @@ function nodeMatches(node: MandateNode, query: string): boolean {
   if (!query) return true;
   const hay = `${node.search} ${node.title} ${node.subtitle} ${node.fields.map((field) => `${field.label} ${field.value}`).join(" ")}`.toLowerCase();
   return hay.includes(query);
-}
-
-function ariaNode(node: MandateNode): string {
-  const status = node.status ? `, ${node.status}` : "";
-  return `${kindLabel(node.kind)} ${node.title}, ${node.subtitle}${status}`;
 }
 
 function readStored(): string | null {

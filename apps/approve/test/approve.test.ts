@@ -23,12 +23,12 @@ test("an approval of the exact wire verifies", async () => {
   const record = issueDeskRecord(item, "approve", NOW);
   const action = exactAction(item);
   const passkey = createSoftwarePasskey(DEMO_APPROVER_ID);
-  const assertion = passkey.assertExactAction(action, record.id, NONCE);
+  const assertion = passkey.assertExactAction(action, NONCE);
   const challenge = Buffer.from(JSON.parse(Buffer.from(assertion.clientDataJSON, "base64url").toString("utf8")).challenge, "base64url");
   const digest = actionParametersDigest(action).bytes;
   assert.equal(Buffer.compare(challenge, Buffer.from(exactActionChallenge(action, NONCE))), 0);
-  assert.equal(Buffer.compare(challenge.subarray(0, digest.length), Buffer.from(digest)), 0);
-  const check = verifyPasskeyDecision(bindPasskeyDecision(record, assertion), action, [passkey.registration]);
+  assert.notEqual(Buffer.compare(challenge.subarray(0, digest.length), Buffer.from(digest)), 0);
+  const check = verifyPasskeyDecision(bindPasskeyDecision(record, assertion), action, [passkey.registration], { nonce: NONCE });
   assert.deepEqual(check.errors, []);
   assert.equal(await verifyBrowserSignature(assertion, passkey.registration.publicKey), true);
   const verified = checkRecord(record, item.args);
@@ -46,9 +46,9 @@ test("a one cent drift fails the passkey and the checker", () => {
   const record = issueDeskRecord(item, "approve", NOW);
   const action = exactAction(item);
   const passkey = createSoftwarePasskey(DEMO_APPROVER_ID);
-  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, record.id, NONCE));
+  const bound = bindPasskeyDecision(record, passkey.assertExactAction(action, NONCE));
   const drifted = withArgs(item, { ...item.args, amount: "250.01" });
-  const moved = verifyPasskeyDecision(bound, exactAction(drifted), [passkey.registration]);
+  const moved = verifyPasskeyDecision(bound, exactAction(drifted), [passkey.registration], { nonce: NONCE });
   assert.equal(moved.ok, false);
   assert.ok(moved.errors.includes("challenge_mismatch"));
   assert.ok(moved.errors.includes("args_mismatch"));
@@ -66,11 +66,11 @@ test("a denial is a signed record and the queue stays synthetic", () => {
   assert.equal(checkRecord(record, item.args).status, "Valid");
   const action = exactAction(item);
   const passkey = createSoftwarePasskey(DEMO_APPROVER_ID);
-  const assertion = passkey.assertExactAction(action, record.id, NONCE);
-  const check = verifyPasskeyDecision(bindPasskeyDecision(record, assertion), action, [passkey.registration]);
+  const assertion = passkey.assertExactAction(action, NONCE);
+  const check = verifyPasskeyDecision(bindPasskeyDecision(record, assertion), action, [passkey.registration], { nonce: NONCE });
   assert.deepEqual(check.errors, ["approver_mismatch"]);
-  assert.equal(challengeBinds(assertion, action), true);
-  assert.equal(challengeBinds(assertion, exactAction(withArgs(item, { ...item.args, payee: "Other Desk" }))), false);
+  assert.equal(challengeBinds(assertion, action, NONCE), true);
+  assert.equal(challengeBinds(assertion, exactAction(withArgs(item, { ...item.args, payee: "Other Desk" })), NONCE), false);
   assert.deepEqual(
     PENDING.map((row) => row.actionType),
     ["wire", "ACATS", "payee change"],
@@ -94,6 +94,8 @@ test("the service worker caches the shell that holds the verifier", () => {
     display: string;
     icons: { sizes: string }[];
   };
+  assert.match(worker, /const VERSION = "3"/);
+  assert.match(worker, /SKIP_WAITING/);
   assert.match(worker, /new URL\(/);
   assert.equal(worker.includes(".includes("), false);
   for (const path of ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"]) {

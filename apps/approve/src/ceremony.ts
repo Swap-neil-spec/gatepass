@@ -1,11 +1,11 @@
 import {
   DEMO_APPROVER_ID,
-  PASSKEY_RP_ID,
   actionParametersDigest,
   base64url,
   base64urlDecode,
   exactActionChallenge,
   passkeyAssertionFromBrowser,
+  passkeyContext,
   type ApproverPasskey,
   type ExactAction,
   type PasskeyAssertion,
@@ -22,15 +22,16 @@ export async function signExactAction(action: ExactAction, nonce: Uint8Array): P
   assertion: PasskeyAssertion;
   registration: ApproverPasskey;
 }> {
-  if (location.hostname !== "localhost") {
-    throw new Error("Open http://localhost. An IP address cannot host this ceremony.");
+  const place = passkeyContext({ hostname: location.hostname, origin: location.origin });
+  if (!place) {
+    throw new Error("This address cannot host the passkey. Open https://usegatepass.com/approve or http://localhost:4177.");
   }
   if (!window.PublicKeyCredential) throw new Error("This browser has no passkey.");
-  const credential = await ensureCredential();
+  const credential = await ensureCredential(place.rpId);
   const assertion = (await navigator.credentials.get({
     publicKey: {
       challenge: arrayBuffer(exactActionChallenge(action, nonce)),
-      rpId: PASSKEY_RP_ID,
+      rpId: place.rpId,
       allowCredentials: [{ type: "public-key", id: arrayBuffer(credential.rawId) }],
       userVerification: "required",
       timeout: 60_000,
@@ -44,12 +45,13 @@ export async function signExactAction(action: ExactAction, nonce: Uint8Array): P
     clientDataJSON: bytes(response.clientDataJSON),
     signature: bytes(response.signature),
     parametersDigest: actionParametersDigest(action).hex,
-    origin: location.origin,
+    origin: place.origin,
+    rpId: place.rpId,
   });
   return { assertion: packed, registration: credential.registration };
 }
 
-async function ensureCredential(): Promise<{ rawId: Uint8Array; registration: ApproverPasskey }> {
+async function ensureCredential(rpId: string): Promise<{ rawId: Uint8Array; registration: ApproverPasskey }> {
   const stored = readStored();
   if (stored) {
     const rawId = base64urlDecode(stored.credentialId);
@@ -60,8 +62,8 @@ async function ensureCredential(): Promise<{ rawId: Uint8Array; registration: Ap
   const created = (await navigator.credentials.create({
     publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
-      rp: { id: PASSKEY_RP_ID, name: "GatePass Approver" },
-      user: { id: userId, name: "ops@localhost", displayName: "J. Rivera" },
+      rp: { id: rpId, name: "GatePass Approver" },
+      user: { id: userId, name: "example-approver", displayName: "Example approver" },
       pubKeyCredParams: [{ type: "public-key", alg: -7 }],
       timeout: 60_000,
       attestation: "none",

@@ -1,0 +1,50 @@
+{
+  "name": "@gatepass/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "MCP server for exact-action human approval. A passkey signs the action hash and a nonce. The tool returns a Decision Record.",
+  "bin": {
+    "gatepass-mcp-server": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node --import tsx src/cli.ts",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@gatepass/receipt": "*",
+    "@gatepass/store": "*",
+    "@modelcontextprotocol/express": "2.0.2",
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@gatepass/kit": "*",
+    "@modelcontextprotocol/client": "2.5.0",
+    "@types/node": "22.15.30",
+    "tsx": "4.23.16",
+    "typescript": "5.9.2"
+  }
+}

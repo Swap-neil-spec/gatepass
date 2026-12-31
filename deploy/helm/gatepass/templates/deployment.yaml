@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-guard
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-guard
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-guard
+    spec:
+      containers:
+        - name: guard
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.service.guardPort }}
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-gatepass
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: {{ .Values.service.guardPort }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.service.guardPort }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-approval
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-approval
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-approval
+    spec:
+      containers:
+        - name: approval
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.service.approvalPort }}
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-gatepass
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: {{ .Values.service.approvalPort }}

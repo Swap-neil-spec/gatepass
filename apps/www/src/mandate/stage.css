@@ -1,23 +1,21 @@
-@import "@fontsource/fraunces/latin-600.css";
-
 .mandate {
-  --m-bg: #fafaf7;
-  --m-mist: #efebe3;
+  --m-bg: #f8fafc;
+  --m-mist: #f1f5f9;
   --m-surface: #ffffff;
-  --m-ink: #0b1220;
-  --m-muted: #5a6478;
-  --m-line: #c9cdc4;
-  --m-seal: #0e6e77;
-  --m-soft: #8a5a00;
-  --m-soft-bg: #fbf0d9;
-  --m-valid: #00704f;
-  --m-valid-bg: #e2f4ec;
-  --m-tampered: #a94400;
-  --m-tampered-bg: #fbe9df;
-  --m-revoked: #9b3f78;
-  --m-revoked-bg: #f6e6f0;
-  --m-rejected: #475467;
-  --m-rejected-bg: #eceef1;
+  --m-ink: #0f172a;
+  --m-muted: #475569;
+  --m-line: rgba(15, 23, 42, 0.12);
+  --m-seal: #0284c7;
+  --m-soft: #b45309;
+  --m-soft-bg: rgba(245, 158, 11, 0.12);
+  --m-valid: #047857;
+  --m-valid-bg: rgba(16, 185, 129, 0.12);
+  --m-tampered: #be123c;
+  --m-tampered-bg: rgba(244, 63, 94, 0.12);
+  --m-revoked: #b45309;
+  --m-revoked-bg: rgba(245, 158, 11, 0.12);
+  --m-rejected: #be123c;
+  --m-rejected-bg: rgba(244, 63, 94, 0.12);
   color: var(--m-ink);
   background: var(--m-mist);
   border: 1px solid var(--m-line);
@@ -27,23 +25,23 @@
 }
 
 .mandate[data-surface="ink"] {
-  --m-bg: #0a0e17;
-  --m-mist: #111724;
-  --m-surface: #161e2e;
-  --m-ink: #e8eaf0;
-  --m-muted: #9aa3b5;
-  --m-line: #334056;
-  --m-seal: #2ec4cf;
-  --m-soft: #f5b83d;
-  --m-soft-bg: #2b2210;
-  --m-valid: #3dd68c;
-  --m-valid-bg: #0e2a1f;
-  --m-tampered: #ff8a4c;
-  --m-tampered-bg: #2e1a10;
-  --m-revoked: #e59bcb;
-  --m-revoked-bg: #2a1626;
-  --m-rejected: #98a2b3;
-  --m-rejected-bg: #1a2030;
+  --m-bg: #07090d;
+  --m-mist: #0e1218;
+  --m-surface: #121821;
+  --m-ink: #f4f6f9;
+  --m-muted: #94a3b8;
+  --m-line: rgba(148, 163, 184, 0.14);
+  --m-seal: #38bdf8;
+  --m-soft: #f59e0b;
+  --m-soft-bg: rgba(245, 158, 11, 0.12);
+  --m-valid: #10b981;
+  --m-valid-bg: rgba(16, 185, 129, 0.12);
+  --m-tampered: #f43f5e;
+  --m-tampered-bg: rgba(244, 63, 94, 0.12);
+  --m-revoked: #f59e0b;
+  --m-revoked-bg: rgba(245, 158, 11, 0.12);
+  --m-rejected: #f43f5e;
+  --m-rejected-bg: rgba(244, 63, 94, 0.12);
   background: var(--m-bg);
 }
 
@@ -58,8 +56,9 @@
 
 .mandate[data-theme="letter"] h2,
 .mandate[data-theme="letter"] .mandate-title {
-  font-family: Fraunces, "Iowan Old Style", Palatino, serif;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   font-weight: 600;
+  font-style: normal;
 }
 
 .mandate-head {

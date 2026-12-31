@@ -16,7 +16,7 @@ export const GUIDE = [
 export const DEMO_LINES = [
   "GatePass approver",
   "",
-  "A sample agent, pay_clerk_01, is waiting.",
+  "An example request from pay_clerk_01 is waiting.",
   "Wire $250.00 to Synthetic Vendor. This expires 17 Dec 2026.",
   "The amount is exact. $250.01 would be a different request.",
   "Nothing is sent.",

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-gatepass
+data:
+  GATEPASS_STORE: {{ .Values.store.url | quote }}
+  GATEPASS_POLICY_ENGINE: {{ .Values.policy.engine | quote }}
+  GATEPASS_POLICY: {{ .Values.policy.path | quote }}
+  OTEL_EXPORTER_OTLP_ENDPOINT: {{ .Values.otel.endpoint | quote }}
+  GATEPASS_KILL_SWITCH_SCOPE: {{ .Values.killSwitch.defaultScope | quote }}
+  GATEPASS_KILL_SWITCH_PERSIST: {{ .Values.killSwitch.persist | quote }}

@@ -11,9 +11,11 @@ import { EARLY_ACCESS } from "./pricing.js";
 import { type ActionsPerDay } from "./qualify.js";
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusChip } from "../../../packages/ui/src/status.js";
+import { mountSpotlight } from "../../../packages/ui/src/spotlight.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 
 initTheme();
+queueMicrotask(() => mountSpotlight());
 
 function publicUrl(name: "GATEPASS_VERIFY_URL" | "GATEPASS_TIER_URL", local: string, prodDefault?: string): string | null {
   return resolvePublicUrl({
@@ -97,7 +99,7 @@ function split(): HTMLElement {
 
 function intro(): HTMLElement {
   return h("div", "", [
-    h("p", "kicker", [fromVerify ? "You checked a record" : "Request access"]),
+    h("p", "eyebrow-pill", [fromVerify ? "You checked a record" : "Request access"]),
     h("h1", "", [fromVerify ? "Ask to issue your own records." : "Request access."]),
     h("p", "lede", ["Tell us how you want to use GatePass. We write back about access. Nothing here is for sale."]),
     installLine(),
@@ -121,7 +123,7 @@ function installLine(): HTMLElement {
   return h("div", "install-line", [
     code,
     button,
-    h("p", "caption", ["Not on npm yet. The package is private."]),
+    h("p", "caption", ["The runtime MCP server (gatepass-mcp) is in private early access. npx gatepass-verify (0.2.0) is live on npm."]),
   ]);
 }
 
@@ -319,9 +321,9 @@ function success(): HTMLElement {
       h("p", "kicker", ["You're on the list"]),
       h("h2", "", ["This page is your confirmation."], { tabindex: "-1" }),
       h("p", "", ["A confirmation email is not sent from this host. No mail provider is configured."]),
-      h("p", "", ["The sample is a Valid Decision Record. Open it, then try Tampered and Revoked."]),
+      h("p", "", ["The fixture is a Valid Decision Record. Open it, then try Tampered and Revoked."]),
       h("ol", "next-steps", [
-        h("li", "", ["Open the Valid sample. The link is the whole check."]),
+        h("li", "", ["Open the Valid fixture. The link is the whole check."]),
         h("li", "", ["Choose Tampered. The facts disappear."]),
         h("li", "", ["Choose Revoked. The signature holds. The authority does not."]),
       ]),
@@ -331,7 +333,7 @@ function success(): HTMLElement {
           : "This address is kept for access only. No newsletter. No count is published.",
       ]),
       h("div", "actions", [
-        h("a", "btn btn-primary", ["Check the Valid sample"], { href: sampleHref() }),
+        h("a", "btn btn-primary", ["Check the Valid fixture"], { href: sampleHref() }),
         h("a", "btn btn-secondary", ["Early access hypotheses"], { href: "#early-access" }),
         designPartnerLink(),
       ]),
@@ -382,13 +384,13 @@ function sampleHref(): string {
 }
 
 function receiptPanel(): HTMLElement {
-  return h("aside", "ink-panel receipt-aside", [
-    h("p", "kicker", ["Sample receipt"]),
+  return h("aside", "ink-panel receipt-aside spotlight sheen", [
+    h("p", "kicker", ["Fixture receipt"]),
     statusChip("Valid"),
-    h("p", "mono", ["dr_sample_acat"]),
+    h("p", "mono", ["ACAT-1182"]),
     h("p", "", ["ACAT-1182 · send_status"]),
     h("p", "", ["Approver J. Rivera, Ops"]),
-    h("p", "aside-note", ["Sample record. Public test key. Nothing here was sent."]),
+    h("p", "aside-note", ["Fixture record. Public test key. Nothing here was sent."]),
     h("ul", "ticks", [
       h("li", "", ["Anyone can verify the signature."]),
       h("li", "", ["A changed argument fails the check."]),
@@ -404,7 +406,7 @@ function banner(): HTMLElement {
 
 function paths(): HTMLElement {
   return h("section", "paths", [
-    pathCard("Check a record first", "Valid, then Tampered, then Revoked. No account.", sampleHref(), "Open the sample"),
+    pathCard("Check a record first", "Valid, then Tampered, then Revoked. No account.", sampleHref(), "Open the fixture"),
     pathCard("Run the kit", "Permit, approve, and a signed receipt from the source you already have.", "#kit", "See the commands"),
     pathCard("The rule", "Reads and drafts leave a receipt. Money, delete, and an external send stop for a person.", "#access", "Back to the form"),
     pathCard("Early access", "Free, Team, and Business are hypotheses. Nothing is for sale here.", "#early-access", "See the hypotheses"),
@@ -416,7 +418,7 @@ function pathCard(title: string, body: string, href: string, label: string): HTM
 }
 
 function skipLink(): HTMLElement {
-  return h("p", "skip", [h("a", "", ["Look at the Valid sample first"], { href: sampleHref() })]);
+  return h("p", "skip", [h("a", "", ["Look at the Valid fixture first"], { href: sampleHref() })]);
 }
 
 function kit(): HTMLElement {
@@ -435,8 +437,8 @@ function kit(): HTMLElement {
 
 function foot(): HTMLElement {
   return h("footer", "foot", [
-    h("p", "", ["No live clearing connection. The firm stays responsible. Sample signing keys are public fixtures. Not a certification."]),
-    h("p", "", [h("a", "", ["Issue a sample record in this browser"], { href: "/mint/" }), ". The key stays in this browser. It is a public test key, not a hosted production key."]),
+    h("p", "", ["No live clearing connection. The firm stays responsible. Signing keys on this page are public fixtures. Not a certification."]),
+    h("p", "", [h("a", "", ["Issue a fixture record in this browser"], { href: "/mint/" }), ". The key stays in this browser. It is a public test key, not a hosted production key."]),
   ]);
 }
 

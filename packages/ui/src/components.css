@@ -17,6 +17,8 @@ body {
   font-size: 15px;
   line-height: 1.5;
   font-weight: 400;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -451,5 +453,14 @@ button {
   100% { transform: translateX(0); }
 }
 
-.is-in { animation: settle 180ms ease-out; }
-.is-bad { animation: nudge 220ms ease-out; }
+.is-in { animation: settle 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.is-bad { animation: nudge 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .is-in,
+  .is-bad,
+  .glance-ok .glance-mark,
+  .skel {
+    animation: none;
+  }
+}

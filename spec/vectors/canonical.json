@@ -1,0 +1,49 @@
+{
+  "v": 1,
+  "canon": "jcs",
+  "cases": [
+    {
+      "id": "rfc8785-example",
+      "value": {
+        "numbers": [333333333.33333329, 1e30, 4.5, 0.002, 1e-27],
+        "string": "€$\u000f\nA'B\"\\\"/",
+        "literals": [null, true, false]
+      },
+      "jcs": "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27],\"string\":\"€$\\u000f\\nA'B\\\"\\\\\\\"/\"}"
+    },
+    {
+      "id": "reordered-keys",
+      "value": { "currency": "USD", "amount": "250.00", "payee": "Synthetic Vendor" },
+      "jcs": "{\"amount\":\"250.00\",\"currency\":\"USD\",\"payee\":\"Synthetic Vendor\"}"
+    },
+    {
+      "id": "unicode-euro-key",
+      "value": { "€": "euro", "a": "letter" },
+      "jcs": "{\"a\":\"letter\",\"€\":\"euro\"}"
+    },
+    {
+      "id": "numbers-es",
+      "value": { "zero": 0, "negzero": -0, "one": 1, "small": 1e-7, "large": 1e21, "plain": 1e20 },
+      "jcs": "{\"large\":1e+21,\"negzero\":0,\"one\":1,\"plain\":100000000000000000000,\"small\":1e-7,\"zero\":0}"
+    },
+    {
+      "id": "wire-args",
+      "firmId": "sample-bd",
+      "agentId": "agent-desk",
+      "permitId": "permit-wire",
+      "tool": "send_wire",
+      "args": { "amount": "250.00", "currency": "USD", "payee": "Synthetic Vendor" }
+    }
+  ],
+  "reject": [
+    { "id": "lone-surrogate", "json": "\"\\uD800\"" },
+    { "id": "prototype-key", "value": { "__proto__": { "admin": true } } },
+    { "id": "constructor-key", "value": { "constructor": 1 } },
+    { "id": "duplicate-keys", "json": "{\"amount\":\"250.00\",\"amount\":\"250.01\"}" },
+    { "id": "duplicate-keys-escaped", "json": "{\"a\":1,\"\\u0061\":2}" }
+  ],
+  "depth": {
+    "legacyMax": 8,
+    "jcsMax": 64
+  }
+}

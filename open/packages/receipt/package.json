@@ -1,0 +1,45 @@
+{
+  "name": "@gatepass/receipt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Decision Record issue and check for an exact action. Same field set as the GatePass kit. Apache-2.0.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./src/index.ts"
+    },
+    "./stdio": {
+      "types": "./dist/stdio.d.ts",
+      "import": "./src/stdio.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@noble/ed25519": "2.2.3",
+    "@noble/hashes": "1.7.1"
+  },
+  "devDependencies": {
+    "@gatepass/kit": "*",
+    "@gatepass/verifier": "*",
+    "tsx": "4.23.16",
+    "typescript": "5.9.2"
+  }
+}

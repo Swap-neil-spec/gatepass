@@ -1,4 +1,5 @@
 export { verify } from "./verify.js";
+export { leafHash, nodeHash, verifyInclusion } from "./merkle.js";
 export { exitCode, formatText, labelFor, RESULT_SCHEMA, RESULT_VERSION, VERDICT_LABELS } from "./result.js";
 export type {
   Check,

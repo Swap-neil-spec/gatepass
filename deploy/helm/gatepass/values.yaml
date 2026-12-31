@@ -1,0 +1,20 @@
+replicaCount: 2
+store:
+  backend: postgres
+  url: postgresql://gatepass:gatepass@postgres:5432/gatepass
+policy:
+  engine: json
+  path: /etc/gatepass/policy.json
+otel:
+  enabled: true
+  endpoint: http://otel-collector:4318
+killSwitch:
+  defaultScope: global
+  persist: true
+image:
+  repository: gatepass
+  tag: local
+  pullPolicy: IfNotPresent
+service:
+  guardPort: 8788
+  approvalPort: 8787

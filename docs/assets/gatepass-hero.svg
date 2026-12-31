@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="260" viewBox="0 0 960 260" role="img" aria-label="GatePass. Human approval bound to the exact arguments, with a Decision Record anyone can verify.">
+  <rect width="960" height="260" rx="18" fill="#FAFAF7" stroke="#E3E5DF"/>
+  <rect x="0" y="0" width="960" height="6" rx="3" fill="#0E6E77"/>
+  <g transform="translate(96 62) scale(4.2)"><circle cx="16" cy="16" r="11" fill="none" stroke="#0E6E77" stroke-width="1.6"/><path d="M11 16.4 14.1 19.4 21.2 12.2" fill="none" stroke="#0E6E77" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="14.2" fill="none" stroke="#0E6E77" stroke-width="0.6" stroke-dasharray="1.2 2.2"/></g>
+  <text x="262" y="128" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="76" font-weight="700" letter-spacing="-2" fill="#0B1220">GatePass</text>
+  <text x="264" y="172" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="23" fill="#5A6478">Human approval bound to the exact arguments of an agent call.</text>
+  <text x="264" y="206" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="24" fill="#0E6E77" font-weight="600">A signed Decision Record anyone can verify. No account.</text>
+</svg>

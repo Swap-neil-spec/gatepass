@@ -1,0 +1,20 @@
+{
+  "framing": "Designed toward the spirit of SEC Rule 15c3-5. Not a compliance claim.",
+  "within": {
+    "status": "sent",
+    "automatedMs": 23.71875999999999,
+    "humanApprovalMs": 0
+  },
+  "outsideNeedsApproval": "approval_required",
+  "approved": "sent",
+  "drift": "drift_refused",
+  "forbidden": "denied",
+  "halt": "halted",
+  "automatedPathMs": {
+    "within": 23.71875999999999,
+    "approved": 2.8700740000000167
+  },
+  "humanApprovalMs": 3.0995180000000175,
+  "replayExit": 0,
+  "replayReport": "/agent/repos/gatepass/bench/trade-gate/replay.json"
+}

@@ -27,16 +27,16 @@ export const LEGACY_SAMPLE_PLAYBOOK_ID = "pb_demo_bd_ops";
 export const LEGACY_SAMPLE_POLICY_ID = "tier-synthetic-v1";
 
 export function publicSampleFirm(label: string): string {
-  return label === SAMPLE_FIRM_LABEL || label === LEGACY_SAMPLE_FIRM_LABEL ? "Sample" : label;
+  return label === SAMPLE_FIRM_LABEL || label === LEGACY_SAMPLE_FIRM_LABEL ? "Fixture" : label;
 }
 
 export function publicSamplePlaybook(id: string, version: string): string | null {
-  if (id === SAMPLE_PLAYBOOK_ID || id === LEGACY_SAMPLE_PLAYBOOK_ID) return `Sample ${version}`;
+  if (id === SAMPLE_PLAYBOOK_ID || id === LEGACY_SAMPLE_PLAYBOOK_ID) return `Fixture ${version}`;
   return null;
 }
 
 export function publicSamplePolicy(id: string): string | null {
-  if (id === SAMPLE_POLICY_ID || id === LEGACY_SAMPLE_POLICY_ID) return "Sample policy";
+  if (id === SAMPLE_POLICY_ID || id === LEGACY_SAMPLE_POLICY_ID) return "Fixture policy";
   return null;
 }
 

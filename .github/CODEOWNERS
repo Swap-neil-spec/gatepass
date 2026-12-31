@@ -1,0 +1,44 @@
+# Maintainer for every area. Contributor groups are described in CONTRIBUTING.md.
+
+* @Swap-neil-spec
+
+# Cryptography and verification
+/packages/kit/ @Swap-neil-spec
+/packages/verifier/ @Swap-neil-spec
+/packages/cli/ @Swap-neil-spec
+/open/packages/receipt/ @Swap-neil-spec
+/gatepass-verify/ @Swap-neil-spec
+/spec/ @Swap-neil-spec
+
+# Agent integrations
+/packages/mcp-proxy/ @Swap-neil-spec
+/packages/mcp-gatepass/ @Swap-neil-spec
+/open/packages/mcp-server/ @Swap-neil-spec
+/open/packages/guard/ @Swap-neil-spec
+/open/packages/sdk/ @Swap-neil-spec
+/open/adapters/ @Swap-neil-spec
+/open/python/ @Swap-neil-spec
+/examples/ @Swap-neil-spec
+
+# Approver UX
+/apps/approve/ @Swap-neil-spec
+/apps/www/ @Swap-neil-spec
+/packages/ui/ @Swap-neil-spec
+
+# Standards
+/packages/decision-receipt/ @Swap-neil-spec
+/packages/keel-permit-map/ @Swap-neil-spec
+/packages/aqta-action/ @Swap-neil-spec
+/packages/aap-adapter/ @Swap-neil-spec
+/packages/aer1/ @Swap-neil-spec
+
+# Compliance and audit
+/packages/evidence/ @Swap-neil-spec
+
+# Docs and DevRel
+/docs/ @Swap-neil-spec
+
+# Testing and security
+/.github/ @Swap-neil-spec
+
+# Agent Payments and On-chain uses /spec/, already listed above.

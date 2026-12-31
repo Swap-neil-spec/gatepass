@@ -5,12 +5,14 @@ import "./styles.css";
 import "./mint.css";
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusChip } from "../../../packages/ui/src/status.js";
+import { mountSpotlight } from "../../../packages/ui/src/spotlight.js";
 import { initTheme, themeToggle } from "../../../packages/ui/src/theme.js";
 import { choiceGroup } from "./choices.js";
 import { VERIFY_PROD, resolvePublicUrl } from "./links.js";
 import { browserShareUrl, mintBrowserRecord, type BrowserTool, type MintResult } from "./mint-record.js";
 
 initTheme();
+queueMicrotask(() => mountSpotlight());
 
 const fromVerify = new URLSearchParams(location.search).get("from") === "verify";
 
@@ -67,7 +69,7 @@ function form(): HTMLElement {
     h("h1", "", ["Issue a record in this browser."]),
     h("p", "lede", ["Receipt everything. Interrupt rarely."]),
     h("p", "honesty", [
-      "A new ed25519 keypair is created in this browser when you mint. It is a public test key for this record. GatePass does not store it and does not host production signing keys. The record is a sample: nothing was sent.",
+      "A new ed25519 keypair is created in this browser when you mint. It is a public test key for this record. GatePass does not store it and does not host production signing keys. The record is a fixture: nothing was sent.",
     ]),
     h("ol", "next-steps", [
       h("li", "", ["Name a case reference."]),
@@ -121,7 +123,7 @@ function done(): HTMLElement {
     copy.textContent = "Copied";
   });
   return h("section", "card success", [
-    h("p", "kicker", ["Sample record"]),
+    h("p", "kicker", ["Fixture record"]),
     statusChip("Valid"),
     h("h2", "", ["Your check link is ready."], { tabindex: "-1" }),
     h("p", "", ["Anyone with this link sees the same signature check. No account."]),
