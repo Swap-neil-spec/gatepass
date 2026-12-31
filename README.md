@@ -182,6 +182,7 @@ Planned work, with no dates promised:
 - Passkey approver improvements on mobile.
 - More receipt and permit formats in the verifier.
 - Documentation for audit evidence exports.
+- On-chain agent transaction approval. A human approves the exact transaction an AI agent is about to sign, including chain id, recipient, amount or token, contract address, and function call or calldata, and that approval is bound into a GatePass Decision Record. Planned integrations include x402 payments and AP2 mandates. The core stays chain-neutral: no anchoring and no records written on-chain. Tracked in the Agent Payments and On-chain group.
 
 Suggest an item in [Ideas](https://github.com/Swap-neil-spec/gatepass/discussions/categories/ideas).
 
@@ -200,6 +201,7 @@ Contributor groups:
 | Compliance and audit | `area/compliance` | SOC 2 style controls, FINRA and SEC recordkeeping |
 | Docs and DevRel | `area/docs` | Guides, examples, website copy |
 | Testing and security | `area/testing-security` | Coverage, conformance, CI, threat model |
+| Agent Payments and On-chain | `area/agent-payments` | On-chain agent transaction approval, x402 payments, AP2 mandates |
 
 New here? See [good first issue](https://github.com/Swap-neil-spec/gatepass/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and [help wanted](https://github.com/Swap-neil-spec/gatepass/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
 

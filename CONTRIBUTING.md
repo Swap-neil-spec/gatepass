@@ -134,3 +134,19 @@ Start here:
 
 - Read [THREAT_MODEL.md](THREAT_MODEL.md) and [SECURITY.md](SECURITY.md).
 - Run `npm test` and `npm audit --omit=dev --audit-level=moderate`.
+
+### Agent Payments and On-chain
+
+Label: `area/agent-payments`
+
+Subtopics: on-chain agent transaction approval, EVM transaction canonicalization, decoded calldata in the approver, x402 payments, AP2 mandates.
+
+The core stays chain-neutral. This group does not add anchoring or write records on-chain.
+
+Paths: roadmap item. New files should live under `spec`, `apps/approve`, and `gatepass-verify` unless a maintainer says otherwise.
+
+Start here:
+
+- Read the roadmap item in the README.
+- Read [docs/DECISION_RECORD.md](docs/DECISION_RECORD.md).
+- Look for issues labeled `area/agent-payments`.
