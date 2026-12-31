@@ -10,8 +10,9 @@ import { h } from "./dom.js";
 initTheme();
 queueMicrotask(() => mountSpotlight());
 
-export function siteHeader(current: "home" | "verify" | "mars" | "trust" | "signup"): HTMLElement {
+export function siteHeader(current: "home" | "verify" | "mars" | "trust" | "signup" | "approve"): HTMLElement {
   const links: Array<[string, string, typeof current]> = [
+    ["/approve/", "Approve", "approve"],
     ["https://verify.usegatepass.com", "Verify", "verify"],
     ["/trust/", "Trust", "trust"],
   ];
@@ -54,6 +55,7 @@ export function siteFooter(): HTMLElement {
       "Not a certification. No user count and no waitlist count. Signing keys on this site are public fixtures. Presence on the desk is a local browser check, not a passkey product.",
     ]),
     h("p", "foot-links", [
+      h("a", "", ["Approve"], { href: "/approve/" }),
       h("a", "", ["Verify"], { href: "https://verify.usegatepass.com" }),
       h("a", "", ["Trust"], { href: "/trust/" }),
       h("a", "", ["Spec v0.1, experimental"], { href: "/SPEC.md" }),

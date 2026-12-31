@@ -110,6 +110,7 @@ function hero(): HTMLElement {
     h("div", "cta-row", [
       h("a", "btn btn-primary", ["See a real record"], { href: VALID_SAMPLE_URL }),
       h("a", "btn btn-secondary", ["Request access"], { href: "https://signup.usegatepass.com" }),
+      h("a", "btn btn-secondary", ["Approve an example request"], { href: "/approve/" }),
     ]),
   ]);
 }
