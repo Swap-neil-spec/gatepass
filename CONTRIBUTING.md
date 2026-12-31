@@ -17,7 +17,7 @@ The brand on the check page is Record of Trust. Keep it.
 
 ## Package name
 
-The npm name is `gatepass-mcp`. The package is private. Do not publish it, and do not make this repo public.
+The npm name is `gatepass-mcp`. The runtime packages under `open/` are not published to npm. Do not publish them.
 
 ## Tests
 
