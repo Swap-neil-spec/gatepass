@@ -2,6 +2,7 @@ import "../../../packages/ui/src/tokens.css";
 import "../../../packages/ui/src/brand.css";
 import "../../../packages/ui/src/components.css";
 import "./styles.css";
+import "../../../packages/ui/src/redesign.css";
 import tierPolicy from "../../../packages/kit/policy/tier.json";
 import {
   buildSamePartyDecision,

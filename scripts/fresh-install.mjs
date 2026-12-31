@@ -110,8 +110,8 @@ try {
     process.exit(proxy.status || 1);
   }
   const packed = JSON.parse(readFileSync(join(dir, "node_modules", "gatepass-mcp", "package.json"), "utf8"));
-  if (packed.private !== true || packed.name !== "gatepass-mcp") {
-    console.error("Packed package name or private flag changed.");
+  if (packed.private === true || packed.name !== "gatepass-mcp") {
+    console.error("Packed package name changed or the package is still private.");
     process.exit(1);
   }
   console.log(`fresh install ok in ${first.elapsed}ms`);

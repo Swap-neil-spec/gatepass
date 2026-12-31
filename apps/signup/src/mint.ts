@@ -3,6 +3,7 @@ import "../../../packages/ui/src/brand.css";
 import "../../../packages/ui/src/components.css";
 import "./styles.css";
 import "./mint.css";
+import "../../../packages/ui/src/redesign.css";
 import { sealMark } from "../../../packages/ui/src/mark.js";
 import { statusChip } from "../../../packages/ui/src/status.js";
 import { mountSpotlight } from "../../../packages/ui/src/spotlight.js";

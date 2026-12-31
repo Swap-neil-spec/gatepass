@@ -15,7 +15,6 @@ import { bindSpotlight } from "../../../packages/ui/src/spotlight.js";
 import { siteFooter, siteHeader } from "./chrome.js";
 import { el, h } from "./dom.js";
 import { wantsGraph } from "./mandate/model.js";
-import { mountMandate } from "./mandate/mount.js";
 
 const VALID_SAMPLE_URL = GOLDEN_VERIFY_URL;
 const INSTALL_LINE = "npx gatepass-verify record.json";
@@ -58,7 +57,15 @@ if (!app) throw new Error("missing app root");
 app.append(
   siteHeader("home"),
   h("main", "", [
-    h("div", "wrap", [h("div", "hero-grid", [hero(), recordHost])]),
+    h("section", "hero-stage", [
+      h("div", "wrap", [
+        hero(),
+        h("div", "hero-mock", [h("div", "hero-mock-grid", [approvalPhone(), recordHost])]),
+      ]),
+    ]),
+    worksWith(),
+    quickstart(),
+    components(),
     mandateSection(),
     h("section", "section band", [h("div", "wrap", [wedge(), loop()])]),
     h("section", "section", [h("div", "wrap", [gap(), how(), cadence()])]),
@@ -67,6 +74,8 @@ app.append(
     h("section", "section band", [h("div", "wrap", [guardBlock()])], { id: "guard" }),
     h("section", "section", [h("div", "wrap", [audiences(), openKit()])]),
     h("section", "section band", [h("div", "wrap", [pricing()])], { id: "pricing" }),
+    h("section", "section", [h("div", "wrap", [contribute()])], { id: "contribute" }),
+    h("section", "section band", [h("div", "wrap", [comingNext()])], { id: "coming-next" }),
     h("section", "section", [h("div", "wrap", [finalCta()])]),
   ], { id: "content" }),
   siteFooter(),
@@ -92,25 +101,40 @@ function mandateSection(): HTMLElement {
   const section = h("section", "section", [], { id: "mandate", "aria-label": "Mandate chain" });
   const wrap = h("div", "wrap");
   section.append(wrap);
-  mountMandate(wrap, {
-    context: "apex",
-    shareOrigin: "https://verify.usegatepass.com",
-    sharePath: "/",
-  });
+  const start = () => {
+    void import("./mandate/mount.js").then(({ mountMandate }) => {
+      mountMandate(wrap, {
+        context: "apex",
+        shareOrigin: "https://verify.usegatepass.com",
+        sharePath: "/",
+      });
+    });
+  };
+  if (wantsGraph(new URLSearchParams(location.search).get("view")) || !("IntersectionObserver" in window)) {
+    start();
+  } else {
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      start();
+    }, { rootMargin: "600px 0px" });
+    observer.observe(section);
+  }
   return section;
 }
 
 function hero(): HTMLElement {
   return h("div", "hero-copy", [
-    h("p", "eyebrow-pill", ["Precision cryptographic instrument"]),
-    h("h1", "", ["Check the exact call before it runs."]),
+    h("p", "eyebrow-pill", ["Human approval for AI agents"]),
+    h("h1", "", ["Check the exact call before it runs."], { id: "hero-title" }),
     h("p", "lede", ["A signed receipt binds the exact tool call. Guard refuses the call when that receipt is missing, changed, or already spent. Anyone can check the record. No account."]),
     installLine(),
-    h("p", "caption", ["npx gatepass-verify (0.2.0) is live on npm and checks Decision Records immediately. The runtime MCP server (gatepass-mcp) is in private early access."]),
+    h("p", "caption", ["npx gatepass-verify (0.2.0) is live on npm and checks Decision Records offline. The source is public on GitHub. The npm package gatepass-mcp is not published yet, so run the proxy from the repository."]),
     h("div", "cta-row", [
       h("a", "btn btn-primary", ["See a real record"], { href: VALID_SAMPLE_URL }),
-      h("a", "btn btn-secondary", ["Request access"], { href: "https://signup.usegatepass.com" }),
       h("a", "btn btn-secondary", ["Approve an example request"], { href: "/approve/" }),
+      h("a", "btn btn-secondary", ["Star on GitHub"], { href: "https://github.com/Swap-neil-spec/gatepass" }),
+      h("a", "btn btn-secondary", ["Request access"], { href: "https://signup.usegatepass.com" }),
     ]),
   ]);
 }
@@ -224,6 +248,64 @@ function paintRecord(): void {
   if (record) bindSpotlight(record);
 }
 
+
+function worksWith(): HTMLElement {
+  const names = ["MCP", "Claude", "Cursor", "LangChain and LangGraph", "OpenAI Agents SDK", "CrewAI", "Vercel AI SDK"];
+  return h("section", "works-with", [
+    h("div", "wrap", [
+      h("p", "", ["Hooks and guides in this repository cover"]),
+      h("ul", "", names.map((name) => h("li", "", [name]))),
+    ]),
+  ], { "aria-label": "Integrations in this repository" });
+}
+
+function approvalPhone(): HTMLElement {
+  const check = verifyDecisionRecord(validRecord);
+  const rec = check.record;
+  const rows: Array<[string, string]> = [
+    ["Tool", receipt.action],
+    ["caseRef", receipt.caseRef],
+    ["template", "pending_at_clearing"],
+    ["Args hash", rec ? short(rec.argsHash) : short(receipt.argsHash)],
+    ["Approver", rec?.approverLabel ?? receipt.approverLabel ?? "J. Rivera, Ops"],
+  ];
+  const mark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  mark.setAttribute("viewBox", "0 0 24 24");
+  mark.setAttribute("aria-hidden", "true");
+  mark.innerHTML =
+    '<path d="M5 12.5 10 17.5 19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>';
+  return h("div", "mock-phone", [
+    h("div", "mock-screen", [
+      h("div", "mock-notch", [], { "aria-hidden": "true" }),
+      h("p", "mock-kicker", ["Approval request"]),
+      h("p", "mock-title", ["An agent wants to run a tool"]),
+      h("dl", "mock-args", rows.map(([k, v]) => h("div", "", [h("dt", "", [k]), h("dd", "", [v])]))),
+      h("div", "mock-approve", [
+        h("div", "mock-btn approve", ["Approve these exact arguments"], { "aria-hidden": "true" }),
+        h("div", "mock-btn deny", ["Deny"], { "aria-hidden": "true" }),
+        h("p", "mock-passkey", ["The caller cannot approve itself."]),
+      ]),
+      h("div", "mock-approved", [h("div", "mock-check", [mark]), h("p", "", ["Approved"])], { "aria-hidden": "true" }),
+    ]),
+  ], { role: "img", "aria-label": "Approver screen showing the exact tool call and arguments to approve" });
+}
+
+function howSteps(): HTMLElement {
+  const steps: Array<[string, string, string, Array<[string, string]>]> = [
+    ["1", "Ask", "A caller asks to run a tool with exact arguments.", [["tool", "send_status"], ["case", "ACAT-1182"], ["args", "bound"]]],
+    ["2", "Approve", "A person approves on a separate page when the action needs one.", [["approver", "J. Rivera, Ops"], ["page", "separate"], ["caller", "cannot approve"]]],
+    ["3", "Check", "Guard checks the receipt, spends it once, and then forwards.", [["signature", "Valid"], ["arguments", "match"], ["replay", "refused"]]],
+  ];
+  return h("div", "how-steps", steps.map(([n, title, body, rows]) =>
+    h("article", "how-step", [
+      h("div", "step-visual", rows.map(([k, v]) => h("div", "mini-card", [h("span", "", [k]), h("code", v === "Valid" ? "ok" : "", [v])])), { "aria-hidden": "true" }),
+      h("span", "step-num", [n]),
+      h("h3", "", [title]),
+      h("p", "", [body]),
+    ]),
+  ));
+}
+
 function wedge(): HTMLElement {
   return h("div", "", [
     h("p", "kicker", ["Two parts"]),
@@ -277,6 +359,7 @@ function how(): HTMLElement {
   return h("div", "", [
     h("p", "kicker", ["How it works"]),
     h("h2", "", ["Four steps. Then anyone can check."]),
+    howSteps(),
     h("div", "grid-4", rows.map(([title, body]) => h("article", "card", [h("h3", "", [title]), h("p", "", [body])]))),
   ]);
 }
@@ -314,7 +397,7 @@ function verifyBlock(): HTMLElement {
     h("div", "", [
       h("pre", "code", ["npx gatepass-verify record.json"]),
       h("p", "caption", [
-        "npx gatepass-verify (0.2.0) is live on npm. The runtime MCP server (gatepass-mcp) is private and in early access. The spec is experimental v0.1, not an IETF standard. Hosted signing is not for sale on this page.",
+        "npx gatepass-verify (0.2.0) is live on npm. The source is public on GitHub. The npm package gatepass-mcp is not published yet. The spec is experimental v0.1, not an IETF standard. Hosted signing is not for sale on this page.",
       ]),
     ]),
   ]);
@@ -376,11 +459,11 @@ function toast(message: string): void {
 function audiences(): HTMLElement {
   return h("div", "", [
     h("p", "kicker", ["Built for"]),
-    h("h2", "", ["Three readers. No logos until there are any."]),
+    h("h2", "", ["Agent builders, security and compliance, and regulated finance."]),
     h("div", "grid-3", [
-      fact("Builders", "Guard and the framework adapters bind approval to the exact arguments before the tool runs."),
-      fact("Security", "Revocation stays on the record. This is not a certification and not a conformance claim."),
-      fact("Finance desks", "A portable record of who approved an action. The firm stays responsible. The desk on this site is not a customer."),
+      fact("Agent builders", "Guard and the TypeScript and Python hooks bind approval to the exact arguments before the tool runs."),
+      fact("Security and compliance", "Revocation stays on the record. This is not a certification and not a conformance claim."),
+      fact("Regulated finance", "A portable record of who approved an action. The firm stays responsible. The desk on this site is not a customer."),
     ]),
   ]);
 }
@@ -390,7 +473,7 @@ function openKit(): HTMLElement {
     h("p", "kicker", ["Open by default"]),
     h("h2", "", ["The spec is experimental."]),
     h("p", "plain", [
-      "npx gatepass-verify (0.2.0) is live on npm. The runtime MCP server (gatepass-mcp) is private and in early access. The spec is experimental v0.1, not an IETF standard. Hosted signing is not for sale on this page.",
+      "npx gatepass-verify (0.2.0) is live on npm. The source is public on GitHub. The npm package gatepass-mcp is not published yet. The spec is experimental v0.1, not an IETF standard. Hosted signing is not for sale on this page.",
     ]),
   ]);
 }
@@ -425,12 +508,95 @@ function priceCard(name: string, price: string, detail: string): HTMLElement {
 }
 
 function finalCta(): HTMLElement {
-  return h("div", "", [
+  return h("div", "cta-panel", [
     h("h2", "", ["Check a record, or ask for access."]),
     h("div", "cta-row", [
       h("a", "btn btn-secondary", ["Request access"], { href: "https://signup.usegatepass.com" }),
       h("a", "btn btn-secondary", ["See a real record"], { href: VALID_SAMPLE_URL }),
     ]),
+  ]);
+}
+
+
+function quickstart(): HTMLElement {
+  const lines = [
+    "git clone https://github.com/Swap-neil-spec/gatepass.git && cd gatepass && npm install",
+    "npm run mcp-proxy -- -- node your-mcp-server.js",
+  ];
+  return h("section", "section", [
+    h("div", "wrap", [
+      h("p", "kicker", ["Quickstart"]),
+      h("h2", "", ["Add GatePass in 3 lines"]),
+      h("p", "plain", ["From a checkout of this repository, put the GatePass MCP proxy in front of an MCP server:"]),
+      h("pre", "code", [lines.join("\n")]),
+      h("p", "plain", [
+        "Replace node your-mcp-server.js with the server you already run. A person approves on the page printed to the terminal. The npm package gatepass-mcp is not published, so run the proxy from this repository.",
+      ]),
+      h("p", "note", [
+        h("a", "", ["Client config for Claude Desktop and Cursor"], { href: "https://github.com/Swap-neil-spec/gatepass/blob/main/docs/quickstarts/mcp-clients.md" }),
+      ]),
+    ]),
+  ], { id: "quickstart" });
+}
+
+function components(): HTMLElement {
+  const items: Array<[string, string]> = [
+    ["MCP approval server", "@gatepass/mcp-server handles exact-action passkey approval over MCP. The approver sees the exact arguments and signs the action hash plus a nonce."],
+    ["GatePass Guard", "@gatepass/guard is the fail-closed MCP proxy. It forwards a tool call only when the signed record is Valid and matches the tool and arguments."],
+    ["TypeScript and Python hooks", "@gatepass/sdk and the Python hook canonicalize the tool arguments with RFC 8785 JCS and ask the approval server."],
+    ["RFC 8785 canonical JSON", "Arguments are canonicalized with RFC 8785 JCS and hashed. New records use JCS."],
+    ["Phone approver", "The passkey approver PWA is at /approve/. The requests on that page are examples. Nothing is sent."],
+    ["Decision Records", "GatePass signs a Decision Record for the approved arguments. npx gatepass-verify 0.2.0 checks a record offline, with no account."],
+    ["verify.usegatepass.com", "The public check page reports Valid, Tampered, Revoked, or Rejected for a Decision Record."],
+  ];
+  return h("section", "section band", [
+    h("div", "wrap", [
+      h("p", "kicker", ["What ships"]),
+      h("h2", "", ["The pieces that bind an approval to the exact call."]),
+      h("div", "grid-3", items.map(([title, body]) => fact(title, body))),
+    ]),
+  ], { id: "components" });
+}
+
+function contribute(): HTMLElement {
+  const groups: Array<[string, string]> = [
+    ["Cryptography and verification", "Ed25519, JCS canonicalization, Decision Records"],
+    ["Agent integrations", "MCP, LangChain and LangGraph, OpenAI Agents SDK, CrewAI"],
+    ["Approver UX", "PWA, passkeys, mobile"],
+    ["Standards", "AP2 mandates, Verifiable Intent, IETF drafts"],
+    ["Compliance and audit", "SOC 2 style controls, FINRA and SEC recordkeeping"],
+    ["Docs and DevRel", "Guides, examples, website copy"],
+    ["Testing and security", "Coverage, conformance, CI, threat model"],
+    ["Agent Payments and On-chain", "On-chain agent transaction approval, x402 payments, AP2 mandates"],
+  ];
+  return h("div", "", [
+    h("p", "kicker", ["Open source"]),
+    h("h2", "", ["Contribute to GatePass."]),
+    h("p", "plain", ["The repository is public. Contributions are welcome."]),
+    h("div", "cta-row", [
+      h("a", "btn btn-primary", ["View source"], { href: "https://github.com/Swap-neil-spec/gatepass" }),
+      h("a", "btn btn-secondary", ["Contributing guide"], { href: "https://github.com/Swap-neil-spec/gatepass/blob/main/CONTRIBUTING.md" }),
+      h("a", "btn btn-secondary", ["Good first issues"], { href: "https://github.com/Swap-neil-spec/gatepass/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" }),
+      h("a", "btn btn-secondary", ["Discussions"], { href: "https://github.com/Swap-neil-spec/gatepass/discussions/74" }),
+    ]),
+    h("div", "grid-4", groups.map(([title, body]) => fact(title, body))),
+  ]);
+}
+
+function comingNext(): HTMLElement {
+  const items = [
+    "Publish gatepass-mcp so the proxy can run with npx.",
+    "More framework adapters, driven by integration requests.",
+    "Passkey approver improvements on mobile.",
+    "More receipt and permit formats in the verifier.",
+    "Documentation for audit evidence exports.",
+    "On-chain agent transaction approval. A human approves the exact transaction an AI agent is about to sign, including chain id, recipient, amount or token, contract address, and function call or calldata, and that approval is bound into a GatePass Decision Record. Planned integrations include x402 payments and AP2 mandates. The core stays chain-neutral: no anchoring and no records written on-chain.",
+  ];
+  return h("div", "", [
+    h("p", "kicker", ["Roadmap"]),
+    h("h2", "", ["Coming next"]),
+    h("p", "plain", ["Planned work, with no dates promised."]),
+    h("ul", "plain-list", items.map((item) => h("li", "", [item]))),
   ]);
 }
 

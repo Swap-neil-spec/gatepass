@@ -327,3 +327,71 @@
     padding-top: 32px;
   }
 }
+
+/* Responsive QA overrides. Loaded after base page styles. */
+.grid-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.grid-2 > * { min-width: 0; }
+pre, pre.code, .code { max-width: 100%; }
+.status-glance, p.status-glance { white-space: normal; overflow-wrap: anywhere; }
+
+@media (max-width: 960px) {
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 1024px) {
+  .nav-toggle,
+  .theme-toggle,
+  .header-access,
+  .top-actions .btn,
+  .top-actions a,
+  .site-nav a,
+  button,
+  .btn,
+  .steps button,
+  .foot-links a,
+  .modes button,
+  a.brand {
+    min-height: 44px;
+  }
+  .nav-toggle, .theme-toggle, .header-access { min-width: 44px; }
+  a.brand { display: inline-flex; align-items: center; }
+}
+
+@media (max-width: 720px) {
+  p, li, .caption, .lede, .plain, .note, .site-foot, .site-foot p, .foot-links, label, .paste-hint, .footnote, .still figcaption {
+    font-size: 16px;
+  }
+  .mock-args div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .mock-args dd { text-align: left; overflow-wrap: break-word; }
+}
+@media (max-width: 1024px) {
+  button, a.btn { min-height: 44px !important; }
+}
+@media (max-width: 720px) {
+  p, li, .caption, .note { font-size: 16px !important; }
+}
+
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+  p, li, .caption, .lede, .plain, .note, .site-foot, .site-foot p, .foot-links, label,
+  .paste-hint, .footnote, .works-with p, .works-with li, .status-glance, .glance-note,
+  .mint-jump, .aside-note, .queue-item {
+    font-size: 16px !important;
+  }
+  button, .btn, a.btn, .text-link, .foot-links a, .nav-toggle, .theme-toggle, .header-access {
+    min-height: 44px;
+  }
+}
+@media (max-width: 1024px) {
+  p, li, .caption, .lede, .plain, .note, .site-foot, .site-foot p, .foot-links, label,
+  .paste-hint, .footnote, .works-with p, .works-with li, .status-glance, .glance-note,
+  .mint-jump, .aside-note, .queue-item {
+    font-size: 16px !important;
+  }
+}
+
+/* Narrow reflow, including 200% zoom on a small phone. */
+.queue-card, .queue-card .amount, .queue-card .summary, .queue-card .meta, .queue-item {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

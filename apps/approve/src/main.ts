@@ -28,6 +28,7 @@ import "../../../packages/ui/src/tokens.css";
 import "../../../packages/ui/src/brand.css";
 import "../../../packages/ui/src/components.css";
 import "./styles.css";
+import "../../../packages/ui/src/redesign.css";
 
 type Screen = "queue" | "detail" | "receipt";
 
