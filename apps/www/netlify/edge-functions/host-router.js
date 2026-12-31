@@ -12,6 +12,18 @@ function directoryIndex(pathname) {
   return pathname;
 }
 
+function finish(source, request) {
+  const headers = new Headers(source.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  headers.delete("transfer-encoding");
+  return new Response(request.method === "HEAD" ? null : source.body, {
+    status: source.status,
+    statusText: source.statusText,
+    headers,
+  });
+}
+
 export default async (request) => {
   const url = new URL(request.url);
   const prefix = HOSTS[url.hostname.toLowerCase()];
@@ -38,7 +50,11 @@ export default async (request) => {
   });
 
   if (probe.status === 404) {
-    return new URL(prefix + "/index.html" + url.search, url.origin);
+    const fallback = await fetch(new URL(prefix + "/index.html" + url.search, url.origin), {
+      headers: { "x-gatepass-host-probe": "1" },
+      redirect: "manual",
+    });
+    return finish(fallback, request);
   }
   if (probe.status >= 300 && probe.status < 400) {
     const location = probe.headers.get("location") || "";
@@ -48,6 +64,8 @@ export default async (request) => {
       return Response.redirect(new URL(publicPath + next.search, url.origin), probe.status);
     }
   }
+  // Returning a response ends the request chain before redirect rules run.
+  if (probe.ok) return finish(probe, request);
   return new URL(targetPath + url.search, url.origin);
 };
 

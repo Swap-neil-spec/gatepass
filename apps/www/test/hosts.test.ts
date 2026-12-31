@@ -19,11 +19,11 @@ test("apex build stages the verify and signup apps for subdomain hosts", () => {
   assert.match(stage, /dist\/_hosts\/verify/);
   assert.match(stage, /dist\/_hosts\/signup/);
   assert.match(toml, /function = "host-router"/);
-  assert.match(toml, /from = "https:\/\/verify\.usegatepass\.com\/\*"/);
-  assert.match(toml, /to = "\/_hosts\/verify\/:splat"/);
-  assert.match(toml, /from = "https:\/\/signup\.usegatepass\.com\/\*"/);
-  assert.match(toml, /to = "\/_hosts\/signup\/:splat"/);
-  assert.match(toml, /from = "https:\/\/signup\.usegatepass\.com\/api\/waitlist"/);
+  assert.doesNotMatch(toml, /from = "https:\/\/verify\.usegatepass\.com\/\*"/);
+  assert.doesNotMatch(toml, /to = "\/_hosts\/verify\/:splat"/);
+  assert.doesNotMatch(toml, /from = "https:\/\/signup\.usegatepass\.com\/\*"/);
+  assert.doesNotMatch(toml, /to = "\/_hosts\/signup\/:splat"/);
+  assert.doesNotMatch(toml, /from = "https:\/\/signup\.usegatepass\.com\/api\/waitlist"/);
   assert.match(toml, /Content-Security-Policy/);
   assert.match(edge, /verify\.usegatepass\.com/);
   assert.match(edge, /signup\.usegatepass\.com/);
