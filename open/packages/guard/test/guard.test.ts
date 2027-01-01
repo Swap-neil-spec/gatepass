@@ -259,3 +259,51 @@ test("Guard proxies a live upstream and still blocks the destructive tool", asyn
   assert.equal(sent, 1);
   await client.close();
 });
+
+test("a replayed Decision Record is refused and the refusal is visible in the output", async () => {
+  const calls: string[] = [];
+  const guard = createGuard({
+    policy: loadPolicy(policyText()),
+    upstream: {
+      async listTools() {
+        return [{ name: "send_wire", annotations: { readOnlyHint: false, destructiveHint: true } }];
+      },
+      async callTool(name) {
+        calls.push(name);
+        return { content: [{ type: "text", text: name }] };
+      },
+    },
+  });
+  const client = new Client(
+    { name: "guard-replay", version: "0.1.0" },
+    { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+  );
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL("http://127.0.0.1/guard"), {
+      fetch: (url, init) => guard.fetch(new Request(url, init)),
+    }),
+  );
+
+  const record = receiptFor("send_wire", args);
+  const first = await client.callTool({
+    name: "send_wire",
+    arguments: args,
+    _meta: { "com.usegatepass/receipt": record },
+  });
+  assert.equal(first.isError ?? false, false);
+  assert.deepEqual(calls, ["send_wire"]);
+
+  const replay = await client.callTool({
+    name: "send_wire",
+    arguments: args,
+    _meta: { "com.usegatepass/receipt": record },
+  });
+  assert.equal(replay.isError, true);
+  assert.deepEqual(replay.structuredContent, { status: "blocked", reason: "replay" });
+  const content = replay.content as Array<{ type: string; text?: string }>;
+  assert.equal(content[0]?.type, "text");
+  assert.match(content[0]?.text ?? "", /replay/i);
+  assert.ok(content[0]?.text?.includes("The tool was not called."));
+  assert.deepEqual(calls, ["send_wire"]);
+  await client.close();
+});
